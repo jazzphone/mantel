@@ -1231,3 +1231,13 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Before: `tools/ci.py quick` 7/7 from local disk.
 - Hotfix `0.1.170-main.266c206ac`: healthy, no error in the log, Mantel Link and HK Frontend reconnected, disk 45%.
   The owner, watching Live TV on a HomeView after it (Fill): "Lines up".
+
+## Hotfix 0.1.170-main.4edd747c0 (2026-11-28)
+
+- The owner: "please hotfix the house when you are done!". The house ran hotfix 0.1.170-main.266c206ac; main since
+  then: ba6ad729 (its record) and 4edd747c (upright wall tablets: the Calendar page upright with its controls under the
+  panels, the Calendar block's Full Width Tall size, the bottom band's clock and weather, the screensaver's pane as the
+  band when upright). All ship. Web and the Home Grid catalog; landscape screens draw as before.
+- Before: `tools/ci.py quick` 7/7 from local disk; `full --only hk-frontend-js` passed.
+- Hotfix `0.1.170-main.4edd747c0`: healthy, no error in the log, Mantel Link and HK Frontend reconnected, disk 45%. No
+  Kiosk Satellite tablet to reload. Not yet seen on the new upright tablet.
