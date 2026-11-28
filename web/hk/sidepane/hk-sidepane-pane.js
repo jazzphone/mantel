@@ -69,6 +69,8 @@
     // are, nor on a Pages-screen widget. A to-do list keeps its own name either
     // way (which list is content). HEAD_ON is the drawing pane's, set as it draws.
     var HEAD_ON = true;
+    // (drawing a band: a section's own band forms, 2026-11-28)
+    var BAND = false;
     // whether a pane draws them: a Pages-screen widget never; the screensaver's pane by its own switch (saver_headings,
     // 2026-11-23, the owner: headings on the screensaver's pane but not the dashboard's), every other by `headings`
     /** @param {string|null} mode @param {any} sp */
@@ -285,7 +287,7 @@
         var under = s === 'more' && o.below !== 'auto' && o.face !== 'analog' ? underTime(o.below, c, ctx) : '';
         var sun = o.line === 'auto' && s === 'more' && set && !under ? '<span class="sun">' + sunText + '</span>' : '';
         var dl = dateText ? '<span class="dl">' + dateText + '</span>' : '';
-        var line = (dl || sun ? '<div class="sub2 ckd">' + dl + (sun && o.date === 'full' ? '<span class="ds">' + esc(dateShort(d)) + '</span>' : '') + sun + '</div>' : '') + second;
+        var line = (dl || sun ? '<div class="sub2 ckd">' + dl + ((sun || BAND) && o.date === 'full' ? '<span class="ds">' + esc(dateShort(d)) + '</span>' : '') + sun + '</div>' : '') + second;
         if (o.face === 'analog') {
           // THE ANALOG NUMBERS FACE, small, with the time and the date beside it
           return box('clock', s, '<div class="ckan">' + faceSvg(now) + '<div class="ckt"><b>' + t + '</b>' + (dateText ? '<span class="sub2">' + dateText + '</span>' : '') +
@@ -295,7 +297,8 @@
                                         : '<div class="big2 ck' + (s === 'less' ? ' less' : '') + '">' + t + '</div>';
         if (wxBy) {
           // (the date's line without the second line, which runs the whole width under both)
-          var dateLine = dl || sun ? '<div class="sub2 ckd">' + dl + (sun && o.date === 'full' ? '<span class="ds">' + esc(dateShort(d)) + '</span>' : '') + sun + '</div>' : '<div class="ckd"></div>';
+          var dateLine = dl || sun ? '<div class="sub2 ckd">' + dl + ((sun || BAND) && o.date === 'full' ? '<span class="ds">' + esc(dateShort(d)) + '</span>' : '') + sun + '</div>' :
+            '<div class="ckd"></div>';
           return box('clock', s, '<div class="ckrow ckw-' + wxBy.look + '">' + main + wxBy.wt + dateLine + wxBy.sky + second + under + '</div>', (cls + ' ckby').trim());
         }
         return box('clock', s, main + line + under, cls.trim());
@@ -310,7 +313,8 @@
         var daily = ctx.forecast(id, 'daily'), hourly = s === 'more' || s === 'full' ? ctx.forecast(id, 'hourly') : [];
         var d0 = daily[0] || {}, hl = d0.temperature != null ? 'H:' + deg(d0.temperature) + ' L:' + deg(d0.templow) : '';
         var now = deg(nowTemp(c, st));
-        if (s === 'tiny') return tiny('weather', esc(now + ' ' + cond), esc(hl));
+        // (a band's Tiny: the temperature its figure, the sky under it)
+        if (s === 'tiny') return BAND ? tiny('weather', esc(now), esc(cond)) : tiny('weather', esc(now + ' ' + cond), esc(hl));
         var top = '<div class="wnow">' + wxGlyph(st.state, 44) + '<b>' + esc(now) + '</b><div class="sub2">' + esc(cond) + (hl ? '<span class="hl">' + esc(hl) + '</span>' : '') + '</div></div>';
         var hrs = hourly.slice(0, 5).map(function (h, i) {
           // (Now is the temperature now, as beside the time: nowTemp; the later hours the forecast's)
@@ -496,7 +500,7 @@
         var bat = Object.keys(states(c)).filter(function (k) { return /^sensor\..*(house|home|powerwall).*battery/.test(k) && attr(states(c)[k], 'device_class') === 'battery'; })[0];
         if (use == null && !solarId) return none('energy', s, 'No power reading');
         var sol = solarId ? kw(watts(states(c)[solarId])) : '';
-        if (s === 'tiny') return tiny('energy', 'Using ' + esc(kw(use)), sol ? 'Solar ' + esc(sol) : '');
+        if (s === 'tiny') return BAND ? tiny('energy', esc(kw(use)), 'Using' + (sol ? ' · Solar ' + esc(sol) : '')) : tiny('energy', 'Using ' + esc(kw(use)), sol ? 'Solar ' + esc(sol) : '');
         var stats = '<div class="stats"><div><b>' + esc(kw(use)) + '</b>Using</div>' + (sol ? '<div><b>' + esc(sol) + '</b>Solar</div>' : '') +
           (bat ? '<div><b>' + esc(Math.round(num(states(c)[bat].state) || 0) + ' %') + '</b>Battery</div>' : '') + '</div>';
         var today = s === 'less' ? '' : energyToday(c);
@@ -518,7 +522,10 @@
         };
         if (!ids.length) return none('climate', s, 'No thermostats');
         if (s === 'tiny') { var r0 = row(ids[0]), a0 = attr(st[ids[0]], 'hvac_action');
-          return tiny('climate', esc(r0[0] + ' ' + deg(attr(st[ids[0]], 'current_temperature'))), esc(a0 ? String(a0).replace(/^\w/, function (x) { return x.toUpperCase(); }) : '')); }
+          var act0 = a0 ? String(a0).replace(/^\w/, function (x) { return x.toUpperCase(); }) : '';
+          // (a band's Tiny: the temperature its figure, where and what it does under it)
+          if (BAND) return tiny('climate', esc(deg(attr(st[ids[0]], 'current_temperature'))), esc(r0[0] + (act0 ? ' · ' + act0 : '')));
+          return tiny('climate', esc(r0[0] + ' ' + deg(attr(st[ids[0]], 'current_temperature'))), esc(act0)); }
         var list = ids.slice(0, { less: 2, more: 4, full: 8 }[s]).map(row);
         if (s === 'full') {
           var w = setting('weather.entity', null) || domainIds(c, 'weather')[0], t = nowTemp(c, st[w]);
@@ -792,6 +799,7 @@
         this._list = list;
         var sp = paneOf();
         HEAD_ON = headsOn(this.getAttribute('mode'), sp);
+        BAND = band;
         var ctx = this._ctx(c);
         var door = o.doorbell ? this._door(o.doorbell, c) : '';
         var render = function (sizes, n) {
@@ -1003,8 +1011,31 @@
       }
       // ...and a list cut short fades out at its foot, so it reads as more below
       _cuts() {
+        var band = this.getAttribute('side') === 'band';
+        // (Weather at Full in a band: its days beside it only where there is room for both, 520 px)
+        Array.prototype.forEach.call(this._secs.querySelectorAll('.sec[data-k="weather"][data-size="full"]'), function (w) {
+          w.classList.toggle('two', band && w.offsetWidth >= 520);
+        });
         Array.prototype.forEach.call(this._secs.querySelectorAll('.shrink>.lst'), function (l) {
-          l.classList.toggle('cut', l.scrollHeight > l.clientHeight + 2);
+          if (!band) { l.classList.toggle('cut', l.scrollHeight > l.clientHeight + 2); return; }
+          // IN A BAND, WHOLE ROWS (2026-11-28): a row that would be cut is left out, a day's heading with nothing under it
+          // too, and the heading says how many more there are
+          // (Full's columns too: one past the right edge is left out as one past the foot)
+          var kids = Array.prototype.slice.call(l.children), lr = l.getBoundingClientRect(), gone = 0, shown = [], hd = /\b(evd|gh)\b/;
+          kids.forEach(function (k) { k.style.visibility = ''; k.classList.remove('lastv'); });
+          kids.forEach(function (k) {
+            var r = k.getBoundingClientRect();
+            if (r.bottom > lr.bottom + 0.5 || r.right > lr.right + 0.5) { k.style.visibility = 'hidden'; if (!hd.test(k.className)) gone++; } else shown.push(k);
+          });
+          // (a heading with nothing under it in its column goes; a column's last row has no rule under it)
+          shown.forEach(function (k, i) {
+            var nx = shown[i + 1], ends = !nx || nx.getBoundingClientRect().top < k.getBoundingClientRect().top;
+            if (ends && hd.test(k.className)) k.style.visibility = 'hidden';
+            else if (ends) k.classList.add('lastv');
+          });
+          var h = l.parentNode && l.parentNode.querySelector('.h2'), was = h && h.querySelector('.bmore');
+          if (was) was.remove();
+          if (h && gone) h.insertAdjacentHTML('beforeend', '<span class="bmore">' + gone + ' more</span>');
         });
       }
       _tallest() {
