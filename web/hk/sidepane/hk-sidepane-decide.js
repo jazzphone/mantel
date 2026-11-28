@@ -243,7 +243,7 @@
       if (!st || !last.title) return null;
       var members = Array.isArray(last.members) && last.members.length ? last.members : [last.key];
       return { key: last.key, members: members, rooms: window.hkNpStrip.rooms({ states: all }, last.key, members), playing: false, last: true,
-               title: last.title, artist: last.artist || '', pic: last.pic || '', at: 0, left: 0, vol: num(attr(st, 'volume_level')) };
+               title: last.title, artist: last.artist || '', pic: last.pic || '', at: 0, left: 0, vol: null };   // (no volume for a song not playing: Play first)
     }
     // ...held a grace after it stops (All Screens -> Now Playing -> Hide After a Pause)
     function musicHas(c) {

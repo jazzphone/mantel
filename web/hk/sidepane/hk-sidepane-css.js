@@ -396,6 +396,23 @@
         // the section's 16 px inset; on the pane's own ground the pane's 28)
         '.r2.np{gap:16px}:host(:not([mode="widget"]):not([side="band"])) .r2.np{gap:28px}',
         '.np2 .art{width:88px;height:88px;border-radius:12px}.np2 .tx > b{font-size:20px}',
+        // (IN A BAND the cover as large as the band's height leaves it -- the owner, 2026-11-28: "the album art could be
+        // bigger": 104 px over the keys alone (the last song, a speaker with no volume), 80 px with the volume under them)
+        ':host([side="band"]) .sec[data-k="now_playing"] .r2.np .art{width:80px;height:80px;border-radius:12px}',
+        ':host([side="band"]) .sec[data-k="now_playing"]:not(:has([data-act=vol])) .r2.np .art{width:104px;height:104px;border-radius:14px}',
+        ':host([side="band"]) .sec[data-k="now_playing"] .r2.np .tx>b{font-size:19px}',
+        // (A NARROW SHARE, under 300 px: the cover large at the left of its own row with the room beside it, the song under
+        // them across the whole width -- not three words squeezed beside a big cover)
+        '@container (max-width:299px){:host([side="band"]) .sec:not(:has([data-act=vol]))>.r2.np{display:grid;grid-template-columns:auto minmax(0,1fr);' +
+          'column-gap:12px;row-gap:4px;align-items:end}',
+        '  :host([side="band"]) .sec:not(:has([data-act=vol]))>.r2.np>.art{grid-row:1 / 2;width:76px!important;height:76px!important}',
+        '  :host([side="band"]) .sec:not(:has([data-act=vol]))>.r2.np>.tx{display:contents}',
+        '  :host([side="band"]) .sec:not(:has([data-act=vol]))>.r2.np>.tx>.hksl{grid-column:2;grid-row:1;align-self:end}',
+        '  :host([side="band"]) .sec:not(:has([data-act=vol]))>.r2.np>.tx>b,:host([side="band"]) .sec:not(:has([data-act=vol]))>.r2.np>.tx>i{grid-column:1 / -1;' +
+          'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+        '  :host([side="band"]) .sec:not(:has([data-act=vol])) .hks{margin-top:4px}}',
+        // (no volume -- the last song, paused: its row takes no room in a band)
+        ':host([side="band"]) .hks[novol] .mvol{display:none}',
         '.npp{height:4px;border-radius:2px;background:' + v('line-strong') + ';overflow:hidden}',
         '.npp i{display:block;height:100%;background:' + v('ink') + ';transform-origin:left center}',
         // UP NEXT SCROLLS (2026-11-09, the owner: "the up next should scroll ... in all of the music players that show up
