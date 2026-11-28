@@ -322,7 +322,7 @@
         // sunset "not aligned correctly", both "could probably be a little bigger"; the weather's number "could be bigger to fill
         // the space"): the time and the temperature sized to the section's width, the date over the sunset at the left, the
         // hours at the foot
-        ':host([side="band"]) .sec[data-k="clock"]:not(.grow) .big2{font-size:calc(clamp(72px,36cqw,120px)*var(--cks,1))}',
+        ':host([side="band"]) .sec[data-k="clock"]:not(.grow) .big2{font-size:min(calc(clamp(72px,36cqw,120px)*var(--cks,1)),128px)}',
         ':host([side="band"]) .sec[data-k="clock"] .ckd{flex-direction:column;align-items:flex-start;flex-wrap:nowrap;gap:2px;margin-top:6px}',
         ':host([side="band"]) .sec[data-k="clock"] .ckd .sun{margin-left:0}',
         ':host([side="band"]) .sec[data-k="clock"] .sub2{font-size:22px}',
