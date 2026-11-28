@@ -51,6 +51,23 @@ class Mantel:
         self.client.session.cookie_jar.clear()
 
 
+@pytest.fixture(autouse=True)
+def no_house_on_the_network(monkeypatch):
+    """No test reaches a real house. Config's default HA address is homeassistant.local, which mDNS finds on
+    the developer's own network: a test that fetched a camera still sent the real Home Assistant a fictional
+    token, and it logged a failed login (an IP ban waiting to happen). A .local name never resolves here."""
+    import socket
+    real = socket.getaddrinfo
+
+    def getaddrinfo(host, *args, **kwargs):
+        name = host.decode() if isinstance(host, bytes) else str(host or "")
+        if name.rstrip(".").lower().endswith(".local"):
+            raise socket.gaierror(socket.EAI_NONAME, f"tests never resolve {name} (a real house's name)")
+        return real(host, *args, **kwargs)
+
+    monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
+
+
 @pytest.fixture
 async def mantel(tmp_path, monkeypatch):
     from mantel_server.config import Config
