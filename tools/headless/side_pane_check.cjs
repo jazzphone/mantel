@@ -821,15 +821,17 @@ const SIZES = ['tiny', 'less', 'more', 'full'];
         const sp = host && host.shadowRoot && host.shadowRoot.querySelector('.pane hk-side-pane');
         const pane = host && host.shadowRoot && host.shadowRoot.querySelector('.pane');
         const r = pane && pane.getBoundingClientRect();
-        return { saver: !!host, side: host && host.getAttribute('pside'), on: !!(sp && sp.hasAttribute('on')),
-                 rect: r ? [Math.round(r.left), Math.round(r.width)] : null,
+        return { saver: !!host, side: host && host.getAttribute('pside'), on: !!(sp && sp.hasAttribute('on')), band: !!(sp && sp.getAttribute('side') === 'band'),
+                 rect: r ? [Math.round(r.left), Math.round(r.width), Math.round(r.bottom)] : null,
                  kinds: sp ? [...sp.shadowRoot.querySelectorAll('.secs > *')].map((k) => (k.dataset.k || '') + ':' + (k.dataset.size || '')) : [] };
       });
-      want('screensaver ' + side + ': its own sections on its side', s, phone ? !s.on : s.on &&
+      // (held upright, 2026-11-28: the Dashboard's band across the foot, whatever its side)
+      want('screensaver ' + side + ': its own sections ' + (upright ? 'in a band across the foot' : 'on its side'), s, phone ? !s.on : upright ?
+        s.on && s.band && s.rect[0] === 0 && s.rect[1] === W && s.rect[2] === H : s.on &&
         (side === 'left' ? s.side !== null && s.rect[0] === 0 : s.side === null && s.rect[0] + s.rect[1] === W));
       const sd = await drawn('hk-side-pane[mode="saver"]');
       want('screensaver ' + side + ': its dividers and second ink as the Dashboard\'s, its weather there', sd,
-           phone ? sd === null : sd && sd.lines > 0 && sd.ruled && sd.sub !== 'rgb(255, 255, 255)' && (!sd.weather || (/\d°/.test(sd.weather) && sd.weather.indexOf('No weather') < 0)));
+           phone ? sd === null : sd && (upright || (sd.lines > 0 && sd.ruled)) && sd.sub !== 'rgb(255, 255, 255)' && (!sd.weather || (/\d°/.test(sd.weather) && sd.weather.indexOf('No weather') < 0)));
       await shot(page, tag + '-saver-' + side);
       await page.evaluate(() => window.hkSaver.preview(false));
     }

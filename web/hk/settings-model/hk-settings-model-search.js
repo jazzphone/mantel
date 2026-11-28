@@ -520,6 +520,9 @@
     function previewDefault(b) {
       if (!b) return 'desktop';
       if (b.car) return 'car';
+      // (an upright screen -- its Home Grid taller than wide, Tablet, Portrait -- previewed upright, 2026-11-28)
+      var fr = b.home_grid && b.home_grid.frame;
+      if (fr && fr[1] > fr[0]) return 'portrait';
       if (b.tablet_user || b.screensaver || b.idle_return) return 'landscape';
       return 'desktop';
     }

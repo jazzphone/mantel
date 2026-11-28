@@ -221,9 +221,29 @@
       var vols = members.map(function (k) { return num(attr(all[k], 'volume_level')); }).filter(function (x) { return x !== null; });
       var vol = members.length > 1 ? (vols.length ? vols.reduce(function (n, x) { return n + x; }, 0) / vols.length : null) : num(a.volume_level);
       // (music that isn't Music Assistant's: where it comes from after the artist -- hkMusic.contexts' `from`)
-      return { key: ctx.key, members: members, rooms: window.hkNpStrip.rooms({ states: all }, ctx.key, members), playing: playing,
+      var m = { key: ctx.key, members: members, rooms: window.hkNpStrip.rooms({ states: all }, ctx.key, members), playing: playing,
                title: ctx.title || a.media_title || '', artist: [ctx.artist || a.media_artist || '', ctx.from || ''].filter(Boolean).join(' \u00b7 '),
                pic: pic, at: dur ? Math.max(0, Math.min(1, t / dur)) : 0, left: dur ? Math.max(0, dur - t) : 0, vol: vol };
+      if (m.title) keepLast(m);
+      return m;
+    }
+    // WHAT PLAYED LAST (2026-11-28, the owner: "not playing should [show] the last played if possible ... so at least it wasn't
+    // blank"): the song, its player and cover, kept as it plays -- in this browser's storage too, so a reload keeps it (a
+    // convenience: none there is no harm) -- and Now Playing draws it paused when nothing plays, its Play resuming it there
+    var LAST_KEY = 'hk-sidepane-last-music', last = null;
+    function keepLast(m) {
+      var was = last;
+      last = { key: m.key, members: m.members, title: m.title, artist: m.artist, pic: m.pic };
+      if (was && was.key === last.key && was.title === last.title && was.pic === last.pic) return;
+      try { localStorage.setItem(LAST_KEY, JSON.stringify(last)); } catch (e) { /* kept for this page */ }
+    }
+    function musicLast(c) {
+      if (!last) { try { last = JSON.parse(localStorage.getItem(LAST_KEY) || 'null'); } catch (e) { last = null; } }
+      var all = states(c), st = last && all[last.key];
+      if (!st || !last.title) return null;
+      var members = Array.isArray(last.members) && last.members.length ? last.members : [last.key];
+      return { key: last.key, members: members, rooms: window.hkNpStrip.rooms({ states: all }, last.key, members), playing: false, last: true,
+               title: last.title, artist: last.artist || '', pic: last.pic || '', at: 0, left: 0, vol: num(attr(st, 'volume_level')) };
     }
     // ...held a grace after it stops (All Screens -> Now Playing -> Hide After a Pause)
     function musicHas(c) {
@@ -452,7 +472,7 @@
     K.dateShort = dateShort; K.deg = deg; K.domainIds = domainIds; K.DRAWN_W = DRAWN_W; K.energyToday = energyToday;
     K.esc = esc; K.evStart = evStart; K.FACE_COLORS = FACE_COLORS; K.fit = fit; K.has = has; K.hm = hm;
     K.houseNow = houseNow; K.HS = HS; K.icon = icon; K.inkGlyph = inkGlyph; K.KINDS = KINDS; K.kinds = kinds; K.L = L;
-    K.LOST = LOST; K.MAX = MAX; K.met = met; K.musicNow = musicNow; K.musicOf = musicOf; K.nameOf = nameOf;
+    K.LOST = LOST; K.MAX = MAX; K.met = met; K.musicNow = musicNow; K.musicOf = musicOf; K.musicLast = musicLast; K.nameOf = nameOf;
     K.NOTES = NOTES; K.notesOf = notesOf; K.nowTemp = nowTemp; K.num = num; K.openOf = openOf; K.ORDER = ORDER;
     K.pic = pic; K.place = place; K.saverList = saverList; K.setting = setting; K.shieldOf = shieldOf;
     K.shown = shown; K.SIZES = SIZES; K.states = states; K.statusOf = statusOf; K.timersOf = timersOf; K.TODO = TODO;

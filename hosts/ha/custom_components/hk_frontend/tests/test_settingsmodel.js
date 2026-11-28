@@ -289,6 +289,9 @@ ok('it opens on the size the screen is used at: a car\'s browser -> Car',
 ok('...a wall tablet (its own user, WallPanel, back to Home when idle) -> Tablet Landscape',
    M.previewDefault({ tablet_user: 'u' }) === 'landscape' && M.previewDefault({ screensaver: true }) === 'landscape' &&
    M.previewDefault({ idle_return: true }) === 'landscape');
+ok('an upright screen (its Home Grid taller than wide) previews upright, a wall tablet or not',
+   M.previewDefault({ screensaver: true, home_grid: { frame: [1080, 1920] } }) === 'portrait' &&
+   M.previewDefault({ screensaver: true, home_grid: { frame: [1280, 800] } }) === 'landscape');
 ok('...anything else -> Desktop', M.previewDefault({ menu: 'open' }) === 'desktop' && M.previewDefault(null) === 'desktop');
 var f = M.previewFit(410, 560, { w: 1280, h: 800 });
 ok('landscape: as wide as the column, height to match',

@@ -13,7 +13,7 @@
         dateLong = K.dateLong, dateShort = K.dateShort, deg = K.deg, domainIds = K.domainIds, DRAWN_W = K.DRAWN_W,
         energyToday = K.energyToday, esc = K.esc, evStart = K.evStart, FACE_COLORS = K.FACE_COLORS, fit = K.fit,
         hm = K.hm, houseNow = K.houseNow, HS = K.HS, icon = K.icon, inkGlyph = K.inkGlyph, KINDS = K.KINDS,
-        kinds = K.kinds, L = K.L, LOST = K.LOST, musicOf = K.musicOf, musicPanel = K.musicPanel, nameOf = K.nameOf,
+        kinds = K.kinds, L = K.L, LOST = K.LOST, musicOf = K.musicOf, musicLast = K.musicLast, musicPanel = K.musicPanel, nameOf = K.nameOf,
         notesOf = K.notesOf, nowTemp = K.nowTemp, num = K.num, openOf = K.openOf, paneOf = K.paneOf, pic = K.pic,
         setting = K.setting, shieldOf = K.shieldOf, states = K.states, statusOf = K.statusOf, timersOf = K.timersOf,
         TODO = K.TODO, todoAdd = K.todoAdd, todoCheck = K.todoCheck, todoOf = K.todoOf, WX_LAST = K.WX_LAST,
@@ -365,8 +365,10 @@
         }).join('') + '</div>', 'shrink');
       },
       now_playing: function (s, sec, c, ctx) {
-        var m = musicOf(c);
-        if (!m) return none('now_playing', s, 'Not Playing');
+        // (nothing playing: the last song, paused, its Play resuming it; with none, an empty state drawn as one, not a bare line)
+        var m = musicOf(c) || musicLast(c);
+        if (!m) return s === 'tiny' ? tiny('now_playing', 'Nothing Playing', '') : box('now_playing', s, head('now_playing') +
+          '<div class="npnone">' + icon('mdi:music') + '<b>Nothing Playing</b><span>Play music to see it here.</span></div>', 'grow');
         var pp = '<button type="button" class="pp" data-act="pp" aria-label="' + (m.playing ? 'Pause' : 'Play') + '">' +
                  icon(m.playing ? 'mdi:pause' : 'mdi:play') + '</button>';
         if (s === 'tiny') return tiny('now_playing', esc(m.title || 'Playing'), pp);
@@ -688,7 +690,7 @@
         this._root.addEventListener('click', function (e) { self._click(e); });
         // THE VOLUME: set where it is let go (the music's own player)
         this._root.addEventListener('change', function (e) {
-          var t = e.target, c = clientNow(), m = c && musicOf(c);
+          var t = e.target, c = clientNow(), m = c && (musicOf(c) || musicLast(c));
           if (!t || t.getAttribute('data-act') !== 'vol' || !m || !c.actions) return;
           var level = Math.max(0, Math.min(1, Number(t.value) / 100));
           c.actions.callService('media_player', 'volume_set', { volume_level: level }, { entity_id: m.members.length > 1 ? m.members : m.key })
@@ -1203,10 +1205,11 @@
         if (!c || !c.actions) return;
         var act = b.getAttribute('data-act');
         if (act === 'pp') {
-          var m = musicOf(c);
-          if (m) c.actions.callService('media_player', 'media_play_pause', {}, { entity_id: m.key }).catch(function () { /* refused: said by the host */ });
+          // (the last song, nothing playing: Play resumes it on its player)
+          var m = musicOf(c) || musicLast(c);
+          if (m) c.actions.callService('media_player', m.last ? 'media_play' : 'media_play_pause', {}, { entity_id: m.key }).catch(function () { /* refused: said by the host */ });
         } else if (act === 'prev' || act === 'next') {
-          var mn = musicOf(c);
+          var mn = musicOf(c) || musicLast(c);
           if (mn) c.actions.callService('media_player', act === 'prev' ? 'media_previous_track' : 'media_next_track', {}, { entity_id: mn.key }).catch(function () { /* refused: said by the host */ });
         } else if (act === 'spk' || act === 'brw' || act === 'queue') {
           musicPanel(this, act === 'spk' ? 'speakers' : act === 'queue' ? 'queue' : 'browse', b.closest('[data-k="now_playing"]'), 'drawer');

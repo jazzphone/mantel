@@ -1136,8 +1136,16 @@
         var whose = function (g) { return self.paneWhose(path, p, g); };
         // a group's Sections page: #/.../sidepane/dashboard or /saver
         var secs = function (g, grp) { return K.nav({ label: 'Sections', value: self.paneSecNames(grp), href: base + '/' + g, sk: 'pane:' + g + ':sections' }); };
-        // WHERE
-        c.appendChild(K.group({ header: 'Where', footer: 'A Home Grid beside it fits itself in what the pane leaves. A tablet held upright shows it as a band under the page; phones never show it.' },
+        // WHERE -- AN UPRIGHT SCREEN'S BAND (2026-11-28, the owner, of a 1080 x 1920 tablet: Pane Side and Width "don't make sense
+        // with a vertical dashboard"): a screen whose Home Grid is taller than wide (Tablet, Portrait) is upright, its pane always the
+        // band across its foot -- so Where says that, and what a Size means there, in place of a side and a width
+        var bd = path && this.data.boards ? this.data.boards[path] : null, fr = bd && bd.home_grid && bd.home_grid.frame;
+        if (fr && fr[1] > fr[0]) {
+          c.appendChild(K.group({ header: 'Where', footer: 'This screen is upright (its Home Grid is taller than it is wide), so the pane is a band across ' +
+              'the bottom of the screen, under the page and in the screensaver. Each section’s Size sets its width in the band: Tiny the ' +
+              'narrowest, a glance; Full the widest, its list in columns.' }, [K.info({ label: 'Place', value: 'Bottom of the Screen' })]));
+        } else c.appendChild(
+          K.group({ header: 'Where', footer: 'A Home Grid beside it fits itself in what the pane leaves. A tablet held upright shows it as a band under the page; phones never show it.' },
           [
           K.seg({ label: 'Pane Side', sk: 'pane:side', sub: whose('side'), value: p.side, options: M.PANE_SIDES, onChange: function (v) { put('side', v); } }),
           K.seg({ label: 'Width', sk: 'pane:width', sub: whose('width'), value: p.width, options: M.PANE_WIDTHS, stack: !this.hasAttribute('wide'),
