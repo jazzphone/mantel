@@ -1241,3 +1241,13 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Before: `tools/ci.py quick` 7/7 from local disk; `full --only hk-frontend-js` passed.
 - Hotfix `0.1.170-main.4edd747c0`: healthy, no error in the log, Mantel Link and HK Frontend reconnected, disk 45%. No
   Kiosk Satellite tablet to reload. Not yet seen on the new upright tablet.
+
+## Hotfix 0.1.170-main.54738b377 (2026-11-28)
+
+- The owner asked for every Side Pane option checked on the upright tablet, and to hotfix when done. The house ran hotfix
+  0.1.170-main.4edd747c0; main since then: fc26ac2a (its record), 91599b6e (in a band each Size its own width and form,
+  Tiny a glance tile, whole rows and "N more", Full in columns), 6f10ae25 (even 20 px band margins, Where says Bottom of
+  the Screen on an upright screen, Now Playing shows the last song or a drawn empty state), 8d9357ad (the band clock's
+  128 px cap), 54738b37 (a bigger cover in the band). All ship. Web only; landscape panes draw as before.
+- Before: `tools/ci.py quick` 7/7 and `full --only hk-frontend-js --only side-pane` 5/5 from local disk.
+- Hotfix `0.1.170-main.54738b377`: healthy, no error in the log, Mantel Link and HK Frontend reconnected, disk 45%.
