@@ -311,7 +311,7 @@
         var d0 = daily[0] || {}, hl = d0.temperature != null ? 'H:' + deg(d0.temperature) + ' L:' + deg(d0.templow) : '';
         var now = deg(nowTemp(c, st));
         if (s === 'tiny') return tiny('weather', esc(now + ' ' + cond), esc(hl));
-        var top = '<div class="wnow">' + wxGlyph(st.state, 44) + '<b>' + esc(now) + '</b><div class="sub2">' + esc(cond) + (hl ? '<br>' + esc(hl) : '') + '</div></div>';
+        var top = '<div class="wnow">' + wxGlyph(st.state, 44) + '<b>' + esc(now) + '</b><div class="sub2">' + esc(cond) + (hl ? '<span class="hl">' + esc(hl) + '</span>' : '') + '</div></div>';
         var hrs = hourly.slice(0, 5).map(function (h, i) {
           // (Now is the temperature now, as beside the time: nowTemp; the later hours the forecast's)
           return '<div>' + esc(i ? hm(new Date(h.datetime)).replace(':00', '') : 'Now') + wxGlyph(h.condition, 18) + '<b>' + esc(deg(i ? h.temperature : nowTemp(c, st))) + '</b></div>';

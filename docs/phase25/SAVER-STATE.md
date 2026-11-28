@@ -7,9 +7,9 @@ a **mutate** writes into what it holds (`ST.x.y = v`), which does not make a sec
 
 ## Now
 
-- **91 names**; **0 written by more than one file**, 0 by three or more.
+- **92 names**; **0 written by more than one file**, 0 by three or more.
 - **0 written by a file that is not their owner** (the work left); owners moved: `hk-saver`, `hk-saver-black`, `hk-saver-draw`, `hk-saver-layout`, `hk-saver-pane`, `hk-saver-photos`, `hk-saver-screens`, `hk-saver-start`.
-- Names each file touches: `hk-saver` 59, `hk-saver-helpers` 1, `hk-saver-css` 0, `hk-saver-photos` 27, `hk-saver-music` 0, `hk-saver-draw` 27, `hk-saver-layout` 29, `hk-saver-screens` 22, `hk-saver-pane` 26, `hk-saver-black` 35, `hk-saver-start` 39.
+- Names each file touches: `hk-saver` 59, `hk-saver-helpers` 1, `hk-saver-css` 0, `hk-saver-photos` 27, `hk-saver-music` 0, `hk-saver-draw` 28, `hk-saver-layout` 30, `hk-saver-screens` 22, `hk-saver-pane` 27, `hk-saver-black` 35, `hk-saver-start` 39.
 
 ## The owners
 
@@ -20,7 +20,7 @@ a **mutate** writes into what it holds (`ST.x.y = v`), which does not make a sec
 | `hk-saver-draw` | the modes: the clock, the corner, Big, the forecast, night | `bigCtl`, `bigFor`, `bigRun`, `ckArgs`, `ckCtl`, `ckLoad`, `ckRun`, `cornerAsked`, `cornerAt`, `fband`, `fcShowing`, `fscene`, `fSig`, `fSky`, `fTick`, `mode`, `nightT`, `scn` |
 | `hk-saver-layout` | the layouts and Home Energy | `enCtl`, `enRun`, `enShowing`, `enT`, `landIm`, `ly`, `lyClientAt`, `lyLoad`, `lyRun`, `TW` |
 | `hk-saver-screens` | the extras rotation, the music slide and the panel | `exBefore`, `exKind`, `exLast`, `exOutT`, `exT`, `muShowing`, `pnl`, `saverSent` |
-| `hk-saver-pane` | the Side Pane, the dashboard view and the curtain | `curtain`, `curtainRun`, `dashAt`, `dashOut`, `dashT`, `downOpts`, `PageCard`, `paneCard`, `paneSide`, `paneT`, `paneUp`, `paneW`, `sidePane`, `sideT`, `wasBlack` |
+| `hk-saver-pane` | the Side Pane, the dashboard view and the curtain | `curtain`, `curtainRun`, `dashAt`, `dashOut`, `dashT`, `downOpts`, `PageCard`, `paneCard`, `paneSide`, `paneH`, `paneT`, `paneUp`, `paneW`, `sidePane`, `sideT`, `wasBlack` |
 | `hk-saver-black` | the config, the house's black and the backlight, the heartbeat | `cfg`, `hkAcked`, `hkAckTry`, `hkDown`, `hkFirst`, `hkOn`, `hkRun`, `hkWokeAt`, `hubOff`, `lastBeat`, `lastRaw`, `lightRun`, `litAt`, `resumedAt` |
 | `hk-saver` | the shell: the page it draws on, touch and idle, the preview API | `asked`, `autoAsked`, `cards`, `DARK_UNDER_BLACK`, `dashV`, `designController`, `force`, `host`, `idleT`, `ksOff`, `ksSaver`, `lastInput`, `mx`, `my`, `nightPreview`, `paneEl`, `paneResetT`, `paneSc`, `pendingSwitch`, `press`, `pressStop`, `previewEnergy`, `previewHouse`, `previewOn`, `previewOver`, `previewPane`, `previewPaneNote`, `previewSelected`, `previewShape`, `previewWeather`, `root`, `shellConf`, `touchSent`, `unsubCards` |
 
@@ -90,6 +90,7 @@ Files by their part name (`hk-saver` is the shell). Writers not the owner are in
 | `PageCard` | hk-saver-pane | hk-saver-pane | hk-saver | - |
 | `paneCard` | hk-saver-pane | hk-saver-pane | hk-saver, hk-saver-pane | hk-saver-pane |
 | `paneEl` | hk-saver | hk-saver | hk-saver, hk-saver-screens, hk-saver-pane | - |
+| `paneH` | hk-saver-pane | hk-saver-pane | hk-saver-draw, hk-saver-layout, hk-saver-pane | - |
 | `paneSc` | hk-saver | hk-saver | hk-saver, hk-saver-pane | hk-saver |
 | `paneT` | hk-saver-pane | hk-saver-pane | hk-saver-pane | - |
 | `paneUp` | hk-saver-pane | hk-saver-pane | hk-saver, hk-saver-photos, hk-saver-draw, hk-saver-layout, hk-saver-screens, hk-saver-pane, hk-saver-start | - |
@@ -134,14 +135,14 @@ Each write as `file:line (function)`; `(top)` runs as the file runs.
 - `ckCtl`: hk-saver-draw:30 (top); hk-saver-draw:376 (mountClock); hk-saver-draw:416 (remountClock); hk-saver-draw:521 (leaveClock)
 - `coveredPage`: hk-saver-start:51 (top); hk-saver-start:287 (coverDashboard); hk-saver-start:293 (coverDashboard)
 - `coverT`: hk-saver-start:45 (top); hk-saver-start:74 (coverCancel); hk-saver-start:114 (start); hk-saver-start:141 (ST.entrance); hk-saver-start:141 (ST.entrance); hk-saver-start:278 (coverDashboard)
-- `curtain`: hk-saver-pane:31 (top); hk-saver-pane:388 (drawCurtain)
-- `curtainRun`: hk-saver-pane:29 (top); hk-saver-pane:381 (curtainUp); hk-saver-pane:405 (curtainDown); hk-saver-pane:479 (curtainStale)
+- `curtain`: hk-saver-pane:32 (top); hk-saver-pane:412 (drawCurtain)
+- `curtainRun`: hk-saver-pane:29 (top); hk-saver-pane:405 (curtainUp); hk-saver-pane:429 (curtainDown); hk-saver-pane:503 (curtainStale)
 - `DARK_UNDER_BLACK`: hk-saver:832 (top); hk-saver:1346 (darkUnderBlack)
-- `dashAt`: hk-saver-pane:25 (top); hk-saver-pane:62 (dashWatch); hk-saver-pane:480 (dashAgain)
+- `dashAt`: hk-saver-pane:25 (top); hk-saver-pane:63 (dashWatch); hk-saver-pane:504 (dashAgain)
 - `deck`: hk-saver-photos:24 (top); hk-saver-photos:47 (deckFor); hk-saver-photos:48 (dropDeck)
 - `designController`: hk-saver:988 (top)
 - `displayLayer`: hk-saver-photos:26 (top); hk-saver-photos:49 (showsLayer)
-- `downOpts`: hk-saver-pane:28 (top); hk-saver-pane:372 (blackChanged); hk-saver-pane:373 (blackChanged); hk-saver-pane:478 (curtainOpts)
+- `downOpts`: hk-saver-pane:28 (top); hk-saver-pane:396 (blackChanged); hk-saver-pane:397 (blackChanged); hk-saver-pane:502 (curtainOpts)
 - `enCtl`: hk-saver-layout:28 (top); hk-saver-layout:593 (energyPrep); hk-saver-layout:701 (leaveEnergy)
 - `enShowing`: hk-saver-layout:29 (top); hk-saver-layout:670 (showEnergySlide); hk-saver-layout:686 (hideEnergySlide); hk-saver-layout:700 (leaveEnergy)
 - `entrance`: hk-saver-start:44 (top); hk-saver-start:71 (runEnds); hk-saver-start:73 (noEntrance); hk-saver-start:121 (start); hk-saver-start:131 (ST.entrance); hk-saver-start:173 (stop)
@@ -183,13 +184,14 @@ Each write as `file:line (function)`; `(top)` runs as the file runs.
 - `nightPreview`: hk-saver:729 (top); hk-saver:1252 (previewNight); hk-saver:1284 (preview)
 - `nightT`: hk-saver-draw:25 (top); hk-saver-draw:49 (nightWatch); hk-saver-draw:516 (leaveClock)
 - `on`: hk-saver-start:40 (top); hk-saver-start:69 (runOff); hk-saver-start:71 (runEnds); hk-saver-start:93 (start); hk-saver-start:172 (stop)
-- `PageCard`: hk-saver-pane:32 (top); hk-saver-pane:684 (pageCard)
-- `paneCard`: hk-saver-pane:24 (top); hk-saver-pane:122 (dropCal); hk-saver-pane:170 (make); hk-saver-pane:481 (paneCardGone); hk-saver-pane:483 (paneRelease)
+- `PageCard`: hk-saver-pane:33 (top); hk-saver-pane:713 (pageCard)
+- `paneCard`: hk-saver-pane:24 (top); hk-saver-pane:124 (dropCal); hk-saver-pane:172 (make); hk-saver-pane:505 (paneCardGone); hk-saver-pane:507 (paneRelease)
 - `paneEl`: hk-saver:162 (top); hk-saver:448 (build); hk-saver:502 (releaseVisuals)
+- `paneH`: hk-saver-pane:31 (top); hk-saver-pane:94 (setPane); hk-saver-pane:210 (layoutPane)
 - `paneSc`: hk-saver:163 (top); hk-saver:448 (build); hk-saver:502 (releaseVisuals)
-- `paneT`: hk-saver-pane:26 (top); hk-saver-pane:90 (setPane); hk-saver-pane:94 (setPane); hk-saver-pane:484 (paneRelease)
-- `paneUp`: hk-saver-pane:27 (top); hk-saver-pane:84 (setPane); hk-saver-pane:483 (paneRelease)
-- `paneW`: hk-saver-pane:30 (top); hk-saver-pane:93 (setPane); hk-saver-pane:207 (layoutPane)
+- `paneT`: hk-saver-pane:26 (top); hk-saver-pane:91 (setPane); hk-saver-pane:96 (setPane); hk-saver-pane:508 (paneRelease)
+- `paneUp`: hk-saver-pane:27 (top); hk-saver-pane:85 (setPane); hk-saver-pane:507 (paneRelease)
+- `paneW`: hk-saver-pane:30 (top); hk-saver-pane:94 (setPane); hk-saver-pane:210 (layoutPane)
 - `photoRun`: hk-saver-start:43 (top); hk-saver-start:71 (runEnds); hk-saver-start:94 (start); hk-saver-start:180 (stop)
 - `pnl`: hk-saver-screens:36 (top); hk-saver-screens:308 (panelFor); hk-saver-screens:396 (closePanel)
 - `press`: hk-saver:153 (top); hk-saver:473 (teardown); hk-saver:870 (inputFresh); hk-saver:872 (pressIs)

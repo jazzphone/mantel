@@ -28,6 +28,7 @@
     ST.downOpts = null;
     ST.curtainRun = 0;
     ST.paneW = 0;
+    ST.paneH = 0;
     ST.curtain = null;
     ST.PageCard = null;
 
@@ -90,7 +91,8 @@
         if (!ST.paneT) ST.paneT = setInterval(function () { if (ST.on) paneStack(); }, 1500);
       } else {
         if (ST.host.style.removeProperty) PANE_VARS.forEach(function (v) { if (PANE_OWN.indexOf(v) < 0) ST.host.style.removeProperty(v); });
-        ST.paneW = 0;
+        ST.paneW = 0; ST.paneH = 0;
+        ST.host.removeAttribute('pdown');
         if (ST.paneT) { clearInterval(ST.paneT); ST.paneT = null; }
       }
       // Home Status and the timers: into the pane or back to their corners;
@@ -186,7 +188,8 @@
       var list = SP.saverList({ saver: { show: 'own', sections: ST.cfg.pane_list } }, clientNow());
       setPane(list.length > 0);
       var w = ST.paneW || Math.round(PANE_W * scaleOf());
-      sidePane.show({ list: list, place: { kind: 'side', w: w }, side: ST.cfg.pane_side });
+      // (upright: the band the Dashboard's pane is, layoutPane)
+      sidePane.show({ list: list, place: ST.paneH ? { kind: 'band', h: ST.paneH } : { kind: 'side', w: w }, side: ST.cfg.pane_side });
       if (!sideT) sideT = setInterval(function () { if (ST.on && ST.cfg && ST.cfg.pane_list) sideSections(); }, 1500);
     }
     function dropSide() {
@@ -199,12 +202,27 @@
       // (the face beside the pane is narrower: the Day face measured again once it is laid out)
       setTimeout(dayFit, 80);
       if (!ST.host || !ST.paneUp) return;
-      var z = scaleOf(), SP = window.hkSidePane, w = Math.round(((SP && SP.WIDTHS[ST.cfg.pane_width]) || PANE_W) * z);
+      var z = scaleOf(), SP = window.hkSidePane, bh = bandH(), w = bh ? 0 : Math.round(((SP && SP.WIDTHS[ST.cfg.pane_width]) || PANE_W) * z);
       // the list scaled with the screen (its card may arrive after the width)
       if (ST.paneCard && (ST.paneCard.style.zoom || '1') !== String(z)) ST.paneCard.style.zoom = z === 1 ? '' : String(z);
       var sideNow = (ST.cfg && ST.cfg.pane_side) || 'right';
-      if (w === ST.paneW && sideNow === paneSide && ST.host.style.getPropertyValue && ST.host.style.getPropertyValue('--hk-pane-w')) return;
-      ST.paneW = w; paneSide = sideNow;
+      if (w === ST.paneW && bh === ST.paneH && sideNow === paneSide && ST.host.style.getPropertyValue && ST.host.style.getPropertyValue('--hk-pane-w')) return;
+      ST.paneW = w; ST.paneH = bh; paneSide = sideNow;
+      setAttr(ST.host, 'pdown', !!bh);
+      if (bh) {
+        // UPRIGHT (2026-11-28, the owner: the screensaver's pane "doesn't work the same way as the dashboard"): the pane is the
+        // Dashboard's band across the foot of the screen (hk-sidepane.js placement), the photos, faces and music above it, what
+        // plays and the timers in their corners above it (paneStack) and Home Status in its own
+        ST.host.style.setProperty('--hk-pane-w', '0px');
+        ST.host.style.setProperty('--hk-pane-h', bh + 'px');
+        ST.host.style.setProperty('--hk-pane-pad', Math.round(28 * z) + 'px');
+        ['--hk-ss-now-left', '--hk-ss-now-max', '--hk-ss-timers-left', '--hk-ss-timers-max', '--hk-ss-status-right', '--hk-ss-status-top',
+          '--hk-ss-status-width'].forEach(function (v) { ST.host.style.removeProperty(v); });
+        paneStack();
+        layoutSoon();
+        return;
+      }
+      ST.host.style.removeProperty('--hk-pane-h');
       // a new width for the pane is a new room for the band beside it
       if (ST.fband && ST.fband.isConnected) setTimeout(function () { if (ST.fband && ST.fband.isConnected) centerBand(ST.fband); }, 0);
       var px = function (n) { return Math.round(n * z) + 'px'; };
@@ -257,6 +275,12 @@
         bare = !ST.cards.some(function (c) { return c.localName === 'hk-screensaver-status-card'; });
       if (st && pr && pr.width > 1 && (mid < pr.left || mid > pr.right)) { st = null; bare = true; }
       setAttr(ST.host, 'pbare', bare);   // (pbare: no rule over the list)
+      // (upright: the corners above the band, nothing in the pane's foot)
+      if (ST.paneH) {
+        set('--hk-pane-top', '0px'); set('--hk-pane-bottom', '0px');
+        set('--hk-ss-timers-bottom', (ST.paneH + pad) + 'px'); set('--hk-ss-now-bottom', (ST.paneH + pad + (tH ? tH + gap : 0)) + 'px');
+        return;
+      }
       set('--hk-pane-top', (bare ? (sidePane ? 0 : Math.round(26 * z)) : Math.max(Math.round(PANE_TOP * z), st ? Math.round(st.bottom + 16 * z) : 0)) + 'px');
       set('--hk-ss-timers-bottom', pad + 'px'); set('--hk-ss-now-bottom', (pad + (tH ? tH + gap : 0)) + 'px');
       var stack = nH + tH + (nH && tH ? gap : 0); set('--hk-pane-bottom', (stack ? stack + pad + Math.round(18 * z) : 0) + 'px');
@@ -487,6 +511,11 @@
     // ------------------------------------------------------------ the pane
     // the band's and the pane's scale: a 1280 x 800 tablet's layout, scaled up
     // whole on a bigger screen
+    // the band's height when the screen is upright (the Dashboard's pane's placement), else 0
+    function bandH() {
+      var SP = window.hkSidePane, p = SP && SP.placement ? SP.placement(window.innerWidth || 0, window.innerHeight || 0, {}) : null;
+      return p && p.kind === 'band' ? p.h : 0;
+    }
     function scaleOf() {
       var W = window.innerWidth || 0, H = window.innerHeight || 0;
       if (!W) return 1;
@@ -496,7 +525,7 @@
     var PANE_VARS = ['--hk-pane-w', '--hk-ss-status-right', '--hk-ss-status-top', '--hk-ss-status-width', '--hk-pane-top',
                      '--hk-pane-bottom', '--hk-ss-now-left', '--hk-ss-now-max', '--hk-ss-now-bottom', '--hk-ss-np-art',
                      '--hk-ss-np-title', '--hk-ss-np-artist', '--hk-ss-np-gap', '--hk-ss-timers-left', '--hk-ss-timers-right',
-                     '--hk-ss-timers-max', '--hk-ss-timers-bottom', '--hk-pane-pad', '--hk-pm-foot'];
+                     '--hk-ss-timers-max', '--hk-ss-timers-bottom', '--hk-pane-pad', '--hk-pm-foot', '--hk-pane-h'];
 
     // what the photos and the cards beside the pane take from it, let go as it
     // goes (the pane's own look stays while it fades)

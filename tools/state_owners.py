@@ -60,7 +60,7 @@ FEATURES: list[tuple[str, str, tuple[str, ...]]] = [
         "exBefore", "exKind", "exLast", "exOutT", "exT", "muShowing", "pnl", "saverSent")),
     ("hk-saver-pane", "the Side Pane, the dashboard view and the curtain", (
         "curtain", "curtainRun", "dashAt", "dashOut", "dashT", "downOpts", "PageCard", "paneCard", "paneSide",
-        "paneT", "paneUp", "paneW", "sidePane", "sideT", "wasBlack")),
+        "paneH", "paneT", "paneUp", "paneW", "sidePane", "sideT", "wasBlack")),
     ("hk-saver-black", "the config, the house's black and the backlight, the heartbeat", (
         "cfg", "hkAcked", "hkAckTry", "hkDown", "hkFirst", "hkOn", "hkRun", "hkWokeAt", "hubOff", "lastBeat",
         "lastRaw", "lightRun", "litAt", "resumedAt")),

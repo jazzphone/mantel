@@ -26,7 +26,7 @@
   // "the grid's own" (span()) -- at [0, 0] only, so the only block in its
   // view; offered for `cameras` alone
   // C, Compact (2026-11-07): three columns by one row, Security's HomeView presentation's alone (home_grid.py)
-  var SIZES = { S: [1, 1], W: [2, 1], T: [1, 2], L: [2, 2], XL: [3, 2], XXL: [6, 2], F: [0, 0], C: [3, 1], XS: [1, 1] };   // (XS, Tiny: half a cell, at[2] 1 the bottom)
+  var SIZES = { S: [1, 1], W: [2, 1], T: [1, 2], L: [2, 2], XL: [3, 2], XXL: [6, 2], F: [0, 0], C: [3, 1], XS: [1, 1], FT: [0, 4] };   // (XS, Tiny: half a cell, at[2] 1 the bottom)
   function span(size, cols, rows) { var z = SIZES[size]; return z ? [z[0] || cols, z[1] || rows] : null; }
   // A CELL'S SHAPE (the grid's `cell`; 2026-10-30, docs/phase11/HOMEVIEW-LOOK.md):
   // a tile, 196 x 150 with a 10 px gap, or a square, 196 x 196 with HomeView's
@@ -192,7 +192,7 @@
       var id = o.entity || ctx.weather;
       return id ? Object.assign({ type: 'custom:hk-weather-band-card', section: 'hero', entity: id, sky: o.sky === true }, o.big ? { big: true } : {})
                 : stand('Weather', 'hk:weather-partly-cloudy', 'Choose a weather entity in Settings → Weather.'); } },
-    calendar: { sizes: ['S', 'W', 'T', 'L', 'XL'], sources: [], opts: { calendars: 'calendars', days: 'days', month: 'boolean', tap: 'tap_target' }, card: function (s, o) {
+    calendar: { sizes: ['S', 'W', 'T', 'L', 'XL', 'FT'], sources: [], opts: { calendars: 'calendars', days: 'days', month: 'boolean', tap: 'tap_target' }, card: function (s, o) {
       return Object.assign({ type: 'custom:hk-calendar-pane-card' }, o.calendars ? { calendars: o.calendars } : {}, o.days ? { days: o.days } : {},
                            o.month ? { month: true } : {}); } },
     battery: { sizes: ['S', 'W', 'T', 'L', 'XL'], sources: [], opts: { tap: 'tap_target' }, card: function (s, o, ctx) {

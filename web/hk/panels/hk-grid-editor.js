@@ -16,7 +16,7 @@
   // (sized(): the draft's, or the one a pure function is handed) and every
   // placement rule reads it as any size: at [0, 0] only, alone in its view.
   function sized(grid) {
-    if (grid && grid.cols > 0 && grid.rows > 0) SIZES.F = [grid.cols, grid.rows];
+    if (grid && grid.cols > 0 && grid.rows > 0) { SIZES.F = [grid.cols, grid.rows]; SIZES.FT = [grid.cols, 4]; }   // (Full Width Tall: the grid's columns)
     return grid;
   }
   var NAMES = { accessory: 'Accessory', accessories: 'Accessory Group', scene: 'Scene', scenes: 'Scenes', now_playing: 'Now Playing',
@@ -26,9 +26,9 @@
     power: 'Power', music: 'Music', doors: 'Doors & Locks', live_tv: 'Live TV', water: 'Water',
     on_now: 'On Now', todo: 'To-do', energy_rings: 'Energy Rings', timeline: 'Recent', intercom: 'Intercom', house_status: 'House Status', alert: 'Alert', home: 'Home' };
   var MAP_SUB = 'Extra Large: where everyone is, on a map, for anyone who can see this screen.';   // (Who's Home's Show Map says so: mockup 13b)
-  var SIZE_NAMES = { XS: 'Tiny', S: 'Small', W: 'Wide', C: 'Compact', T: 'Tall', L: 'Large', XL: 'Extra Large', XXL: 'Full Width', F: 'Full View' };
+  var SIZE_NAMES = { XS: 'Tiny', S: 'Small', W: 'Wide', C: 'Compact', T: 'Tall', L: 'Large', XL: 'Extra Large', XXL: 'Full Width', F: 'Full View', FT: 'Full Width Tall' };
   // a size on a chip or a segment, short enough for four in a row
-  var SIZE_SHORT = { XS: 'Tiny', S: 'Small', W: 'Wide', C: 'Compact', T: 'Tall', L: 'Large', XL: 'X\u2011Large', XXL: 'Full', F: 'Full View' };
+  var SIZE_SHORT = { XS: 'Tiny', S: 'Small', W: 'Wide', C: 'Compact', T: 'Tall', L: 'Large', XL: 'X\u2011Large', XXL: 'Full', F: 'Full View', FT: 'Full Tall' };
   // TINY (XS, 2026-11-08): half a cell, at[2] 1 its bottom half -- the places here count in half rows: a Tiny block one, the rest two
   function y2(it) { return it.at[1] * 2 + (it.size === 'XS' && it.at[2] ? 1 : 0); }
   function h2(size) { return size === 'XS' ? 1 : SIZES[size][1] * 2; }

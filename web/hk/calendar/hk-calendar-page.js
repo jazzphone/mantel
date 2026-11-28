@@ -21,6 +21,10 @@
     // THE RIGHT-HAND COLUMN'S WIDTH: the month's day panel, the day view's
     // column, and the view switch's place above them
     var RCOL = 380;
+    // UPRIGHT: the month's share of the page's height (the rest is the chosen day's list)
+    var UP_MONTH = 0.64;
+    // ...and its sizes, to read across a room: a day's number's row, an all-day bar's lane, an event's line
+    var UP = { top: 40, lane: 26, line: 25 };
     // the view switch's slide: a touch past and back, as a UIKit spring (the tab bar's)
     var SPRING = 'cubic-bezier(.34,1.24,.42,1)';
     // where a view button sits in its switch (left and width)
@@ -194,6 +198,36 @@
         '.narrow .rcol{width:auto}',
         '.narrow .wl{padding:4px 18px 10px}',
         '.fit .body{height:var(--cal-h,620px)}',
+        // UPRIGHT (_upright): the page fits the window, the month UP_MONTH of it with the wide month's cells, the day's list
+        // the rest, scrolling in its panel
+        '.upright .body{height:var(--cal-h,900px);gap:16px;overflow-y:auto}',
+        // THE CONTROLS UNDER THE PANELS (2026-11-28, the owner: "this tablet is vertical and big, so controls at the top are
+        // hard to reach"): the bar after the panels, in every view, where a hand reaches
+        '.upright{display:flex;flex-direction:column}',
+        '.upright .body{order:1}',
+        '.upright .bar{order:2;position:static;margin:16px 0 0}',
+        '.upright .mgrid{flex:0 0 calc(' + (UP_MONTH * 100) + '% - 8px);padding:10px 12px 12px}',
+        '.upright .wk{height:auto;flex:1}',
+        '.upright .num{left:9px;right:auto;text-align:left}',
+        '.upright .cell.today .num{left:5px;margin-left:0}',
+        '.upright .side{flex:1;min-height:0;padding:' + window.hkCards.CARD.pad + '}',
+        '.upright .list{overflow-y:auto}',
+        // (read across a room, 2026-11-28, the owner: "make sure text is readable from a distance": UP's rows)
+        '.upright .dows div{font-size:13px}',
+        '.upright .num{top:8px;font-size:22px;line-height:26px}',
+        '.upright .cell.today .num{left:5px;top:5px;width:32px;height:32px;line-height:32px;border-radius:50%}',
+        '.upright .chips{gap:2px}',
+        '.upright .chip{height:23px;line-height:23px;font-size:15px;gap:6px}',
+        '.upright .chip i{width:9px;height:9px;border-radius:50%}',
+        '.upright .more{height:23px;line-height:23px;font-size:15px}',
+        '.upright .bar1{height:24px;line-height:24px;font-size:15px;border-radius:' + C.R.small + 'px}',
+        '.upright .dname{font-size:34px}', '.upright .dsub{font-size:17px}',
+        '.upright .ad{height:40px;font-size:17px}',
+        '.upright .ev{padding:14px 0}', '.upright .ev .tm{width:100px;font-size:17px}',
+        '.upright .ev .t1{font-size:22px}', '.upright .ev .t2{font-size:17px}', '.upright .ev i{width:11px;height:11px;border-radius:50%;margin-top:9px}',
+        '.upright .soon{height:30px;padding:0 12px;border-radius:' + C.R.capsule('30px') + ';font-size:15px}',
+        // (the view switch its own width, not a phone's whole row: the controls together at the right)
+        '.upright .seg{flex:none}', '.upright .seg button{flex:none;width:84px}',
         // (the week's list scrolls in a frame: the sheet's shadows, BASE_CSS .hk-edge)
         '.fit .wlp{flex:1;min-height:0;display:flex;flex-direction:column}',
         '.fit .wl{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}',
@@ -300,7 +334,14 @@
         if (this._m0) { clearTimeout(this._m0); this._m0 = null; }
         this._hkSig = null;
       }
-      _wide() { return (this._w || this.clientWidth || 1200) >= 900; }
+      _wide() { return (this._w || this.clientWidth || 1200) >= 900 && !this._upright(); }
+      // UPRIGHT (2026-11-28, the owner, of a 1080 x 1920 wall tablet: "a large calendar on top with the day listed below it"): a
+      // tablet held tall -- the window taller than wide, and wider than a phone -- stacks the page as a phone's, the month big:
+      // the page fits the window, the month's weeks share most of it with the wide month's titles, the chosen day's list under it
+      _upright() {
+        var W = window.innerWidth || 0, H = window.innerHeight || 0;
+        return (this._w || this.clientWidth || W) > window.hkCards.BP.phone && H > W * 1.15;
+      }
       // THE BAR FLOATS once scrolled to its sticky top (hk-energy.js HkEnergyPeriodCard). Its place keeps the height it
       // had (the strip's padding, a phone's one row), so the panels under it don't jump; a new bar floats at once.
       _float() {
@@ -329,7 +370,7 @@
       _measure() {
         if (!this.isConnected || !this.getBoundingClientRect) return;
         var H = window.innerHeight || 800, se = document.scrollingElement, sy = se ? se.scrollTop : (window.scrollY || 0);
-        var body = this._root && this._root.querySelector('.wide .body, .fit .body');
+        var body = this._root && this._root.querySelector('.wide .body, .fit .body, .upright .body');
         if (!body) {
           var r = this.getBoundingClientRect(), h0 = Math.max(460, Math.round(H - (r.top + sy) - 24));
           if (h0 !== this._h) { this._h = h0; this.style.setProperty('--cal-h', h0 + 'px'); }
@@ -364,6 +405,9 @@
           }
         }
         var h = Math.max(460, Math.floor(H - (br.top + sy) - after));
+        // (upright: the controls ride under the panels -- the room they take comes out of the panels')
+        var ub = this._root.querySelector('.upright .bar');
+        if (ub) h = Math.max(460, h - ub.offsetHeight - 16);
         if (h !== this._h) { this._h = h; this.style.setProperty('--cal-h', h + 'px'); }
       }
       // THE DAYS SHOWN: the month's weeks, the week, or the day
@@ -403,7 +447,7 @@
         var out = ids.map(function (id) { var s = h.states[id]; return id + '=' + (s ? s.last_updated : 'x'); }).join(';');
         var cols = ids.map(function (id) { return HS && HS.calendarColor ? HS.calendarColor(id, h.states) : ''; }).join(',') + colorSig();
         return out + '|' + cols + '|' + this._n + '|' + this._view + '|' + (+this._day) + '|' + (this._sel || '') +
-          '|' + (this._wide() ? 'W' : 'N') + '|' + Math.floor(Date.now() / 60000);
+          '|' + (this._wide() ? 'W' : this._upright() ? 'U' : 'N') + '|' + Math.floor(Date.now() / 60000);
       }
       _go(view, day) {
         if (view) this._view = view;
@@ -496,7 +540,8 @@
         // fits the window too ('fit'): its list scrolls in its panel, under a
         // page that stays put -- a phone's page scrolls as a phone's does
         var fit = !wide && this._view === 'week' && (window.innerWidth || 0) >= 640 && (window.innerHeight || 0) >= 500;
-        var cls = (wide ? 'wide' : 'narrow') + (fit ? ' fit' : ''), wrap = this._wrap, fresh = false;
+        var up = !wide && this._upright();
+        var cls = (wide ? 'wide' : 'narrow') + (fit ? ' fit' : '') + (up ? ' upright' : ''), wrap = this._wrap, fresh = false;
         if (!wrap || wrap.parentNode !== this._root || wrap.className !== cls) {
           fresh = true;
           // (a new layout: its panels measured again once drawn)
@@ -569,17 +614,20 @@
       }
       // ---- the month
       _month(h, wide) {
-        var r = this._range(), evs = this._evs, today = new Date(), d = this._day;
+        var r = this._range(), evs = this._evs, today = new Date(), d = this._day, up = !wide && this._upright();
         this._shownMonth = d.getMonth();
-        var rowH = wide ? (this._h || 620) - 20 - 30 : 56;
-        rowH = wide ? rowH / r.weeks : 56;
+        // (upright: the month's share of the page's height, UP_MONTH, less its padding and the weekdays' row)
+        var rowH = wide ? ((this._h || 620) - 20 - 30) / r.weeks : up ? ((this._h || 900) * UP_MONTH - 22 - 30) / r.weeks : 56;
+        wide = wide || up;
         var weeks = '';
         for (var w = 0; w < r.weeks; w++) {
           // THE BARS THAT LEAVE A LINE FOR "+N MORE" (2026-11-13, the owner on the Kitchen's 1280 x 720: each row's "+1 more"
           // was cut in half by the next row -- 82 px rows held the date, two bars and no line for it): a bar left out is
           // one of the day's own, counted in "+N more" with the rest
           var from = addDays(r.from, w * 7), bs = bars(evs, from, 7);
-          var fitLanes = Math.max(0, Math.floor((rowH - 31 - 2 - 19) / 20));
+          // (upright: read across a room -- the number's row 40, a bar's lane 26, a title's line 25; UP below)
+          var T0 = up ? UP.top : 31, LN = up ? UP.lane : 20, LH = up ? UP.line : 19;
+          var fitLanes = Math.max(0, Math.floor((rowH - T0 - 2 - LH) / LN));
           var shownLanes = wide ? Math.min(bs.lanes, 2, bs.lanes > fitLanes ? fitLanes : 2) : 0;
           var cells = '';
           for (var c = 0; c < 7; c++) {
@@ -591,7 +639,7 @@
               // the day's own (not an all-day bar shown above it)
               var barred = bs.list.filter(function (b) { return b.lane < shownLanes && c >= b.a && c <= b.b; }).map(function (b) { return b.ev; });
               var own = mine.filter(function (e) { return barred.indexOf(e) < 0; });
-              var top = 31 + shownLanes * 20 + 2, room = Math.max(0, Math.floor((rowH - top - 2) / 19));
+              var top = T0 + shownLanes * LN + 2, room = Math.max(0, Math.floor((rowH - top - 2) / LH));
               var showN = own.length > room ? Math.max(0, room - 1) : own.length;
               inner += '<span class="chips" style="top:' + top + 'px">' + own.slice(0, showN).map(function (e) {
                 var rgb = evRgb(e, h);
@@ -608,14 +656,14 @@
           }
           var barsHtml = bs.list.filter(function (b) { return b.lane < shownLanes; }).map(function (b) {
             var rgb = evRgb(b.ev, h);
-            return '<button class="bar1" data-a="ev" data-v="' + esc(b.ev.key) + '" style="top:' + (31 + b.lane * 20) + 'px;left:calc(' + b.a +
+            return '<button class="bar1" data-a="ev" data-v="' + esc(b.ev.key) + '" style="top:' + (T0 + b.lane * LN) + 'px;left:calc(' + b.a +
               ' * 100% / 7 + 3px);width:calc(' + (b.b - b.a + 1) + ' * 100% / 7 - 6px);' + eventStyle(rgb, 0.55) + '">' + esc(b.ev.title) + '</button>';
           }).join('');
           weeks += '<div class="wk">' + cells + barsHtml + '</div>';
         }
         var grid = '<div class="panel mgrid"><div class="dows">' + dows(DOW).map(function (x) { return '<div>' + (wide ? x : x.charAt(0)) + '</div>'; }).join('') +
           '</div><div class="weeks">' + weeks + '</div></div>';
-        return '<div class="body">' + grid + this._dayList(h, wide) + '</div>';
+        return '<div class="body">' + grid + this._dayList(h, wide && !up) + '</div>';
       }
       // THE CHOSEN DAY'S EVENTS (beside the month)
       _dayList(h, wide) {

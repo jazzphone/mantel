@@ -298,8 +298,8 @@
     // the room the corner has: the screen less the Side Pane (as a layout's)
     function layoutRoomOf() {
       var W = ST.host.clientWidth || window.innerWidth || 1280, H = ST.host.clientHeight || window.innerHeight || 800;
-      var pw = ST.paneUp ? (ST.paneW || 0) : 0;
-      return { W: W, H: H, room: { x: ST.cfg && ST.cfg.pane_side === 'left' ? pw : 0, y: 0, w: Math.max(1, W - pw), h: H } };
+      var pw = ST.paneUp ? (ST.paneW || 0) : 0, ph = ST.paneUp ? (ST.paneH || 0) : 0;
+      return { W: W, H: H, room: { x: ST.cfg && ST.cfg.pane_side === 'left' ? pw : 0, y: 0, w: Math.max(1, W - pw), h: Math.max(1, H - ph) } };
     }
     function cornerClient() {
       if (!ST.scn || !slideNow()) return;

@@ -222,8 +222,9 @@
           var slot = this._slots[i] || (this._slots[i] = document.createElement('div'));
           var cell = cfg && cfg.hk_cell, sz = cell && GRID.sizes[cell.size];
           // FULL (F, 2026-10-30): the view's whole grid -- its columns and rows
+          // (Full Width Tall, FT: the grid's columns by its own rows -- its span read as Full's)
           var full = !!sz && (!sz[0] || !sz[1]);
-          if (full) sz = [g.cols, g.rows];
+          if (full) sz = [sz[0] || g.cols, sz[1] || g.rows];
           if (cfg && cfg.hk_band && top) {
             slot.className = 'band';
             slot.removeAttribute('size');

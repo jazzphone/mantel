@@ -145,8 +145,8 @@
     // the room the layout has: the screen less the Side Pane, beside it
     function layoutRoom() {
       var W = ST.host.clientWidth || window.innerWidth || 1280, H = ST.host.clientHeight || window.innerHeight || 800;
-      var pw = ST.paneUp ? (ST.paneW || 0) : 0;
-      return { W: W, H: H, room: { x: ST.cfg.pane_side === 'left' ? pw : 0, y: 0, w: Math.max(1, W - pw), h: H } };
+      var pw = ST.paneUp ? (ST.paneW || 0) : 0, ph = ST.paneUp ? (ST.paneH || 0) : 0;
+      return { W: W, H: H, room: { x: ST.cfg.pane_side === 'left' ? pw : 0, y: 0, w: Math.max(1, W - pw), h: Math.max(1, H - ph) } };
     }
     // THE BIG ELEMENT: made (or kept) for what the layout asks, and its size as drawn -- {w, h, base} -- or null
     function layoutBig(b, R, u) {
@@ -640,7 +640,7 @@
     // ITS ROOM: beside the pane (it tells the time itself, top left)
     function energyLayout() {
       if (!ST.enCtl || !ST.root || !ST.host) return;
-      ST.enCtl.layout((window.innerWidth || 0) - (ST.paneUp ? ST.paneW : 0), window.innerHeight || 0);
+      ST.enCtl.layout((window.innerWidth || 0) - (ST.paneUp ? ST.paneW : 0), (window.innerHeight || 0) - (ST.paneUp ? ST.paneH || 0 : 0));
     }
     // HOME ENERGY'S OR THE WEATHER'S LAYER, just under the corner cards: only
     // the other of the two between them (they never show at once). Moved only
@@ -748,7 +748,7 @@
     function slideReady(S) { return !!(S.ctl && S.ctl.ready(clientNow())); }
     function slideLayout(S) {
       if (!S.ctl || !ST.root || !ST.host) return;
-      S.ctl.layout((window.innerWidth || 0) - (ST.paneUp ? ST.paneW : 0), window.innerHeight || 0);
+      S.ctl.layout((window.innerWidth || 0) - (ST.paneUp ? ST.paneW : 0), (window.innerHeight || 0) - (ST.paneUp ? ST.paneH || 0 : 0));
     }
     function slideShow(S, first) {
       if (!ST.on || !ST.root || !ST.host || S.showing || !S.ctl) return false;

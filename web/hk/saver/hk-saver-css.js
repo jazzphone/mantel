@@ -312,6 +312,14 @@
       ':host([pside][pane]) .ck,:host([pside][pane]) .en,:host([pside][pane]) .wx,:host([pside][pane]) .hkhol{right:0;left:var(--hk-pane-w,' + PANE_W + 'px)}',
       ':host([pside][pane]) .info{left:var(--hk-pane-w,' + PANE_W + 'px)}',
       ':host([pside][pane]) .fc,:host([pside][pane]) .fcb,:host([pside][pane]) .mu .mbody{right:0;left:var(--hk-pane-w,0px)}',
+      // UPRIGHT ([pdown], hk-saver-pane.js layoutPane): the pane is the Dashboard's band across the foot, and everything that
+      // stepped aside for it from the side ends above it instead
+      ':host([pdown]) .pane{top:auto;left:0;right:0;bottom:0;width:auto;height:var(--hk-pane-h,276px);border-left:0;border-right:0;' +
+        'border-top:1px solid rgba(255,255,255,0.10);box-shadow:0 -18px 44px rgba(0,0,0,.42),0 -3px 12px rgba(0,0,0,.26)}',
+      ':host([pdown]) .ph[pw] img.fg{left:0;width:100%;height:calc(100% - var(--hk-pane-h,0px))}',
+      ':host([pdown]) .ph[pw] .mowrap,:host([pdown]) .ph[pw] .phscrim,:host([pdown]) .ph[pw] .ttl,:host([pdown]) .ph[pw] .tb,' +
+        ':host([pdown][pane]) .ck,:host([pdown][pane]) .en,:host([pdown][pane]) .wx,:host([pdown][pane]) .hkhol,:host([pdown][pane]) .lay,' +
+        ':host([pdown][pane]) .fc,:host([pdown][pane]) .fcb,:host([pdown][pane]) .mu .mbody{bottom:var(--hk-pane-h,0px)}',
       // THE SIDE PANE'S OWN SECTIONS (cfg.pane_list): drawn by hk-sidepane.js
       // between Home Status and the pane's foot, on the pane's own background
       '.pane hk-side-pane{position:absolute;z-index:1;left:0;right:0;top:var(--hk-pane-top,' + PANE_TOP + 'px);bottom:var(--hk-pane-bottom,0px)}',

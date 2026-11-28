@@ -150,13 +150,14 @@
         return Array.isArray(own) && own.length ? own.filter(function (id) { return h.states[id]; }) : calIds(h);
       }
       // (a block with no `days` of its own reads the week ahead, 2026-11-07: its rows fill the height, the rest counted at the foot)
-      _days() { var n = Number((this._config || {}).days), z = this._cellSize(); return n >= 1 && n <= 7 ? Math.round(n) : z && z !== 'XL' ? 7 : 2; }
+      _days() { var n = Number((this._config || {}).days), z = this._cellSize(); return n >= 1 && n <= 7 ? Math.round(n) : z && z !== 'XL' && z !== 'FT' ? 7 : 2; }
       // what to read: today and the coming days, or (Month View, Extra Large) the weeks the month's grid shows
       _range() {
         var now = new Date();
         // (Extra Large: the month it shows, turned with its arrows)
         // (Large too, drawn by the kit: its month, whatever `month` says)
-        if (this._cellSize() === 'XL' || (this._cellSize() === 'L' && this._kitOn())) { var m = this._mon || now, w = weekStart(new Date(m.getFullYear(), m.getMonth(), 1)); return [w, addDays(w, 42)];
+        if (this._cellSize() === 'XL' || this._cellSize() === 'FT' || (this._cellSize() === 'L' && this._kitOn())) { var m = this._mon || now,
+          w = weekStart(new Date(m.getFullYear(), m.getMonth(), 1)); return [w, addDays(w, 42)];
           }
         if (this._month()) { var a = weekStart(new Date(now.getFullYear(), now.getMonth(), 1)); return [a, addDays(a, 42)]; }
         return [day0(now), addDays(day0(now), this._days())];
@@ -222,7 +223,7 @@
         // (the kit's Calendar, below; the older drawings stay for what it draws none of: Month View on a Tall block)
         if (this._kitOn() && this._renderKit(sized, d0)) return;
         if (this._kitHtml && window.hkKit) window.hkKit.forget(this);
-        if (sized === 'XL') { this._renderMonthDay(); return; }
+        if (sized === 'XL' || sized === 'FT') { this._renderMonthDay(); return; }
         if (this._month() && sized !== 'S' && sized !== 'W') { this._renderMonth(sized, d0); return; }
         this._renderNext(sized, d0);
       }
@@ -352,6 +353,7 @@
           return done(o, label);
         }
         // the month (Large; Extra Large's left 405)
+        if (sized === 'FT') return done(this._kitTall(K, k, now, bar, none), 'Calendar');
         var mon = this._mon || new Date(now.getFullYear(), now.getMonth(), 1), xl = sized === 'XL', sel = xl ? (this._sel || day0(now)) : null;
         var M = monthModel(this._evs, h, mon, now, sel), lw = xl ? 405 : w;
         o = K.head(k, { g: gl, title: M.name, sub: String(M.year) }) + monthHtml(K, M, E, 70, lw - 2 * E, ht - 70 - E, xl);
@@ -371,6 +373,38 @@
             K.svg('chev', 16, K.v('ink-3', 'rgba(255,255,255,0.40)')) + '</button>';
         }
         return done(o, 'Calendar, ' + M.name + ' ' + M.year);
+      }
+      // FULL WIDTH TALL (FT, 2026-11-28, the owner, of a 1080 x 1920 wall tablet: "a large calendar on top with the day listed below
+      // it", "readable from a distance"): the month across the block, its numbers large, the chosen day's events under it -- two
+      // columns of rows where the block is wide enough. A tap on a day chooses it, a second opens it on the Calendar page.
+      /** @param {any} K @param {any} k @param {Date} now @param {Function} bar @param {Function} none */
+      _kitTall(K, k, now, bar, none) {
+        var h = this.client, w = k.w, ht = k.h, E = k.E, X = k.X, esc2 = K.esc;
+        var mon = this._mon || new Date(now.getFullYear(), now.getMonth(), 1), sel = this._sel || day0(now);
+        var M = monthModel(this._evs, h, mon, now, sel), mh = Math.round((ht - 70 - E) * 0.6), y1 = 70 + mh + 14;
+        var o = K.head(k, { g: K.glyph('mdi:calendar', 28, CAL_RED, true), title: M.name, sub: String(M.year) }) + monthHtml(K, M, E, 70, w - 2 * E, mh, false, true);
+        // (the chosen day's events, then -- the owner: "if there is more space... you can show upcoming days too" -- the next
+        // six days', each said with its day; the rows that fit are shown, the rest counted)
+        var isToday = sameDay(sel, now), evs = [], whens = [], self = this;
+        for (var i = 0; i < 7; i++) {
+          var d = addDays(sel, i), lead = i === 0 ? '' : (sameDay(d, addDays(day0(now), 1)) ? 'Tomorrow' : DOW_LONG[d.getDay()]) + ' · ';
+          onDay(self._evs, d).forEach(function (e) {
+            if (evs.indexOf(e) >= 0) return;
+            evs.push(e); whens.push(lead + whenShort(e, d));
+          });
+        }
+        this._shown = evs;
+        var items = evs.map(function (e, n) {
+          return { lead: bar(e), lw: 4, lh: 40, t: e.title, b: whens[n], quiet: isToday && e.end <= now, label: e.title + ', ' + whens[n], data: { ev: n } };
+        });
+        var cap = K.rows(k, 0, w, y1 + 56, ht - E, w >= 640 ? 2 : 1, items);
+        o += K.box(E, y1 - 8, w - 2 * E, 1, 'sep', '') + K.tx(X, y1, w - 2 * X - 120, 'kt', isToday ? 'Today' : esc2(DOW_LONG[sel.getDay()])) +
+          K.tx(X, y1 + 24, w - 2 * X - 120, 'kb', esc2(DOW_LONG[sel.getDay()] + ', ' + MON[sel.getMonth()] + ' ' + sel.getDate())) + cap.html +
+          (items.length ? '' : none(X, y1 + 56, w - 2 * X));
+        if (cap.more) o += '<button type="button" class="hit" data-notap data-day="' + ymd(sel) + '" aria-label="' + cap.more + ' more events" style="' + K.st(w - X - 110, y1 - 2, 110 + X - 6, 32) +
+          'border-radius:12px;display:flex;justify-content:flex-end;align-items:center;gap:1px"><span class="kb" style="padding-right:4px">' + cap.more + ' more</span>' +
+          K.svg('chev', 16, K.v('ink-3', 'rgba(255,255,255,0.40)')) + '</button>';
+        return o;
       }
       // the kit's buttons, each its own listener (a tap on one never reaches the block's: the kit stops it)
       /** @param {any} root */
@@ -443,14 +477,15 @@
     // the month as a grid in a box (x, y, w, hh): the weekday letters, then the weeks sharing the height, each day a button of its own
     // with its number in a circle (today's filled red, white and bold; the chosen day's ringed) and a dot for each calendar with something on it
     /** @param {any} Kit @param {any} M @param {number} x @param {number} y @param {number} w @param {number} hh @param {boolean} small */
-    function monthHtml(Kit, M, x, y, w, hh, small) {
-      var cw = w / 7, top = 22, rh = (hh - top) / M.weeks, ch = Math.max(20, Math.min(rh - 6, cw - 6, small ? 30 : 36)), t0 = Math.max(0, (rh - ch - 9) / 2), o = '';
+    // (`big`, Full Width Tall: numbers to read across a room)
+    function monthHtml(Kit, M, x, y, w, hh, small, big) {
+      var cw = w / 7, top = big ? 26 : 22, rh = (hh - top) / M.weeks, ch = Math.max(20, Math.min(rh - 6, cw - 6, small ? 30 : big ? 46 : 36)), t0 = Math.max(0, (rh - ch - 9) / 2), o = '';
       var r1 = function (/** @type {number} */ n) { return Math.round(n * 10) / 10; };
-      M.letters.forEach(function (/** @type {string} */ l, /** @type {number} */ i) { o += Kit.tx(x + i * cw, y, cw, 'kl', Kit.esc(l), 'text-align:center;font-size:13px'); });
+      M.letters.forEach(function (/** @type {string} */ l, /** @type {number} */ i) { o += Kit.tx(x + i * cw, y, cw, 'kl', Kit.esc(l), 'text-align:center;font-size:' + (big ? 16 : 13) + 'px'); });
       M.cells.forEach(function (/** @type {any} */ c, /** @type {number} */ i) {
         if (!c) return;
         var num = '<span class="a fc num" style="left:' + r1((cw - ch) / 2) + 'px;top:' + r1(t0) + 'px;width:' + r1(ch) + 'px;height:' + r1(ch) + 'px;border-radius:50%;font-size:' +
-          (small ? 15 : 17) +
+          (small ? 15 : big ? 24 : 17) +
           'px;font-weight:' + (c.today ? 700 : 500) + ';' + (c.today ? 'background:' + CAL_RED + ';color:#fff;text-shadow:none' : c.weekend ? 'color:' + Kit.v('ink-2', 'rgba(255,255,255,0.68)') :
             '') +
           (c.sel && !c.today ? ';box-shadow:inset 0 0 0 2px ' + Kit.v('ink', 'rgba(255,255,255,0.94)') : '') + '">' + c.n + '</span>';

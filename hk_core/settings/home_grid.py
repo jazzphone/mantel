@@ -57,8 +57,10 @@ TABLET_ROOM = "tablet_room"
 # own -- never W or T read another way. Offered for Security's HomeView presentation alone (_security_size)
 # XS, Tiny (2026-11-08, the owner: "a half height accessory card on its own ... essentially the half height pill size"): one
 # cell's top or bottom half -- its place a third number, 1 the bottom ([c, r, 1]) -- two of them sharing a cell
+# FT, Full Width Tall (2026-11-28, the owner, of a 1080 x 1920 wall tablet: a bigger Calendar block, "XXL"): the grid's
+# whole width (0, as F's) by four rows -- six columns on a landscape grid, four or three on an upright one. Calendar alone
 SIZES: dict[str, tuple[int, int]] = {"S": (1, 1), "W": (2, 1), "T": (1, 2), "L": (2, 2), "XL": (3, 2), "XXL": (6, 2),
-                                     "F": (0, 0), "C": (3, 1), "XS": (1, 1)}
+                                     "F": (0, 0), "C": (3, 1), "XS": (1, 1), "FT": (0, 4)}
 TINY = "XS"
 FULL = "F"
 
@@ -102,7 +104,7 @@ CATALOG: dict[str, dict[str, Any]] = {
                           "members": "security_members", "lit": "security_lit", "height": "tile_height", "glyphs": "glyph_color"}},
     "timers": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"tap": "tap_target"}},
     "weather": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"entity": "weather", "sky": "boolean", "big": "boolean", "tap": "tap_target"}},
-    "calendar": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"calendars": "calendars", "days": "days", "month": "boolean", "tap": "tap_target"}},
+    "calendar": {"sizes": ("S", "W", "T", "L", "XL", "FT"), "sources": (), "opts": {"calendars": "calendars", "days": "days", "month": "boolean", "tap": "tap_target"}},
     "battery": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"tap": "tap_target"}},
     "people": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"tap": "tap_target", "map": "boolean"}},
     # Large and Extra Large (2026-10-24): its controls with Clean Areas

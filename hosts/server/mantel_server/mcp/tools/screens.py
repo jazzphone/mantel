@@ -262,7 +262,7 @@ TOOLS = [
          {"screen": SCREEN}, screen_remove, needs="screens", required=("screen",), write=True, destructive=True,
          like="DELETE /api/screens/{key}"),
     Tool("grid_cards", "Home Grid catalog",
-         "The Home Grid's cards: each card's sizes (S, W, C, T, L, XL, XXL, F as columns x rows), its options and the "
+         "The Home Grid's cards: each card's sizes (S, W, C, T, L, XL, XXL, F, FT as columns x rows; F and FT 0 for the grid's own), its options and the "
          "pages it can swipe through; the grid's columns and rows; the starters.", {}, grid_cards, idempotent=True),
     Tool("grid_starter", "A starter Home Grid",
          "A 6 x 4 layout to start from (concept A, C, R, M, S, F or Q), filled from the scenes, rooms (area ids), "

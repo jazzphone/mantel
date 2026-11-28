@@ -254,6 +254,37 @@
         '.wnow{display:flex;align-items:center;gap:12px}',
         '.wnow hk-icon{--mdc-icon-size:44px;width:44px;height:44px;color:#ffd60a}',
         '.wnow b{font:600 44px/1 var(--hk-font-body,inherit);letter-spacing:-1px}',
+        '.wnow .hl{display:block}',
+        // THE BAND'S CLOCK AND WEATHER FILL THEIR BOXES (2026-11-28, the owner, of a 1080 x 1920 wall tablet: the date and the
+        // sunset "not aligned correctly", both "could probably be a little bigger"; the weather's number "could be bigger to fill
+        // the space"): the time and the temperature sized to the section's width, the date over the sunset at the left, the
+        // hours at the foot
+        ':host([side="band"]) .sec[data-k="clock"]:not(.grow) .big2{font-size:calc(clamp(72px,36cqw,120px)*var(--cks,1))}',
+        ':host([side="band"]) .sec[data-k="clock"] .ckd{flex-direction:column;align-items:flex-start;flex-wrap:nowrap;gap:2px;margin-top:6px}',
+        ':host([side="band"]) .sec[data-k="clock"] .ckd .sun{margin-left:0}',
+        ':host([side="band"]) .sec[data-k="clock"] .sub2{font-size:22px}',
+        ':host([side="band"]) .sec[data-k="weather"]{container-type:inline-size;display:flex;flex-direction:column}',
+        // (the number large with the symbol behind its right half at half strength, as the Small weather block has it -- the owner:
+        // "make the number for the temperature larger with the glyph behind it, like we do for the small weather card")
+        // (2026-11-28, the owner: "the number can come down some and ride a little above the hour forecast to make more room
+        // for the glyph to sit behind it but above"): the reading fills the room over the hours, the symbol at its top, the
+        // number at its foot over the symbol's lower half, the condition and H / L beside the number
+        ':host([side="band"]) .wnow{--wn:clamp(64px,42cqw,104px);--wg:calc(var(--wn) * .95);flex:1 1 auto;min-height:0;display:grid;grid-template-columns:1fr;' +
+          'grid-template-rows:auto 1fr;margin-bottom:14px;position:relative}',
+        ':host([side="band"]) .wnow>.wxg,:host([side="band"]) .wnow>hk-icon{position:absolute;opacity:.5;' +
+          'left:calc(var(--wn) * .92);bottom:calc(var(--wn) * .22);width:var(--wg);height:var(--wg);--mdc-icon-size:var(--wg)}',
+        ':host([side="band"]) .wnow>.wxg>*{width:100%!important;height:100%!important;--mdc-icon-size:var(--wg)!important}',
+        // (the number twice the pane's -- the owner: "could be way bigger ... maybe double the size": the section's width, its
+        // condition and H / L on one line over it)
+        ':host([side="band"]) .wnow>b{grid-row:2;grid-column:1;align-self:end;position:relative;font-size:var(--wn);line-height:.86;' +
+          'letter-spacing:-.04em}',
+        ':host([side="band"]) .wnow>.sub2{grid-row:1;grid-column:1;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+        ':host([side="band"]) .wnow .hl{display:inline;margin-left:8px}',
+        ':host([side="band"]) .wnow .sub2{font-size:17px}',
+        // (Full's days: no room under the hours in a band -- the reading and the hours fill it)
+        ':host([side="band"]) .sec[data-k="weather"]>.r2{display:none}',
+        ':host([side="band"]) .sec[data-k="weather"] .hrs{margin-top:auto}',
+        ':host([side="band"]) .sec[data-k="weather"] .hrs b{font-size:17px}',
         '.hrs{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font:600 13px/1.5 var(--hk-font-body,inherit);color:' + v('ink-2') + '}',
         '.hrs b{display:block;color:' + v('ink') + ';font-size:16px}',
         '.hrs hk-icon{--mdc-icon-size:18px;width:18px;height:18px;color:#ffd60a;display:block;margin:2px auto}',
