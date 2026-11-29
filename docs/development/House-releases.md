@@ -1289,3 +1289,15 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   disk 46%. No Kiosk Satellite tablet to reload. The announcer's read-only airplay.json warning, as before. House
   settings v279 the same day: the cars' 16 door and window sensors hidden (undo: settings_restore 278). Not yet seen on
   the upright tablet itself.
+
+## Hotfix 0.1.170-main.e8c1d370e (2026-11-29)
+
+- The owner: "Yes, hotfix it", after asking that the clock be lined up first. The house ran hotfix
+  0.1.170-main.f9c409840 (read on the LXC before building); main since then ships, two commits and that hotfix's record:
+  - The Clock block's time and date share one left edge, by ink (they were each centered, so the time sat right of
+    the date); the clock's Left and Right alignment place the time by its own ink in the face's px (2f582103).
+  - Chores in Small and Tall, Wide's slimmer rows, and a person's own chore list to tick done (2f582103).
+- Before: quick 7/7 on e8c1d370 (the pre-push run), HK Frontend's suites all green, the clock drawn at 10:08 in WebKit
+  and Chromium on the house twin.
+- Hotfix `0.1.170-main.e8c1d370e`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
+  disk 46%. No Kiosk Satellite tablet to reload. The announcer's read-only airplay.json warning, as before.
