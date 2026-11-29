@@ -1333,6 +1333,17 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Hotfix `0.1.170-main.0e267045c`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
   disk 47%.
 
+## Hotfix 0.1.170-main.02fdd3a01 (2026-11-29)
+
+- The owner: "Yes, both" (Flowprint 0.2.7 and this hotfix). The house ran hotfix 0.1.170-main.87b0120e3 (read on the
+  LXC before building); main since then carries only these, and all ship:
+  - A recent use that was another fixture is moved from its fixture's sheet (a035ad14).
+  - Running Now in the Water page's day card and its sheet, and Teach Flowprint on a fixture's sheet (02fdd3a0); both
+    read Flowprint 0.2.7 (installed in Home Assistant just before, with a restart).
+- Before: quick 7/7 and hk-frontend-js on the commits, quick 7/7 on 02fdd3a0 (the pre-push run).
+- Hotfix `0.1.170-main.02fdd3a01`: healthy (both containers), Home Assistant, HK Frontend and Mantel Link connected,
+  no traceback in the log, disk 47%. The Water page drawn from the house's live states (house_twin.py).
+
 ## Hotfix 0.1.170-main.87b0120e3 (2026-11-29)
 
 - The owner: "yes hotfix the house and all the other commits since the last hotfix!" The house ran hotfix
