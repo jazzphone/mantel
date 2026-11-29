@@ -102,7 +102,8 @@
           var x0 = list[0];
           return '<button type="button" class="hit" data-notap data-ev="0" aria-label="' + esc(x0 ? x0.e.title + ', ' + x0.d + ' days' : 'Countdowns') + '" style="inset:0"></button>' +
             Kit.box(0, 0, k.w, k.h, '', 'pointer-events:none', Kit.tile(k, '<span class="kh num" style="font-size:' + (x0 && x0.d === 0 ? 30 : k.h >= 180 ? 64 : 48) +
-              'px;color:#30d158">' + (x0 ? (x0.d === 0 ? 'Today' : x0.d) : '–') + '</span>', x0 ? x0.e.title : 'Countdowns', x0 ? (x0.d === 0 ? 'Is today' : x0.d === 1 ? 'day to go' : 'days to go') : 'Nothing ahead'));
+              'px;color:#30d158">' + (x0 ? (x0.d === 0 ? 'Today' : x0.d) : '–') + '</span>', x0 ? x0.e.title : 'Countdowns',
+              x0 ? (x0.d === 0 ? 'Is today' : x0.d === 1 ? 'day to go' : 'days to go') : 'Nothing ahead'));
         }
         var items = list.map(function (x, n) {
           // (today's: the word, not a 0)

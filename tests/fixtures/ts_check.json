@@ -14,6 +14,7 @@
   "web/hk/base/hk-base-music.js",
   "web/hk/base/hk-base-sections.js",
   "web/hk/base/hk-base-sheets.js",
+  "web/hk/calendar/hk-calendar-family.js",
   "web/hk/calendar/hk-calendar-sheet.js",
   "web/hk/cameras/hk-cameras-mosaic.js",
   "web/hk/cards/hk-alert.js",
