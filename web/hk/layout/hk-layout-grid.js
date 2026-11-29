@@ -440,8 +440,10 @@
           // (a grid of pop-ups alone: no room, no margins -- hk-grid-card _markZero)
           '#root>[data-hk-zero]{margin:0!important}' +
           '#root>[data-hk-page-header=none]{display:none!important}' +
+          // (with no title row, 20 px more than the side's gutter: the first row -- a page's chips, its plates -- had sat 3-11 px
+          // under the screen's top edge, 2026-11-29, the owner: "too close to the top ... They need to come down some")
           '#root:has(>[data-hk-page-header=none]),#root:has(>[data-hk-page-header=context]){' +
-          'padding-top:calc(100% * var(--hk-side,0.02))!important}';
+          'padding-top:calc(100% * var(--hk-side,0.02) + 20px)!important}';
         this._sr.appendChild(st);
         var root = document.createElement('div');
         root.id = 'root';
