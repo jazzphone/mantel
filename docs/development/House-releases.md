@@ -1332,3 +1332,17 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   at 720 x 1280 (and 1080 x 1920 where it moves).
 - Hotfix `0.1.170-main.0e267045c`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
   disk 47%.
+
+## Hotfix 0.1.170-main.87b0120e3 (2026-11-29)
+
+- The owner: "yes hotfix the house and all the other commits since the last hotfix!" The house ran hotfix
+  0.1.170-main.0e267045c (read on the LXC before building); everything on main since ships:
+  - Remove Tablet signs its devices out and forgets their page health; Wall Tablets' "Signed In, Not on a Tablet" gets
+    Sign Out All (3794ffff, d78ce602).
+  - The Laundry session's hk-laundry.js onDevice() (its controls and settings read the laundry's own entities, not the
+    whole registry on each redraw), swept into 3794ffff from the shared checkout; that session meant it to ship.
+  - The Water page with Flowprint (phase 38, 7a6049a9, another session's): its day by kind, Where It Went, fixtures by
+    room, leak checks, the fixture and review sheets; without Flowprint the page is as it was.
+- Before: quick 7/7 on 87b0120e (the pre-push run, after two runs slowed past the 60 s test limit by the Mac's load).
+- Hotfix `0.1.170-main.87b0120e3`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
+  disk 47%.
