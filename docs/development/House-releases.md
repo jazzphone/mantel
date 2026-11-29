@@ -1333,6 +1333,20 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Hotfix `0.1.170-main.0e267045c`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
   disk 47%.
 
+## Hotfix 0.1.170-main.ec429361c (2026-11-29)
+
+- The owner: "Yes, hotfix it". The house ran hotfix 0.1.170-main.02fdd3a01 (read on the LXC before building); main since then
+  carries only these, and all ship:
+  - The family calendar blocks reviewed: Meals under their day, Countdowns legible on narrow blocks, a person's chores
+    without their name; Show On Main Calendar in the Side Pane, the screensaver's calendar and HomeView's (89f982ac).
+  - Water: Not Found Yet in the review, each to Teach (0642639d, the Water session's; Flowprint 0.2.9 is on the house).
+  - Page swipe: a No Header page no longer drops 31 px after it lands (c549d4cf), measured on the Kitchen tablet.
+  - Calendar (upright week): fits the page again, each day's cards fit (a43957ff, ec429361), measured on the Kitchen tablet.
+- Before: hk-frontend-js on each commit, quick 7/7 on f7e52940 and ec429361 (the pre-push runs); the swipe and the Calendar
+  fit tried on the Kitchen tablet with the build served to its page.
+- Hotfix `0.1.170-main.ec429361c`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
+  disk 47%; web build 4df286a7f19f762e, the one tried on the tablet.
+
 ## Hotfix 0.1.170-main.02fdd3a01 (2026-11-29)
 
 - The owner: "Yes, both" (Flowprint 0.2.7 and this hotfix). The house ran hotfix 0.1.170-main.87b0120e3 (read on the
