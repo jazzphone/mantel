@@ -1750,7 +1750,7 @@
     // hk-settings-model.js PAGE_ACCENTS is the same table (tests/test_flat.js).
     var PAGE_ACCENTS = { climate: 'blue', lights: 'yellow', security: 'teal', doors_windows: 'teal',
                          calendar: 'purple', weather: 'cyan', energy: 'green', power: 'green', water: 'cyan',
-                         music: 'pink', live_tv: 'indigo', cameras: 'red', vacuums: 'mint', timers: 'orange' };
+                         music: 'pink', live_tv: 'indigo', cameras: 'red', vacuums: 'mint', laundry: 'cyan', timers: 'orange' };
     var PAGE_OF_PATH = { 'doors-windows': 'doors_windows', playmusic: 'music', 'music-browse': 'music', 'live-tv': 'live_tv' };
     // THE ACCENT COLOR AS SAVED, here: the screen's (else All Screens',
     // resolved into the board), Automatic the page's own -- a hex

@@ -8,8 +8,9 @@ add the Timeline).
 from __future__ import annotations
 
 from collections.abc import Iterable
+from typing import Any
 
-from .model import PAGE_ORDER, SCENE_PAGES
+from .model import PAGE_ORDER, SCENE_PAGES, STATUS_ROWS
 
 HOST_PAGES = ("timeline",)
 
@@ -31,6 +32,17 @@ def page_kinds_with(have: Iterable[str] | None, host_pages: Iterable[str] = HOST
 def ha_kinds() -> tuple[list[str], list[str]]:
     """(page kinds, scene pages) for Home Assistant's HK Settings: never a host's own page."""
     return [k for k in PAGE_ORDER if k not in HOST_PAGES], [k for k in SCENE_PAGES if k not in HOST_PAGES]
+
+
+def choices_with(have: dict[str, Any] | None) -> dict[str, Any]:
+    """An imported catalog's choices, with the status rows of the pages it lacks (Laundry, newer than the import) added from
+    the model: a page's Status Row is drawn only where its choices say what it may show."""
+    out = dict(have or {})
+    rows = out.get("status_rows")
+    if not isinstance(rows, dict):
+        return out
+    out["status_rows"] = {**{p: {"kinds": list(k), "default": list(d)} for p, (k, d) in STATUS_ROWS.items()}, **rows}
+    return out
 
 
 def chip_kinds_with(have: Iterable[str] | None, known: Iterable[str]) -> list[str]:

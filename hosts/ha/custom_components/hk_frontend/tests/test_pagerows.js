@@ -165,5 +165,33 @@ ok('...and a list whose kind left the row says so, rather than vanishing',
 settings.status_rows.security.status = ['security', 'locks', 'garage', 'doors', 'windows', 'leaks'];
 ok('the Climate page\'s card is a page row too', customElements.get('hk-climate-status-card').prototype instanceof Card);
 
+print('\n=== the Laundry page (phase 37): its row is the machines\', not a list of entities ===');
+load(HK_ROOT + '/frontend/modules/hk-laundry.js');
+var lh = { states: {}, entities: {}, devices: {}, areas: {} };
+function lset(id, state, attrs) { lh.states[id] = { entity_id: id, state: state, attributes: attrs || {} }; }
+var soon = function (min) { return new Date(Date.now() + min * 60000).toISOString(); };
+settings.status_rows.laundry = { status: ['laundry'], exclude_areas: [] };
+settings.features = { laundry: [] };
+ok('no machines, no row', R.pageItems(lh, 'laundry', {}).length === 0);
+settings.features.laundry = [{ id: 'wd', kind: 'washer', status: 'sensor.wd_state', time: 'sensor.wd_end' }];
+lset('sensor.wd_state', 'drying'); lset('sensor.wd_end', soon(52), { device_class: 'timestamp' });
+var lone = R.pageItems(lh, 'laundry', {})[0];
+ok('one machine: its name over what it is doing and when it ends',
+   lone && lone.kind === 'laundry' && lone.title === 'Washer & Dryer' && /^Drying \u00b7 Done at \d+:\d\d [AP]M$/.test(lone.value) && lone.on === 1 && !lone.dim, lone);
+ok('...its parts are what the card watches, and a tap opens its sheet', lone.ids.indexOf('sensor.wd_state') >= 0 && lone.machine === 'wd');
+lset('sensor.wd_state', 'off');
+var idle = R.pageItems(lh, 'laundry', {})[0];
+ok('nothing running: Ready, dimmed', idle.value === 'Ready' && idle.dim && idle.on === 0, idle);
+settings.features.laundry = [{ id: 'w', kind: 'washer', status: 'sensor.w_state', time: 'sensor.w_end' },
+                             { id: 'd', kind: 'dryer', status: 'sensor.d_state', time: 'sensor.d_end' }];
+lset('sensor.w_state', 'finish'); lset('sensor.w_end', 'unknown'); lset('sensor.d_state', 'drying'); lset('sensor.d_end', soon(52), { device_class: 'timestamp' });
+var pair = R.pageItems(lh, 'laundry', {})[0];
+ok('two machines: how many, and each that matters, the one to look at first first',
+   pair.title === '2 Machines' && pair.value === 'Washer Done \u00b7 Dryer 52 min left' && pair.on === 2, pair);
+lset('sensor.w_state', 'off'); lset('sensor.d_state', 'off');
+ok('two idle machines: Ready', R.pageItems(lh, 'laundry', {})[0].value === 'Ready');
+ok('a row that leaves it out shows nothing', (settings.status_rows.laundry.status = [], R.pageItems(lh, 'laundry', {}).length === 0));
+settings.status_rows.laundry.status = ['laundry'];
+
 print('\n' + (fail ? 'FAIL ' + fail + ' PAGE ROW TESTS' : 'ALL ' + pass + ' PAGE ROW TESTS PASS'));
 if (fail) throw new Error('page row tests failed');

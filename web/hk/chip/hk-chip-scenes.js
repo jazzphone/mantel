@@ -48,6 +48,7 @@
       lights: ['Lights', 'hk:lightbulb', 'white', ['lights']],
       timers: ['Timers', 'hk:timer-sand', 'white', ['timers']],
       vacuums: ['Vacuums', 'hk:robot-vacuum', 'white', ['vacuums']],
+      laundry: ['Laundry', 'hk:washing-machine', 'white', ['laundry']],
       music: ['Music', 'hk:music', 'white', ['playmusic']],
       water: ['Water', 'hk:water', 'white', ['water']],
       // the Energy feature's page: drawn only where the screen has it (the

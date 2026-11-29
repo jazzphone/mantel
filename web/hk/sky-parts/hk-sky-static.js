@@ -73,6 +73,8 @@
       // behind the keypad, and its own from Doors & Windows
       security:  ['#161823', '#202836', '#33405a', '#6a5068'],
       vacuums:   ['#170f14', '#341e28', '#6d3a44', '#a86a63'],  // Home app coral
+      // LAUNDRY (phase 37): cool blue into indigo, as its tile's cyan under a night sky
+      laundry:   ['#0d1424', '#16284a', '#2b4a86', '#5a86c0'],
       playmusic: ['#150e1f', '#2e1b42', '#5c2f76', '#9a6bb0'],  // music purple
       // CALENDAR (2026-10-16): Sage Mist, the calm green the user picked from
       // four previews (settings.py SKY_BACKDROPS sage, its day set)

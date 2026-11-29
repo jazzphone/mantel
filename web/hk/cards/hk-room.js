@@ -322,7 +322,9 @@
                     vacuums: ['vacuums', 'vacuum_battery'], timers: ['timers'],
                     // the Cameras page (2026-11-26, from the HomeView's): how many and whether they are all live, and the
                     // latest thing one of them saw
-                    cameras: ['cameras', 'detections'] };
+                    cameras: ['cameras', 'detections'],
+                    // the Laundry page (phase 37): one line for the machines, whatever they are doing
+                    laundry: ['laundry'] };
   var CLIMATE_KINDS = PAGE_ROWS.climate;
   function rowSetting(page) {
     var HS = window.hkSettings;
@@ -341,6 +343,8 @@
   function pageItems(client, page, o) {
     o = o || {};
     if (page === 'climate') return climateItems(client, o);
+    // (laundry is no Home Assistant kind: its machines are hkLaundry's, so no member lists to build)
+    if (page === 'laundry') return picked(page, o).map(function () { return UTILITY.laundry(client); }).filter(Boolean);
     var S = window.hkStrategy;
     var by = S && S.pageMembers ? S.pageMembers(client, page, o) : {};
     return picked(page, o).map(function (k) {
@@ -355,6 +359,24 @@
   var BAT = { ents: null, by: {} };
   var VAC_BUSY = { cleaning: 'Cleaning', returning: 'Returning', paused: 'Paused' };
   var UTILITY = {
+    // THE LAUNDRY PAGE'S ROW (phase 37): "Washer & Dryer" over what matters now -- "Drying · Done at 7:06 PM"; two machines, "2 Machines"
+    // over "Washer Done · Dryer 52 min left"; "Ready" when nothing runs. Read from hkLaundry (the machines, not entities by kind), each
+    // machine's own parts the tap and the card's signature follow
+    laundry: function (client) {
+      var L = window.hkLaundry, list = L && client ? L.lookAll(client) : [], n = list.length;
+      if (!n) return null;
+      var lead = L.first(list), ids = [], alert = list.some(function (o) { return o.state === 'leak' || o.state === 'error'; });
+      L.machines(client).forEach(function (m) { ids = ids.concat(L.ids(client, m)); });
+      var busy = list.filter(function (o) { return o.runs || o.state === 'done' || o.state === 'wrinkle' || o.state === 'leak' || o.state === 'error'; });
+      var value;
+      if (n === 1) {
+        var o = list[0], tail = o.runs && o.endsWords ? o.endsWords : o.runs && o.state !== 'delayed' && o.sub && o.sub !== o.title ? o.sub : '';
+        value = o.state === 'off' ? 'Ready' : o.title + (tail ? ' \u00b7 ' + tail : '');
+      } else if (!busy.length) value = list.every(function (o) { return o.state === 'offline'; }) ? 'Unavailable' : 'Ready';
+      else value = busy.sort(function (a, b) { return L.rank(a) - L.rank(b); }).slice(0, 2).map(function (o) { return o.name + ' ' + o.short; }).join(' \u00b7 ');
+      return { kind: 'laundry', title: n === 1 ? list[0].name : n + ' Machines', value: value, ids: ids, machine: lead.id,
+               dim: !busy.length, on: busy.length, alert: alert };
+    },
     vacuums: function (client, ids) {
       var st = client.states || {}, n = ids.length;
       if (!n) return null;
@@ -502,6 +524,7 @@
                // (not a public SF Symbol); a tile's motion sensor is `motion-sensor`
                doors: 'door-closed', locks: 'lock', garage: 'garage', motion: 'motion',
                occupancy: 'walk', leaks: 'water', vacuums: 'robot-vacuum', vacuum_battery: 'battery', timers: 'timer-sand',
+               laundry: 'washing-machine',
                cameras: 'video', detections: 'motion' };
   var ICON_ON = { lights: 'lightbulb-on', blinds: 'blinds-horizontal', windows: 'window-open-variant', doors: 'door-open',
                   locks: 'lock-open-variant', garage: 'garage-open', leaks: 'water-alert' };
@@ -749,6 +772,8 @@
         var D = window.hkDetail, self = this;
         // the latest detection is its camera's: that camera's sheet, live
         if (it.kind === 'detections') { if (it.ids[0]) window.hkShell.moreInfo(it.ids[0], this); return; }
+        // the machines are the laundry sheet's (hk-sheet-laundry.js), not a list of entities
+        if (it.kind === 'laundry') { if (window.hkLaundry) window.hkLaundry.open(it.machine, this.client); return; }
         if (D && D.openGroup && !(it.kind === 'security' && it.ids.length === 1)) {
           D.openGroup(it.title, it.ids, { icon: icon(it), kind: it.kind,
             row: this._opts(), resolve: function (h) {
@@ -775,7 +800,8 @@
       'A category page\'s status row -- the lights, the doors and windows, the water, the security -- as the Climate page has. Tap to see the accessories.',
       [{ name: 'page', required: true, selector: { select: { mode: 'dropdown', options: [
           { value: 'lights', label: 'Lights' }, { value: 'doors_windows', label: 'Doors & Windows' },
-          { value: 'water', label: 'Water' }, { value: 'security', label: 'Security' }, { value: 'climate', label: 'Climate' }] } } },
+          { value: 'water', label: 'Water' }, { value: 'security', label: 'Security' }, { value: 'climate', label: 'Climate' },
+          { value: 'laundry', label: 'Laundry' }] } } },
        { name: 'items', selector: { select: { multiple: true, mode: 'list', options: KINDS.map(function (k) {
           return { value: k, label: LABEL[k] };
         }) } }, helper: 'Leave empty to follow HK Settings → Status Rows.' }].concat(EXCLUDES),

@@ -188,7 +188,7 @@
     // the pages to list (page kinds, `rooms`, custom page addresses);
     // `custom`: address -> title.
     var SKY_OWN = { cameras: 1, live_tv: 1, security: 1, doors_windows: 1, climate: 1, lights: 1, timers: 1, calendar: 1,
-                    vacuums: 1, music: 1, water: 1, energy: 1 };
+                    vacuums: 1, laundry: 1, music: 1, water: 1, energy: 1 };
     function skyPageRows(keys, custom) {
       return keys.filter(function (k) { return k !== 'browse'; }).map(function (k) {
         var isCustom = custom && custom[k] !== undefined;
@@ -261,7 +261,7 @@
     //   [{path, top: its own default, auto: listed when automatic}]
     var MENU_PATHS = { weather: 'weather', calendar: 'calendar', cameras: 'cameras', live_tv: 'live-tv', security: 'security',
                        doors_windows: 'doors-windows', climate: 'climate', lights: 'lights', timers: 'timers',
-                       vacuums: 'vacuums', music: 'playmusic', water: 'water', energy: 'energy',
+                       vacuums: 'vacuums', laundry: 'laundry', music: 'playmusic', water: 'water', energy: 'energy',
                        // (the Power page, 2026-10-14: missing here, its row had no
                        // place in the menu to pick -- hk-menu.js PAGE_PATHS has it)
                        power: 'power' };

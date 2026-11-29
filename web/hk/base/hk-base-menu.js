@@ -441,7 +441,7 @@
     // Flat, Calendar and Weather too -- a photo behind them didn't look good
     // (the user, 2026-10-16). Home and the rooms take the screen's Background.
     var FLAT_OWN = { cameras: 1, live_tv: 1, security: 1, doors_windows: 1, climate: 1, lights: 1, timers: 1,
-                     vacuums: 1, music: 1, water: 1, energy: 1, calendar: 1, weather: 1, power: 1 };
+                     vacuums: 1, laundry: 1, music: 1, water: 1, energy: 1, calendar: 1, weather: 1, power: 1 };
 
     // what the shell and the later parts use of this one
     K.FLAT_OWN = FLAT_OWN; K.MENU_NARROW = MENU_NARROW; K.menuState = menuState;
