@@ -220,6 +220,12 @@ S._apply({ look: { flat: true, flat_theme: 'light' }, boards: { 'dashboard-x': {
 ok('a screen’s own tint over All Screens’', S.flatBackground(null, false).tint === '#112233');
 location.pathname = '/dashboard-x/climate';
 ok('...and with no Flat accent, the page’s own color', C.flatAccentHex() === '#0a84ff');
+// ANOTHER PAGE'S ACCENT (2026-11-28; a swipe paints the next page's photo under this one's, hk-sky-surprises.js resolve): with that
+// page's keys and address it is that page's, whatever address is shown
+ok('another page’s accent: its own, not the page shown’s', C.flatAccentHex({ keys: ['lights'] }, '/dashboard-x/lights') === C.pageAccentHex('lights') &&
+  C.flatAccentHex({ keys: ['lights'] }, '/dashboard-x/lights') !== C.flatAccentHex());
+S._apply({ look: { flat: true, flat_theme: 'light', flat_colors: { accent: SAGE } }, boards: {}, sky: {} });
+ok('...and a Flat accent of the screen’s is every page’s', C.flatAccentHex({ keys: ['lights'] }, '/dashboard-x/lights') === SAGE && C.flatAccentHex() === SAGE);
 
 // ---- Pages: follow the accent, or keep their own (2026-10-17, the user) ---
 var PO = look({ accent: SAGE, off_tint: 'accent', pages: 'own' });

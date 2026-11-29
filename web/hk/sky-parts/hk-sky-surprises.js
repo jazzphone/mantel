@@ -959,7 +959,11 @@
                    enable: cfg.sky && cfg.sky.enable || null, sleep: cfg.sky && cfg.sky.sleep || null };
         }
         var fpal = FC && FC.flatPalette ? FC.flatPalette(path ? { keys: keysOfView(v) } : undefined) : null;
-        return { flat: fbg, page: fpage, fallingLeaves: fallingLeaves,
+        // THE PHOTO'S TINT IS THAT PAGE'S TOO (2026-11-28, the owner: Landscapes don't fade as a page swipes, Colors do): a Photo
+        // or Landscape tinted by the accent took the page SHOWN's while the next page's was painted under it (renderFlat read
+        // the address), so the two were the same picture until the swipe landed -- a fade from one picture to itself, then a cut
+        var faccent = FC && FC.flatAccentHex ? FC.flatAccentHex(path ? { keys: keysOfView(v) } : undefined, path) : null;
+        return { flat: fbg, page: fpage, fallingLeaves: fallingLeaves, accent: faccent,
                  seed: fpal && fpal.ground || null,
                  enable: cfg.sky && cfg.sky.enable || null, sleep: cfg.sky && cfg.sky.sleep || null };
       }

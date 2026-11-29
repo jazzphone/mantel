@@ -103,7 +103,8 @@
       scrim.style.background = src && pic.getAttribute('src') ? (C && C.flatFade ? C.flatFade(bg.fade, policy.theme) : 'transparent') : 'transparent';
       // THE TINT over the photo (the page's accent, or the user's own: Sky /
       // Background -> Tint), its strength and brightness
-      var tint = bg.tint === 'accent' ? (C && C.flatAccentHex ? C.flatAccentHex() : null) : /^#[0-9a-f]{6}$/i.test(bg.tint || '') ? bg.tint : null;
+      var accent = opts.accent || (C && C.flatAccentHex ? C.flatAccentHex() : null);
+      var tint = bg.tint === 'accent' ? accent : /^#[0-9a-f]{6}$/i.test(bg.tint || '') ? bg.tint : null;
       var tl = ST.mounted.children[1], ll = ST.mounted.children[2];
       if (tl && ll) {
         var on = !!(tint && src && pic.getAttribute('src'));
@@ -118,7 +119,7 @@
       if (imageLook && imageLook.mode !== 'legacy' && src && pic.getAttribute('src')) {
         tl.style.display = 'none'; ll.style.display = 'none';
         scrim.style.background = window.hkFlatImage ? window.hkFlatImage.fade(imageLook.fade, policy.theme) : 'transparent';
-        if (window.hkFlatImage) renderFlatImage(ST.mounted, pic, imageLook, imageLook.color === 'accent' ? (C && C.flatAccentHex ? C.flatAccentHex() : '#64798e') : imageLook.color);
+        if (window.hkFlatImage) renderFlatImage(ST.mounted, pic, imageLook, imageLook.color === 'accent' ? accent || '#64798e' : imageLook.color);
       } else {
         ST.mounted._hkImageRequest = null; pic.onload = null;
         if (ST.mounted._hkImageCanvas) ST.mounted._hkImageCanvas.style.display = 'none';
