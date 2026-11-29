@@ -85,7 +85,8 @@
     '.tm .tmsb.long .tmsd{font-size:calc(18px * var(--z))}',
     '.tm .tmsn{font-size:calc(17px * var(--z));font-weight:600;margin-top:calc(9px * var(--z));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.tm .tmse{font-size:calc(13.5px * var(--z));opacity:.62;margin-top:calc(1px * var(--z));white-space:nowrap}',
-    '.tm .tmlede{font-size:calc(21px * var(--z));font-weight:500;line-height:1.35;opacity:.88}',
+    // (three lines at most: a timer that rings on every speaker of a house listed them all and pushed the small rings under the foot)
+    '.tm .tmlede{font-size:calc(21px * var(--z));font-weight:500;line-height:1.35;opacity:.88;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}',
     '.tm .tmhp{display:inline-block;vertical-align:-.12em;width:.95em;height:.95em;--mdc-icon-size:.95em;margin-right:.3em}',
     '.tm .tmlede b{display:inline-block;vertical-align:.08em;margin-right:.45em;width:.55em;height:.55em;border-radius:50%;background:#ff9f0a;animation:tmglow 1.1s ease-in-out infinite}',
     '.tm[done] circle.arc{animation:tmglow 1.6s ease-in-out infinite}',
@@ -118,6 +119,7 @@
     '.tm[shape=tall] .tmcs{font-size:calc(26px * var(--z))}',
     '.tm[shape=tall] .tmread{width:calc(720px * var(--z));text-align:center}',
     '.tm[shape=tall] .tmeye{font-size:calc(22px * var(--z))}',
+    '.tm[shape=tall] .tmlede{font-size:calc(30px * var(--z))}',
     '.tm[shape=tall] .tmnm{font-size:calc(74px * var(--z))}',
     '.tm[shape=tall] .tmsubs{justify-content:center}',
     '.tm[shape=tall] .tmsb{width:calc(220px * var(--z))}',
@@ -212,7 +214,7 @@
     el.innerHTML = '<style>' + CSS + '</style><canvas class="tmbg"></canvas><div class="tmwash"></div><div class="tmbody"></div><div class="tmnight"></div>';
     var body = /** @type {HTMLElement} */ (el.querySelector('.tmbody'));
     /** @type {any} */ var client = null;
-    var alive = true, showing = false, W = 1280, H = 800, built = '';
+    var alive = true, showing = false, W = 1280, H = 800, built = '', zNominal = 1;
     /** @type {any} */ var tick = null;
     /** @type {any[]} */ var rows = [];
     /** @type {any[]} */ var rings = [];
@@ -275,7 +277,24 @@
         (others.length ? '<div class="tmsubs">' + shown.map(sub).join('') + (more ? '<div class="tmsb more"><div class="tmsbr">+' + more + '</div><div class="tmsn">More</div></div>' : '') + '</div>' :
           '') + '</div>';
     }
+    // WHAT IT HOLDS MUST FIT THE ROOM (2026-11-28, a 1080 x 1920 tablet with a band under the slide: the small rings went under the foot):
+    // each build, the whole drawn smaller by a sixteenth until its things are inside the body's box, never past a third
+    function fit() {
+      var z = zNominal, kids = body.children, n = 0;
+      el.style.setProperty('--z', String(z));
+      while (n++ < 8 && kids.length) {
+        var b = body.getBoundingClientRect(), f = kids[0].getBoundingClientRect(), l = kids[kids.length - 1].getBoundingClientRect();
+        if (!b.height || (l.bottom <= b.bottom + 1 && f.top >= b.top - 1)) break;
+        z = Math.max(zNominal * 0.66, z * 0.94);
+        el.style.setProperty('--z', String(z));
+      }
+    }
     function build() {
+      var was = built;
+      buildNow();
+      if (built && built !== was) fit();
+    }
+    function buildNow() {
       if (rings.length) { buildDone(); return; }
       el.removeAttribute('done');
       var hero = rows[0];
@@ -363,7 +382,7 @@
         W = w || W; H = h || H;
         var s = shapeOf(W, H);
         el.setAttribute('shape', s.shape);
-        el.style.setProperty('--z', String(s.z));
+        zNominal = s.z; el.style.setProperty('--z', String(s.z));
         if (showing) { built = ''; paint(); }
       },
       setClient: function (/** @type {any} */ h) { client = h; rows = read(h); if (showing) paint(); },
