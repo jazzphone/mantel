@@ -238,7 +238,9 @@
     }
     // the accent a photo's Tint matches: Flat's chosen accent, else the
     // page's own highlight
-    function flatAccentHex() { var p = flatPalette(); return (p && p.seed) || legacyAccentHex(); }
+    // (`ctx`, as flatPalette's: another page's keys, a swipe's; `path`: that page's address, for the highlight a page keeps
+    // when it has no accent of its own -- both left out, the page shown)
+    function flatAccentHex(ctx, path) { var p = flatPalette(ctx); return (p && p.seed) || legacyAccentHex(path); }
     // Contrast-adjust semantic colors, never infer roles from computed DOM.
     // A color is resolved once per role/theme and cached; no canvas sampling.
     var flatColors = {};
