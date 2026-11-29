@@ -103,6 +103,8 @@
     '.mc.one{align-items:stretch}.mc.one .top{flex:1;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px}',
     '.mc.one .art{width:min(100%,190px)}.mc.one .col{padding-right:0;align-items:center;width:100%;flex:none}',
     '.mc.one .lbl{position:absolute;top:20px;left:22px;right:70px;text-align:left}.mc.one .rd{width:100%;margin-top:auto;padding-top:12px}',
+    // (one column wide: the cycle's name across the plate, the rest two across under it)
+    '.mc.one .rd{grid-template-columns:repeat(2,minmax(0,1fr)) !important;row-gap:10px}.mc.one .rd .cy{grid-column:1/-1}',
     '.mc.one .rd b{white-space:normal}.mc.one .hero{margin-top:0}.mc.one .foot{margin-top:14px}.mc.one .foot .note{margin-left:0;text-align:left;flex-basis:100%}',
     // KEYS: the standard capsules (DESIGN.md: 44 px for a key, the key's fill, a white one for what is on, dark words on it)
     '.key{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:22px;cursor:pointer;',
@@ -278,7 +280,7 @@
       if (!rows.length) return '';
       var cols = (rows[0].role === 'cycle' || rows[0].b === 'Cycle' ? '1.6fr ' : '1fr ') + 'repeat(' + (rows.length - 1) + ',minmax(0,1fr))';
       return '<div class="rd" style="grid-template-columns:' + cols + '">' +
-        rows.map(function (r) { return '<div><b>' + esc(r.t) + '</b><span>' + esc(r.b) + '</span></div>'; }).join('') + '</div>';
+        rows.map(function (r) { return '<div' + (r.role === 'cycle' ? ' class="cy"' : '') + '><b>' + esc(r.t) + '</b><span>' + esc(r.b) + '</span></div>'; }).join('') + '</div>';
     }
     _subline(vw) {
       var o = vw.o;

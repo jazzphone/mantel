@@ -493,10 +493,13 @@
       }
       start = { id: ctl.start, ok: ok, why: why };
     }
+    // (a dryer's timer is a timed cycle's, or one already set: its eleven lengths aren't every load's row; hk_core panel, the same)
+    var sets = pick(['cycle', 'temperature', 'spin', 'dry_level', 'dry_time']), cy = sets.filter(function (r) { return r.role === 'cycle'; })[0];
+    sets = sets.filter(function (r) { return r.role !== 'dry_time' || !cy || /tim/i.test(cy.word) || (r.word && r.word !== 'Off'); });
     return {
       ctl: ctl, state: state, power: pw, start: start, locked: !settable(state),
       live: pick(['wrinkle', 'light']),
-      settings: pick(['cycle', 'temperature', 'spin', 'dry_level', 'dry_time']),
+      settings: sets,
       options: pick(CTL.OPTIONS),
       when: pick(['delay', 'finish_by'])
     };

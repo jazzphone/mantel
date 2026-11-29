@@ -480,10 +480,13 @@ def panel(m: Mapping[str, Any], entries: Mapping[str, Mapping[str, Any]], states
             why = (f"Turn the {who} on first." if power and not power["on"] else
                    f"Turn on Smart Control at the {who} to start it here." if ctl.get("smart") else f"Start it at the {who}.")
         start = {"entity": ctl["start"], "ok": ok, "why": why}
+    sets = rows(("cycle", "temperature", "spin", "dry_level", "dry_time"))
+    cy = next((r for r in sets if r["role"] == "cycle"), None)      # a dryer's timer: a timed cycle's, or one already set
+    sets = [r for r in sets if r["role"] != "dry_time" or not cy or re.search(r"tim", cy["word"], re.I) or (r["word"] and r["word"] != "Off")]
     halt = stops(m, entries, states)
     return {"power": power, "start": start, "locked": not settable(state), "live": rows(("wrinkle", "light")),
             "pause": halt["pause"], "resume": halt["resume"], "stop": halt["stop"], "why": halt["why"],
-            "settings": rows(("cycle", "temperature", "spin", "dry_level", "dry_time")), "options": rows(OPTIONS),
+            "settings": sets, "options": rows(OPTIONS),
             "when": rows(("delay", "finish_by"))}
 
 

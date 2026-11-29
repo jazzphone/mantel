@@ -184,3 +184,13 @@ def test_pause_and_stop_for_the_apps():
     assert h["pause"] == {"entity": "select.w_machine_state", "service": "select.select_option", "option": "Pause"}
     assert h["resume"]["option"] == "Run" and h["stop"]["option"] == "Stop"
     assert h["why"] == "Turn on Remote Control on the washer to pause or stop it here."
+
+
+def test_a_dryers_timer_is_a_timed_cycles():
+    states = {**STATES, "select.combo_cycle_name": sel("AI OptiWash+Dry", "Time Dry", "Towels")}
+    m = {**M, "cycle": "select.combo_cycle_name"}
+    assert "dry_time" not in [r["role"] for r in LA.panel(m, ENTRIES, states, "off")["settings"]]
+    timed = {**states, "select.combo_cycle_name": {"s": "Time Dry", "a": {"options": ["AI OptiWash+Dry", "Time Dry", "Towels"]}}}
+    assert "dry_time" in [r["role"] for r in LA.panel(m, ENTRIES, timed, "off")["settings"]]
+    set_ = {**states, "select.combo_dry_time": {"s": "00:40:00", "a": {"options": ["00:00:00", "00:40:00"]}}}
+    assert "dry_time" in [r["role"] for r in LA.panel(m, ENTRIES, set_, "off")["settings"]]
