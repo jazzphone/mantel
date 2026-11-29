@@ -410,7 +410,7 @@
       // UPRIGHT (a phone, an iPad upright; phase 13): the art centered under the slide corner, the song and its buttons in
       // one column under it, the buttons on one line, the volume under them -- an iPhone's Now Playing
       // The controls keep a useful width even when a short screen needs smaller art.
-      ':host([muup]) .mu .mbody{--a:min(84cqw,36cqh);--mg:4cqh}',
+      ':host([muup]) .mu .mbody{--a:min(84cqw,40cqh);--mg:4cqh}',
       ':host([muup]) .mu .mart{right:auto;left:calc(50cqw - var(--a) / 2);top:var(--hk-mu-top,12cqh)}',
       ':host([muup]) .mu .mcol{--cw:min(84cqw,max(var(--a),calc(380px * var(--z))));left:calc(50cqw - var(--cw) / 2);right:auto;width:var(--cw);bottom:auto;' +
         'top:calc(var(--hk-mu-top,12cqh) + var(--a) + var(--mg))}',
