@@ -41,6 +41,7 @@ CORE = (
     "modules/hk-vacuum-art.js",        # the vacuum drawn (the vacuum blocks and the Vacuums page draw with it)
     "modules/hk-laundry.js",           # laundry read and drawn (phase 22: the Laundry block, tile, chip and sheet)
     "modules/hk-tv.js",                # a room's TV and its player, read (phase 23: the TV block and sheet)
+    "modules/hk-water.js",             # Flowprint's fixtures, found and drawn (phase 38: the Water page and its sheets)
     "modules/hk-kit.js",               # the parts the New cards are built from (phase 34: Card Design)
     "modules/hk-ha-elements.js",       # HA's hk-state-icon
     "modules/tesla-viewport.js",       # needs hkShell

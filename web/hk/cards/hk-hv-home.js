@@ -670,9 +670,13 @@
     draw() {
       var self = this, h = this.h, cfg = this._config || {};
       var supply = H.cardOf(h, 'hk-water-supply-card'), dayCfg = H.cardOf(h, 'hk-water-day-card');
-      var sensors = h.tiles.filter(function (/** @type {any} */ t) { return t.group !== 'Valves'; }).map(function (/** @type {any} */ t) {
+      // (Flowprint's fixture pills, phase 38, are not leak sensors: they say water, not wet)
+      var sensors = h.tiles.filter(function (/** @type {any} */ t) { return t.group !== 'Valves' && !(t.cfg && t.cfg.secondary && t.cfg.secondary.mode === 'water'); }).map(
+        function (/** @type {any} */ t) {
         var st = self.st(t.id), room = t.group || '', name = nameOf(t, st).replace(/\s+(water\s+)?leak(\s+sensor)?$|\s+sensor$/i, '') || nameOf(t, st);
-        return { id: t.id, name: name, sub: room && name.toLowerCase().indexOf(room.toLowerCase()) < 0 ? room : '', icon: H.iconOf(t.cfg, st), leak: !!st && st.state === 'on', lost: gone(st) };
+        // (unknown is a quiet leak sensor's ordinary state: Dry)
+        return { id: t.id, name: name, sub: room && name.toLowerCase().indexOf(room.toLowerCase()) < 0 ? room : '', icon: H.iconOf(t.cfg, st), leak: !!st && st.state === 'on', lost: !st ||
+          st.state === 'unavailable' };
       });
       // (a leak first; the rest as the page has them)
       sensors = sensors.filter(function (x) { return x.leak; }).concat(sensors.filter(function (x) { return !x.leak; }));

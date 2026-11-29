@@ -467,6 +467,8 @@
             if (secondary.mode === 'none') lb = '';
             else if (secondary.mode === 'state') lb = st ? titled(st.state) : 'Unavailable';
             else if (secondary.mode === 'brightness') lb = brightnessLabel(st);
+            // a Flowprint fixture's day: "5 Today · 8.0 gal" (hk-water.js, phase 38)
+            else if (secondary.mode === 'water') lb = window.hkWater ? window.hkWater.line(this.client, st) : '';
             else if (secondary.mode === 'attribute') {
               value = a[secondary.attribute];
               lb = value == null || typeof value === 'object' ? '—' : String(value) + (secondary.unit ? ' ' + secondary.unit : '');

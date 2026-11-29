@@ -75,6 +75,7 @@ Mantel's pages and the code both hosts share: HK's cards, modules, panels and th
     - `hk-sheet-laundry.js` — The laundry sheet: one machine, or several with a switch between them (phase 22, docs/phase22/LAUNDRY.md)
     - `hk-sheet-tv.js` — The TV sheet: a room's TV and its player as one (phase 23, docs/phase23/TV.md; web/hk/modules/hk-tv.js reads them)
     - `hk-sheet-group.js` — The entity registry sheet, a group's sheet, a custom pop-up's cards, and the registry of every sheet (PANELS)
+    - `hk-sheet-water.js` — The water sheets: a Flowprint fixture's day and week, and the review of what Flowprint found (phase 38, docs/phase38/PLAN.md)
   - `hk-energy.js` — the energy charts *(a shell: its parts are in `web/hk/energy/`, `tools/split_manifests/energy.json`)*
     - `hk-energy-sums.js` — the Energy page's one state, its model and sums, and the words for a period
     - `hk-energy-page.js` — the Energy page's plate and tabs, the summary and hero (rings and lines), highlights and where it went
@@ -266,6 +267,7 @@ Mantel's pages and the code both hosts share: HK's cards, modules, panels and th
   - `hk-tv.js` — A ROOM'S TV, READ (phase 23, 2026-11-10; docs/phase23/TV.md, hk_core/tv.py has the rules).
   - `hk-vacuum-art.js` — THE VACUUM, DRAWN (2026-11-09, the owner
   - `hk-wallpapers.js` — THE WALLPAPERS (2026-10-30, docs/phase11/HOMEVIEW-LOOK.md Phase E)
+  - `hk-water.js` — THE WATER PAGE'S FIXTURES, FROM FLOWPRINT (phase 38, 2026-11-29; docs/phase38/PLAN.md).
   - `tesla-viewport.js` — Give a CAR dashboard a usable layout width in the car's browser.
 - **web/hk/panels/**
   - `hk-grid-editor.js` — Home Grid's desktop editor (docs/phase11/HOME-GRID.md, G5; rebuilt 2026-10-23 around a palette) *(a shell: its parts are in `web/hk/grid-editor/`, `tools/split_manifests/grid-editor.json`)*

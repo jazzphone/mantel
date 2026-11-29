@@ -227,14 +227,38 @@
           '.tot{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-top:10px;flex:none;min-width:0}',
           '.tot .big{cursor:pointer}',
           '.cmp{font-size:13px;line-height:18px;color:' + v('ink-2') + ';text-align:right}',
-          '.grow{flex:1;min-height:6px}'
+          '.grow{flex:1;min-height:6px}',
+          // FLOWPRINT'S DAY (phase 38): the hours stacked by kind on the left, Where It Went beside them; one column without it
+          '.fp{display:flex;gap:22px;flex:1;min-height:0;margin-top:10px;container-type:inline-size}',
+          '.fpl{flex:1 1 0;min-width:0;display:flex;flex-direction:column}',
+          '.fpl .tot{margin-top:0}',
+          '.fpr{flex:0 0 46%;min-width:0;display:flex;flex-direction:column;padding-left:22px;border-left:1px solid ' + v('line') + '}',
+          '.fpr .lb{' + C.labelCss('label') + '}',
+          '.ww{display:flex;flex-direction:column;gap:7px;margin-top:10px}',
+          '.ww button{appearance:none;border:0;background:none;color:inherit;font:inherit;padding:0;text-align:left;cursor:pointer;',
+          '  display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) auto;align-items:center;gap:10px;-webkit-tap-highlight-color:transparent}',
+          '.ww button[disabled]{cursor:default}',
+          '.ww .n{font-size:13px;line-height:18px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+          '.ww .t{height:8px;border-radius:4px;background:' + v('key') + ';overflow:hidden}',
+          '.ww .t i{display:block;height:100%;border-radius:inherit}',
+          '.ww .v{font-size:13px;line-height:18px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right;min-width:42px}',
+          '.fpr .more{margin-top:auto;font-size:13px;line-height:18px;color:' + v('ink-2') + '}',
+          '.ttl .rv{appearance:none;border:0;background:none;padding:0;font:inherit;font-size:13px;line-height:20px;color:' + v('ink') + ';cursor:pointer}',
+          '.ttl .rv:focus-visible,.ww button:focus-visible{outline:2px solid ' + v('ink-2') + ';outline-offset:2px}',
+          '@container (max-width: 560px){.fpr{display:none}}'
         ].join('');
       }
-      _ids() { return []; }
+      _ids() {
+        var c = this._config || {};
+        // (the fixtures' own sensors too: Where It Went's rows open their sheets by them)
+        return c.flowprint && window.hkWater ? [c.flowprint, c.review].concat(window.hkWater.find(this.client).fixtures).filter(Boolean) : [];
+      }
       _render() {
         this._shell('wday');
         var h = this.client;
         if (!h) return;
+        var fpc = (this._config || {}).flowprint, fps = fpc && h.states[fpc];
+        if (fps && fps.attributes && Array.isArray(fps.attributes.hours)) return this._flowprint(h, fps);
         var head = '<div class="ttl"><b>Water Through the Day</b><span>Hourly</span></div>';
         // a meter chosen on HK Settings -> Pages -> Water wins over the
         // Energy settings' own
@@ -311,6 +335,58 @@
           return lab + ' · ' + (x.v == null ? 'No reading' : amount(x.v) + ' ' + unit);
         }, 'Water by hour');
       }
+      // FLOWPRINT'S DAY: its own hours (liters, by kind) in the house's unit; the figure, a usual day, and Where It Went
+      _flowprint(h, st) {
+        var self = this, W = window.hkWater, c = this._config || {}, a = st.attributes;
+        this.toggleAttribute('hidden', false);
+        var L = W.liters(h, st.entity_id), unit = L.unit, hours = a.hours, now = new Date().getHours();
+        var rv = c.review && h.states[c.review], nRev = rv ? Number(rv.state) || 0 : 0;
+        var head = '<div class="ttl"><b>' + esc(c.title || 'Through the Day') + '</b>' +
+          (nRev ? '<button class="rv" type="button" data-review>' + nRev + ' to Review</button>' : '<span>Today</span>') + '</div>';
+        var rows = a.fixtures || [], uses = rows.reduce(function (t, f) { return t + (f.uses || 0); }, 0);
+        var usual = a.usual_day_liters != null ? amount(a.usual_day_liters * L.k) : '';
+        var B = bars(hours.map(function (kinds, hr) {
+          var segs = W.ORDER.filter(function (k) { return kinds && kinds[k]; }).map(function (k) { return { v: kinds[k] * L.k, c: W.chartColor(k) }; });
+          return { segs: segs.length ? segs : [{ v: 0, c: COOL }], fut: hr > now, label: HOUR_LABELS[hr], now: hr === now };
+        }), Math.max(120, Math.round(this._width() > 560 ? (this._width() - 22) * 0.54 : this._width())), 56, true);
+        this._nBars = 24;
+        this._nowI = now;
+        this._rdRest = 'Hover or touch an hour for its water';
+        var top = rows.slice(0, 5), most = top.length ? top[0].liters : 1, rest = rows.slice(5);
+        var restL = rest.reduce(function (t, f) { return t + f.liters; }, 0);
+        var ids = {};
+        (W.find(h).fixtures || []).forEach(function (id) { var x = h.states[id]; if (x && x.attributes.fixture_id) ids[x.attributes.fixture_id] = id; });
+        var other = W.find(h).other;
+        var list = top.map(function (f) {
+          var id = f.fixture_id ? ids[f.fixture_id] : other;
+          return '<button type="button"' + (id ? ' data-fx="' + esc(id) + '"' : ' disabled') + '><span class="n">' + esc(W.brief(f.name)) + '</span>' +
+            '<span class="t"><i style="width:' + Math.max(2, Math.round(f.liters / most * 100)) + '%;background:' + W.chartColor(f.kind) + '"></i></span>' +
+            '<span class="v">' + amount(f.liters * L.k) + '</span></button>';
+        }).join('');
+        this._paint(head + '<div class="fp"><div class="fpl"><div class="tot"><div class="big num" data-more="' + esc(st.entity_id) + '">' +
+          amount(Number(st.state) || 0) + '<u>' + esc(unit) + ' today</u></div><div class="cmp">' + uses + (uses === 1 ? ' use' : ' uses') +
+          (usual ? '<br>usually ' + usual + ' ' + esc(unit) + ' a day' : '') + '</div></div><div class="grow"></div>' +
+          '<div class="bc">' + B.html + '</div><div class="rd">' + this._rdRest + '</div></div>' +
+          '<div class="fpr"><div class="lb">Where It Went</div><div class="ww">' + (list || '<span class="more">Nothing yet today</span>') + '</div>' +
+          (rest.length ? '<div class="more">' + rest.length + ' more · ' + amount(restL * L.k) + ' ' + esc(unit) + '</div>' : '') + '</div></div>');
+        hourScrub(this, this._card.querySelector('.bc'), function (k) {
+          var lab = (k % 12 || 12) + ' ' + (k < 12 ? 'AM' : 'PM'), kinds = hours[k] || {};
+          if (k > now) return lab + ' · Not yet';
+          var tot = 0, big = '', bigV = 0;
+          Object.keys(kinds).forEach(function (x) { tot += kinds[x]; if (kinds[x] > bigV) { bigV = kinds[x]; big = x; } });
+          if (!tot) return lab + (k === now ? ' so far' : '') + ' · None';
+          return lab + (k === now ? ' so far' : '') + ' · ' + amount(tot * L.k) + ' ' + unit + ' · most ' + W.kindOf(big).name.toLowerCase();
+        }, 'Water by hour');
+        if (!this._fpWired) {
+          this._fpWired = true;
+          this._card.addEventListener('click', function (e) {
+            var t = e.target && e.target.closest ? e.target.closest('[data-fx],[data-review]') : null;
+            if (!t || !window.hkWater) return;
+            if (t.hasAttribute('data-review')) window.hkWater.review(self.client);
+            else window.hkWater.open(t.getAttribute('data-fx'), self.client);
+          });
+        }
+      }
     }
 
     // ------------------------------------------- WATER: THE MAIN SUPPLY
@@ -369,6 +445,11 @@
           '.vw small{display:flex;align-items:center;gap:7px;margin-top:6px;font-size:13px;line-height:18px;color:' + v('ink-2') + '}',
           '.vw small i{width:6px;height:6px;border-radius:50%;flex:none;background:' + v('mark') + '}',
           '.open .vw small i{background:' + WAVES.back + '}',
+          // FLOWPRINT'S LEAK CHECKS (phase 38): one line, green while all of them are clear, red with what one says
+          '.lw{display:flex;align-items:center;gap:7px;margin-top:10px;font-size:13px;line-height:18px;color:' + v('ink-2') + ';min-width:0}',
+          '.lw b{font-weight:600;color:' + v('ink') + ';white-space:nowrap}',
+          '.lw span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+          '.lw svg{flex:none;width:16px;height:16px}',
           // THE TWO-POSITION CONTROL: the segmented control's well, its
           // selected half the shared near-white
           '.sw{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-top:auto;border-radius:' + R.capsule('48px') + ';',
@@ -383,8 +464,22 @@
           '  .wash,.vi .hd,.sw button{transition:none}}'
         ].join('');
       }
-      _ids() { var c = this._config || {}; return c.entity ? [c.entity] : []; }
+      _ids() { var c = this._config || {}; return (c.entity ? [c.entity] : []).concat(c.checks || []); }
       _sigOf() { return super._sigOf() + '|' + (this._pend ? this._pend.to : '') + '|' + (this._hkStatus ? this._hkStatus.text : '') + '|' + !!this._busy; }
+      // the leak checks' line: what the first one on says, else that all are clear
+      _leakLine(h) {
+        var ids = (this._config || {}).checks || [];
+        if (!ids.length) return '';
+        var on = ids.filter(function (id) { var x = h.states[id]; return x && x.state === 'on'; });
+        var shield = function (col) {
+          return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="' + col + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M12 3l7 3v6c0 4.2-3 7.5-7 9-4-1.5-7-4.8-7-9V6z"/>' + (on.length ? '<path d="M12 8v5M12 16.5v.5"/>' : '<path d="M8.8 12.2l2.2 2.2 4.2-4.4"/>') + '</svg>';
+        };
+        if (!on.length) return '<div class="lw">' + shield(P.green) + '<b>No Leaks</b><span>' + ids.length + ' checks clear</span></div>';
+        var first = h.states[on[0]], what = (first.attributes.details || first.attributes.friendly_name || '').toString();
+        return '<div class="lw" data-more="' + esc(on[0]) + '">' + shield(v('fail')) + '<b>' + (on.length > 1 ? on.length + ' Leak Alerts' : 'Leak Alert') +
+          '</b><span>' + esc(what) + '</span></div>';
+      }
       disconnectedCallback() {
         super.disconnectedCallback();
         if (this._io) { this._io.disconnect(); this._io = null; }
@@ -455,7 +550,7 @@
           (show === 'open' ? 'Valve handle along the pipe: open' : show === 'closed' ? 'Valve handle across the pipe: closed' : 'Valve position not confirmed') + '">' +
           '<circle class="ring" cx="44" cy="44" r="34"/><path class="port" d="M2 44H17M71 44H86"/><path class="tick" d="M44 5V9M44 79V83"/>' +
           '<circle class="hub" cx="44" cy="44" r="22"/><g class="hd"><path d="M24 44H64"/><circle cx="44" cy="44" r="4"/></g></svg></div>' +
-          '<div class="vw"><strong>' + WORD[0] + '</strong><small><i></i>' + WORD[1] + '</small></div></div>' +
+          '<div class="vw"><strong>' + WORD[0] + '</strong><small><i></i>' + WORD[1] + '</small></div></div>' + this._leakLine(h) +
           '<div class="sw" role="group" aria-label="' + esc(title) + '">' +
           '<button data-v="off" aria-pressed="' + (s === 'closed') + '"' + (off ? ' disabled' : '') + '>Off</button>' +
           '<button data-v="on" aria-pressed="' + (s === 'open') + '"' + (off ? ' disabled' : '') + '>On</button></div></div>');

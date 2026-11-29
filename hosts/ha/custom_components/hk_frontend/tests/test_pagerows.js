@@ -114,8 +114,8 @@ h.states['binary_sensor.sink_leak'].state = 'on';
 var wet = find(row('water'), 'leaks');
 ok('wet: the room, in the alert colour', wet.value === 'Kitchen' && wet.alert === true && !wet.dim, wet);
 h.states['binary_sensor.sink_leak'].state = 'unknown'; h.states['binary_sensor.shed_leak'].state = 'unknown';
-ok('leak sensors that have said nothing since a restart: "No Report", as their tiles say',
-   find(row('water'), 'leaks').value === 'No Report' && find(row('water'), 'leaks').dim);
+ok('leak sensors that have said nothing since a restart: "None" -- they report only water (2026-11-29)',
+   find(row('water'), 'leaks').value === 'None' && find(row('water'), 'leaks').dim);
 h.states['binary_sensor.shed_leak'].state = 'unavailable';
 ok('...one of them gone: "Unavailable"', find(row('water'), 'leaks').value === 'Unavailable');
 h.states['binary_sensor.sink_leak'].state = 'off'; h.states['binary_sensor.shed_leak'].state = 'off';

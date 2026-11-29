@@ -69,6 +69,8 @@ def _climate(name, current, target, action):
 
 
 # entity_id -> (area, (state, attributes))
+# the house's twin's own registry rows (house_twin.py), else none: the fictional house's are made up below
+REGISTRY: dict = {}
 HOUSE = {
     "light.living_room_lamps": ("living_room", _light("Lamps", True, 60, color=True)),
     "light.living_room_ceiling": ("living_room", _light("Ceiling Light", False)),
@@ -588,7 +590,10 @@ async def build(base: Path, showcase: bool = False, real_model: bool = False):
     stand_in_stills()
     areas = [{"area_id": a, "name": n, "floor_id": f} for a, n, f in ROOMS]
     entities = [{"entity_id": eid, "area_id": area, "platform": "hk_tv" if eid.startswith("camera.tv_") else "demo"} for eid, (area, _) in HOUSE.items()]
-    hub.registry.load(areas, [], entities, FLOORS)
+    # (the house's twin: its own registry rows, so what a page finds by platform, translation key or device is found)
+    own = {e["entity_id"]: e for e in REGISTRY.get("entity", [])}
+    entities = [{**own[e["entity_id"]], "area_id": e["area_id"]} if e["entity_id"] in own else e for e in entities]
+    hub.registry.load(areas, REGISTRY.get("device", []), entities, FLOORS)
     hub.store.apply_event({"a": {eid: {"s": s, "a": a, "lc": NOW - 1800, "lu": NOW - 60}
                                  for eid, (_, (s, a)) in HOUSE.items()}})
     stand_in_music(app)

@@ -190,10 +190,11 @@
     var on = hot.length;
     if (!live.length) {
       // a sleepy sensor that has said nothing since Home Assistant started
-      // is "unknown", not gone: No Report, as its tile says (the Water page)
+      // is "unknown", not gone: No Report, as its tile says -- and a leak
+      // sensor's unknown is dry, None (it reports only water; 2026-11-29)
       var silent = SENSE[k] && ids.every(function (id) { return st[id] && st[id].state === 'unknown'; });
       return { kind: k, title: (SENSE[k] || [])[0] || (n === 1 ? '' : n + ' ') + NOUN[k][n === 1 ? 0 : 1],
-               value: silent ? 'No Report' : 'Unavailable', ids: ids, dim: true, on: 0 };
+               value: silent ? (k === 'leaks' ? SENSE[k][1] : 'No Report') : 'Unavailable', ids: ids, dim: true, on: 0 };
     }
     if (SENSE[k]) {
       var w = SENSE[k], title = w[0], value = w[on ? 2 : 1];

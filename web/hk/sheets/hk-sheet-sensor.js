@@ -692,8 +692,8 @@
         var w = BIN_WORDS[at(s, 'device_class')] || ['Off', 'On'];
         this._glyph(s, s.state === 'on');
         // `unknown`: a sleepy sensor that has not reported since a restart --
-        // "No Report", as its tile and room row say
-        this._big.textContent = gone(s) ? 'Unavailable' : s.state === 'unknown' ? 'No Report' : (s.state === 'on' ? w[1] : w[0]);
+        // "No Report", as its tile and room row say; a leak sensor's is Dry (it reports only water)
+        this._big.textContent = gone(s) ? 'Unavailable' : s.state === 'unknown' && at(s, 'device_class') !== 'moisture' ? 'No Report' : (s.state === 'on' ? w[1] : w[0]);
         this._since.textContent = sinceText(s.last_changed);
         if (this._lastSeen !== s.last_changed) { this._lastSeen = s.last_changed; if (this._rows) this._fetch(); }
       }

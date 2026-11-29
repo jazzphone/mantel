@@ -331,14 +331,20 @@
       // WATER (2026-10-16, PLAN-2026-10-16-utility-pages.md): the status row;
       // the header -- the day's water from the Energy settings' meter beside
       // the main supply valve -- then any other valves, then the leak sensors
-      // room by room. A quiet sensor's "No Report" is how these sensors are
-      // between events (the user, 2026-10-16), so it is said plainly in its
-      // tile and never raised as a warning; a leak is the tile's red.
+      // room by room. A quiet sensor's `unknown` is how these sensors are
+      // between events (the user, 2026-10-16): its tile says Dry (2026-11-29,
+      // "they just don't update this status unless they detect water"), never
+      // a warning; a leak is the tile's red.
+      //
+      // WITH FLOWPRINT (phase 38, docs/phase38/PLAN.md): the header's day is Flowprint's (its hours by kind, Where It Went), the
+      // supply card says its leak checks, and the fixtures it keeps are a section per room before the leak sensors, Everything
+      // Else (its Other) last. Found in the registries (hk-water.js), never by walking the states.
       var valves = inv.valves || [];
-      if (opts.pages !== false && ((inv.leaks && inv.leaks.length) || valves.length)) {
+      var fp = window.hkWater ? window.hkWater.find(client) : { main: null, fixtures: [], other: null, checks: [], review: null };
+      if (opts.pages !== false && ((inv.leaks && inv.leaks.length) || valves.length || fp.main)) {
         var wet = {};
-        inv.leaks.forEach(function (id) { wet[id] = true; });
-        var byRoom = roomsWith(client, Object.assign({}, opts, { include_entities: [].concat(opts.include_entities || [], inv.leaks) }),
+        (inv.leaks || []).forEach(function (id) { wet[id] = true; });
+        var byRoom = roomsWith(client, Object.assign({}, opts, { include_entities: [].concat(opts.include_entities || [], inv.leaks || []) }),
                                function (id) { return !!wet[id]; });
         // THE MAIN SUPPLY: the water valve named for it (main, supply,
         // shut-off), else the only one -- unless that one waters a garden
@@ -354,20 +360,46 @@
           // the usage card leaves itself out when no water meter is set up
           var wday = { type: 'custom:hk-water-day-card', height: HEADER_H, view_layout: supply ? SPAN2 : SPAN_ALL };
           if (hw.meter) wday.meter = hw.meter;
-          wcards.push(headerGrid([wday]
-            .concat(supply ? [{ type: 'custom:hk-water-supply-card', entity: supply, height: HEADER_H, view_layout: SPAN1 }] : [])));
+          if (fp.main) { wday.flowprint = fp.main; if (fp.review) wday.review = fp.review; }
+          var wsup = { type: 'custom:hk-water-supply-card', entity: supply, height: HEADER_H, view_layout: SPAN1 };
+          if (fp.checks.length) wsup.checks = fp.checks;
+          wcards.push(headerGrid([wday].concat(supply ? [wsup] : [])));
         }
         var others = valves.filter(function (id) { return !headerOn('water') || id !== supply; });
         // (a chosen supply that is a switch, not one of the valves, too)
         if (!headerOn('water') && supply && valves.indexOf(supply) < 0) others.unshift(supply);
         if (others.length) wcards.push(section('Valves', others.map(function (id) { return tileFor(client, id, fullName(client, id)); })));
+        // FLOWPRINT'S FIXTURES: a section per room in the house's room order (its names, A to Z, after), the room off each name;
+        // a room's leak sensors join its fixtures' section (one Kitchen, not two)
+        var fxSec = {}, fxRest = [];
+        if (fp.fixtures.length) {
+          var W = window.hkWater, fxRooms = {}, loose = [];
+          fp.fixtures.forEach(function (id) {
+            var f = W.fixture(client, id);
+            if (f.room) (fxRooms[f.room] = fxRooms[f.room] || []).push(id); else loose.push(id);
+          });
+          var known = rooms(client, opts).map(function (r) { return r.name; });
+          var rank = function (n) { var i = known.indexOf(n); return i < 0 ? known.length : i; };
+          Object.keys(fxRooms).sort(function (x, y) { return (rank(x) - rank(y)) || x.localeCompare(y); }).forEach(function (room) {
+            fxSec[room] = fxRooms[room].sort(function (x, y) { return W.fixture(client, x).short.localeCompare(W.fixture(client, y).short); })
+              .map(function (id) { return W.tile(client, id); });
+            wcards.push(section(room, fxSec[room]));
+          });
+          fxRest = loose.concat(fp.other ? [fp.other] : []).map(function (id) {
+            var t = W.tile(client, id);
+            return id === fp.other ? Object.assign(t, { name: 'Other' }) : Object.assign(t, { name: W.fixture(client, id).name });
+          });
+        }
         byRoom.forEach(function (r) {
-          wcards.push(section(r.name, r.entities.map(function (id) {
+          var tiles = r.entities.map(function (id) {
             return placed({ type: 'custom:hk-tile-card', entity: id, name: friendly(client, id, r.name), icon: 'hk:water',
                             icon_states: { on: 'hk:water-alert' }, icon_color: 'red', off_icon_color: 'blue', label_mode: 'leak' },
                           catPlace(r, 'Water', 'water'));
-          })));
+          });
+          if (fxSec[r.name]) Array.prototype.push.apply(fxSec[r.name], tiles);
+          else wcards.push(section(r.name, tiles));
         });
+        if (fxRest.length) wcards.push(section('Everything Else', fxRest));
         pages.water = view({ title: 'Water', path: 'water', subview: true, icon: 'mdi:water', sky_variant: 'water',
           background: '#0c1526', cards: wcards });
       }

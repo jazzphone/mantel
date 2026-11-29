@@ -149,6 +149,7 @@ FEATURES: dict[str, tuple[str, ...]] = {
     "laundry": ("web/hk/cards/hk-laundry-card.js", "web/hk/cards/hk-laundry-page.js", "web/hk/cards/hk-laundry-history.js",
                 "web/hk/modules/hk-laundry.js", "web/hk/sheets/hk-sheet-laundry.js",
                 "hk_core/laundry.py", "hosts/server/mantel_server/features/laundry.py"),
+    "water": ("web/hk/modules/hk-water.js", "web/hk/sheets/hk-sheet-water.js"),
     "alert": ("web/hk/cards/hk-alert.js",),
     "house-status": ("web/hk/cards/hk-house-status.js",),
     "home-block": ("web/hk/cards/hk-home-block.js",),
