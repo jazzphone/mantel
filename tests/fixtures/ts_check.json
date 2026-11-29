@@ -197,7 +197,8 @@
   "web/hk/cards/hk-hv-care.js",
   "web/hk/cards/hk-hv-media.js",
   "web/hk/cards/hk-hv-energy.js",
-  "web/hk/cards/hk-hv-info.js"
+  "web/hk/cards/hk-hv-info.js",
+  "web/hk/cards/hk-hv-laundry.js"
  ],
  "unchecked_allowed": [
   "hosts/ha/frontend/hk-ha-elements.js",

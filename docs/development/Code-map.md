@@ -107,6 +107,7 @@ Mantel's pages and the code both hosts share: HK's cards, modules, panels and th
   - `hk-hv-energy.js` — AN APPLE HOMEVIEW'S ENERGY PAGES (docs/phase36/PLAN.md, 2026-11-26)
   - `hk-hv-home.js` — AN APPLE HOMEVIEW'S HOUSE PAGES (docs/phase36/PLAN.md, 2026-11-26)
   - `hk-hv-info.js` — AN APPLE HOMEVIEW'S INFORMATION PAGES (docs/phase36/PLAN.md, 2026-11-26)
+  - `hk-hv-laundry.js` — THE LAUNDRY PAGE FOR AN APPLE HOMEVIEW (docs/phase37/PLAN.md, 2026-11-29).
   - `hk-hv-media.js` — AN APPLE HOMEVIEW'S MEDIA PAGES (docs/phase36/PLAN.md, 2026-11-26)
   - `hk-hv.js` — THE HOMEVIEW APPS' KIT (docs/phase36/PLAN.md, 2026-11-26).
   - `hk-intercom.js` — the Intercom

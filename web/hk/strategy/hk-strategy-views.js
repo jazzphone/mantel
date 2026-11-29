@@ -483,7 +483,7 @@
       var hv = window.hkHomeView;
       if (hv ? !hv.car : b.homeview_pages === true) {
         var HV_TAG = { lights: 'lights', climate: 'climate', 'doors-windows': 'doors', water: 'water', security: 'security',
-                       timers: 'timers', vacuums: 'vacuums', cameras: 'cameras', 'live-tv': 'tv', playmusic: 'music',
+                       timers: 'timers', vacuums: 'vacuums', laundry: 'laundry', cameras: 'cameras', 'live-tv': 'tv', playmusic: 'music',
                        energy: 'energy', weather: 'weather', calendar: 'calendar', timeline: 'timeline' };
         out = out.map(function (v) {
           var tag = !v || !Array.isArray(v.cards) ? null : v === pwv ? 'power' : HV_TAG[v.path];
