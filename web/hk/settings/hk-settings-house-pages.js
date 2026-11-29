@@ -137,6 +137,10 @@
           var kw = (this.hs('calendar.keywords') || [])[+sub[1]];
           return mk(kw ? kw.word : 'Keyword', function (c) { self.h_calendarKeyword(c, +sub[1]); });
         }
+        if (key === 'calendar' && s0 === 'word' && /^(meal|chore)$/.test(sub[1] || '')) {
+          var ww = (this.hs(sub[1] === 'meal' ? 'calendar.meal_words' : 'calendar.chore_words') || [])[+sub[2]];
+          return mk(ww || 'Word', function (c) { self.h_calendarWord(c, sub[1], +sub[2]); });
+        }
         if (key === 'calendar' && s0 === 'from-keywords') return mk('Make People', function (c) { self.h_calendarFromKeywords(c); });
         if (key === 'calendar' && s0) return mk(self.name(s0), function (c) { self.h_calendarOne(c, s0); });
         if (s0) return this.p_page(key, []);

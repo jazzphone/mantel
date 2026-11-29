@@ -263,16 +263,39 @@
           var next = list.slice(); next.splice(i, 1); self.setH({ 'calendar.people': next }); self.go('#/page/calendar');
         } })]));
       }
-      // A LIST OF WORDS (calendar.meal_words, calendar.chore_words): each with its Remove, then Add a Word
+      // A LIST OF WORDS (calendar.meal_words, calendar.chore_words): each a page of its own (Show On Main Calendar, Remove), then
+      // Add a Word
       wordRows(sk, placeholder) {
         var self = this, words = (this.hs(sk) || []).slice(), save = function (next) { var o = {}; o[sk] = next; self.setH(o); };
+        var kind = sk === 'calendar.meal_words' ? 'meal' : 'chore';
         return words.map(function (w, j) {
-          return K.button({ label: 'Remove “' + w + '”', sk: sk, onClick: function () { var k2 = words.slice(); k2.splice(j, 1); save(k2); } });
+          return K.nav({ label: w, value: self.onMainWord(w) ? '' : 'Not on Main Calendar', href: '#/page/calendar/word/' + kind + '/' + j, sk: sk });
         }).concat([K.text({ label: 'Add a Word', sk: sk, fk: sk + ':add', value: '', placeholder: placeholder, error: this.err(sk),
           onCommit: function (t) {
             var w = String(t || '').trim();
             if (w && words.every(function (x) { return x.toLowerCase() !== w.toLowerCase(); })) save(words.concat([w]));
           } })]);
+      }
+      // SHOW ON MAIN CALENDAR (2026-11-29, the owner: "we shouldn't show Dinner and Chores keywords on the Main calendar ... make this
+      // an option per keyword"): a word's events on the Calendar page and its blocks, or only on the Meals and Chores blocks
+      // (calendar.off_main, the words kept off)
+      onMainWord(w) { var lw = String(w || '').toLowerCase(); return !(this.hs('calendar.off_main') || []).some(function (x) { return String(x).toLowerCase() === lw; }); }
+      mainToggle(w) {
+        var self = this;
+        return K.toggle({ label: 'Show On Main Calendar', sk: 'calendar.off_main', on: this.onMainWord(w), onChange: function (on) {
+          var lw = String(w).toLowerCase(), off = (self.hs('calendar.off_main') || []).filter(function (x) { return String(x).toLowerCase() !== lw; });
+          self.setH({ 'calendar.off_main': on ? off : off.concat([w]) });
+        } });
+      }
+      // ONE MEAL OR CHORE WORD: on the main calendar or not, or removed
+      h_calendarWord(c, kind, j) {
+        var self = this, sk = kind === 'meal' ? 'calendar.meal_words' : 'calendar.chore_words', words = (this.hs(sk) || []).slice(), w = words[j];
+        if (!w) { c.appendChild(K.group({}, [K.info({ label: 'This word was removed.' })])); return; }
+        c.appendChild(K.group({ footer: 'Off, an event with “' + w + '” in its name shows only on the ' + (kind === 'meal' ? 'Meals' : 'Chores') +
+          ' block, not on the Calendar page or the Calendar blocks.' }, [this.mainToggle(w)]));
+        c.appendChild(K.group({}, [K.button({ label: 'Remove “' + w + '”', destructive: true, sk: sk, onClick: function () {
+          var next = words.slice(), o = {}; next.splice(j, 1); o[sk] = next; self.setH(o); self.go('#/page/calendar');
+        } })]));
       }
       // COUNTDOWNS, MEALS AND THE PAGE ITSELF
       h_calendarFamily(c) {
@@ -321,7 +344,8 @@
         var opts = M.PILL_COLORS.map(function (k) { return [k, M.colorLabel(k)]; }).concat([['__remove', 'Remove']]);
         void opts;
         var rows = list.map(function (k, i) {
-          return K.nav({ label: k.word, sub: k.glyph ? 'With a glyph' : '', value: M.colorLabel(k.color), href: '#/page/calendar/keyword/' + i, sk: 'calendar.keywords' });
+          return K.nav({ label: k.word, sub: [k.glyph ? 'With a glyph' : '', self.onMainWord(k.word) ? '' : 'Not on Main Calendar'].filter(Boolean).join(' · '),
+                         value: M.colorLabel(k.color), href: '#/page/calendar/keyword/' + i, sk: 'calendar.keywords' });
         });
         rows.push(K.text({ label: 'Add a Keyword', sk: 'calendar.keywords', fk: 'kw:add', value: '', placeholder: 'Doctor',
           error: this.err('calendar.keywords'),
@@ -344,6 +368,7 @@
                                               onChange: function (v) { save({ color: v }); } }),
           K.select({ label: 'Glyph', sk: 'calendar.keywords', value: k.glyph || '', options: [['', 'None']].concat(CAL_GLYPHS.map(function (g) {
             return [g, g.split(':')[1].replace(/-/g, ' ').replace(/^./, function (x) { return x.toUpperCase(); })]; })), onChange: function (v) { save({ glyph: v || null }); } })]));
+        c.appendChild(K.group({ footer: 'Off, an event with “' + k.word + '” in its name stays off the Calendar page and the Calendar blocks.' }, [this.mainToggle(k.word)]));
         c.appendChild(K.group({ footer: 'A person’s word is theirs: their color and picture, and the People view’s column.' }, [
           K.button({ label: 'Make ' + k.word + ' a Person', sk: 'calendar.people', onClick: function () {
             var ppl = (self.hs('calendar.people') || []).slice(), p = self.newPerson(k.word.charAt(0).toUpperCase() + k.word.slice(1), ppl);

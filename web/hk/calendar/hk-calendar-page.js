@@ -540,14 +540,16 @@
         var h = this.client;
         if (!h) return;
         var r = this._range(), ids = calIds(h);
-        var want = ids.join(',') + '|' + (+r.from) + '|' + (+r.to) + '|' + store.ver;
+        // (the words kept off the main calendar, Settings -> Calendar's "Show On Main Calendar": a change reads again)
+        var HS = window.hkSettings, off = HS && HS.get ? JSON.stringify(HS.get('calendar.off_main') || []) : '';
+        var want = ids.join(',') + '|' + (+r.from) + '|' + (+r.to) + '|' + store.ver + '|' + off;
         if (want === this._have) return;
         this._have = want;
         var self = this;
         this._cdFetch(h, ids);
         load(h, ids, r.from, r.to).then(function (got) {
           if (self._have !== want) return;
-          self._evs = got.evs;
+          self._evs = got.evs.filter(function (e) { var HS = window.hkSettings; return !HS || !HS.onMain || HS.onMain(e.title); });
           self._failed = got.failed;
           self._n++;
           self.redraw();

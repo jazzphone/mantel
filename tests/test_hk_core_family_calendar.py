@@ -58,3 +58,17 @@ def test_a_chores_block_may_be_one_persons_list():
     assert g["items"][0]["opts"] == {"person": "emma"}
     with pytest.raises(HG.GridInvalid):
         HG.check({"v": 1, "cols": 4, "rows": 6, "frame": [1080, 1920], "band": False, "items": [dict(item, opts={"person": "Emma Two"})]})
+
+
+def test_words_off_the_main_calendar_are_words_once_each():
+    # (2026-11-29, the owner: "Show On Main Calendar", per keyword -- Dinner and Chores only on their own blocks)
+    assert C.HOUSE["calendar.off_main"](["Dinner", "dinner", "Chores"]) == ["Dinner", "Chores"]
+    assert C.HOUSE["calendar.off_main"](None) == []
+    with pytest.raises(C.Invalid):
+        C.HOUSE["calendar.off_main"]("Dinner")
+
+
+def test_a_chore_is_done_for_its_own_day_ahead_and_kept():
+    # a week of chores: one on Wednesday ticked off on Sunday is kept for Wednesday, its complete-by
+    out = C.calendar_mark({}, {"key": "uid:EFAB", "day": "2026-12-02", "done": True}, "2026-11-29")
+    assert out == {"calendar.chores_done": ["uid:EFAB@2026-12-02"]}

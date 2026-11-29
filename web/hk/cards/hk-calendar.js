@@ -330,7 +330,10 @@
         ':host([hk-flat]) :is(.acts .rm,.mmg button.today b){color:' + C.v('fail') + '}',
         ':host([hk-flat]) .lab .auto{color:' + C.v('ink') + ';text-decoration:underline}',
         ':host([hk-flat]) .cols button{box-shadow:inset 0 0 0 1px ' + C.v('line') + '}',
-        ':host([hk-flat]) .cols button.on{box-shadow:0 0 0 2px ' + C.v('key') + ',0 0 0 4px ' + C.v('ink') + '}'
+        ':host([hk-flat]) .cols button.on{box-shadow:0 0 0 2px ' + C.v('key') + ',0 0 0 4px ' + C.v('ink') + '}',
+        // (the glyph keys in a Flat look, light or dark: they were white on the light sheet's ivory, 2026-11-29, the owner)
+        ':host([hk-flat]) .gly button{background:' + C.v('key-strong') + ';color:' + C.v('glyph') + '}',
+        ':host([hk-flat]) .gly button.on{background:' + C.v('ink') + ';color:' + C.v('key') + '}'
       ].join('');
       var TL_PX = 48;
       class EventPanel extends U.Panel {

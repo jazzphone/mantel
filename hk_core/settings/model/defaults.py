@@ -322,7 +322,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     # view: what the Calendar page opens on; week_style: the upright week as columns or rows; hours: the timelines'.
     "calendar": {"entities": [], "colors": {}, "keywords": [], "event_colors": {}, "people": [],
                  "countdowns": {"words": ["Birthday", "Vacation", "Trip"], "days": 120}, "meals": "",
-                 "meal_words": ["Breakfast", "Lunch", "Dinner"], "chore_words": ["Chore"], "view": "month",
+                 "meal_words": ["Breakfast", "Lunch", "Dinner"], "chore_words": ["Chore"], "off_main": [], "view": "month",
                  "week_style": "columns", "hours": [7, 22], "event_marks": {}, "chores_done": []},
     # Browse Music: the categories its first page leaves out, and its
     # Discover rows in the order shown. Every

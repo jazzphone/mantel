@@ -179,14 +179,17 @@
         var h = this.client;
         if (!h) return;
         var rg = this._range(), from = rg[0], to = rg[1], ids = this._calIds(h);
-        var want = ids.join(',') + '|' + (+from) + '|' + (+to) + '|' + store.ver;
+        // (the words kept off the main calendar, Settings -> Calendar's "Show On Main Calendar": a change reads again)
+        var HS = window.hkSettings, off = HS && HS.get ? JSON.stringify(HS.get('calendar.off_main') || []) : '';
+        var want = ids.join(',') + '|' + (+from) + '|' + (+to) + '|' + store.ver + '|' + off;
         if (want === this._have) return;
         this._have = want;
         var self = this;
         load(h, ids, from, to).then(function (got) {
           if (self._have !== want) return;
           // (Hide All-Day Events: left out everywhere the block draws)
-          self._evs = (self._config || {}).all_day ? got.evs.filter(function (e) { return !e.allDay; }) : got.evs; self._n++;
+          var main = got.evs.filter(function (e) { var HS = window.hkSettings; return !HS || !HS.onMain || HS.onMain(e.title); });
+          self._evs = (self._config || {}).all_day ? main.filter(function (e) { return !e.allDay; }) : main; self._n++;
           self.redraw();
         });
       }

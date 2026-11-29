@@ -550,7 +550,7 @@ def test_the_calendar_pane_and_its_days():
         assert saver_options(bad) is None, bad
     assert DEFAULTS["calendar"] == {"entities": [], "colors": {}, "keywords": [], "event_colors": {}, "people": [],
                                     "countdowns": {"words": ["Birthday", "Vacation", "Trip"], "days": 120}, "meals": "",
-                                    "meal_words": ["Breakfast", "Lunch", "Dinner"], "chore_words": ["Chore"], "view": "month",
+                                    "meal_words": ["Breakfast", "Lunch", "Dinner"], "chore_words": ["Chore"], "off_main": [], "view": "month",
                                     "week_style": "columns", "hours": [7, 22], "event_marks": {}, "chores_done": []}, \
         "every calendar, coloured in turn, until chosen; no people, marks or meals until set (2026-11-29)"
 

@@ -280,6 +280,17 @@ H.run('CALENDAR', [
     HS._apply(s);
     H.eq('chosen: only those, in order, that exist', HS.calendarIds(st), ['calendar.home']);
     H.eq('...each with its own colour', HS.calendarColor('calendar.home', st), 'blue');
+    // A CHORE BY ITS WORD, plural too (2026-11-29, the owner: "Emma Chores" never showed on the Chores block)
+    s.calendar = { chore_words: ['Chore'], keywords: [{ word: 'Dr', color: 'blue' }] };
+    HS._apply(s);
+    H.eq('a chore word, singular or plural, in any place; not inside another word',
+      ['Emma Chores', 'Chore: dishes', 'Chores', 'Choreography'].map(function (t) { return HS.eventMark(t, '').chore; }), [true, true, true, false]);
+    H.eq('...a keyword the same', [HS.keywordColor('Drs visit'), HS.keywordColor('Drive')], ['blue', null]);
+    // SHOW ON MAIN CALENDAR (calendar.off_main): a word's events off the Calendar page and its blocks, kept for Meals and Chores
+    s.calendar = { off_main: ['Dinner', 'Chores'] };
+    HS._apply(s);
+    H.eq('words off the main calendar: their events, singular or plural, any case; the rest stay',
+      ['Dinner - Pizza', 'Chore: dishes', 'Emma Chores', 'Dinnertime party', 'Piano Lesson'].map(function (t) { return HS.onMain(t); }), [false, false, false, true, true]);
     HS._apply(HK_SAMPLE_SETTINGS);
     H.eq('the screensaver’s defaults carry the pane, off, for two days', [HS.DEFAULTS.look.saver.calendar, HS.DEFAULTS.look.saver.calendar_days], [false, 2]);
   },

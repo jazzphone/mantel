@@ -164,7 +164,10 @@
     function hasWord(t, word) {
       var w = String(word || '').trim().toLowerCase();
       if (!w) return false;
-      return new RegExp('(^|[^a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z0-9])').test(t);
+      // (and its plural: "Chore" is in "Emma Chores", 2026-11-29, the owner's chore that never showed -- and the other way,
+      // "Chores" in "Chore: Trash": a word ending in one s matches without it)
+      if (w.length > 3 && /[^s]s$/.test(w)) w = w.slice(0, -1);
+      return new RegExp('(^|[^a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:e?s)?($|[^a-z0-9])').test(t);
     }
     function keywordColor(title) {
       var t = String(title || '').toLowerCase();
@@ -194,6 +197,14 @@
       // (a chore by its sheet's switch, or by a chore word in its name -- calendar.chore_words, "Chore", "Trash")
       var byWord = (get('calendar.chore_words') || []).some(function (w) { return hasWord(t, w); });
       return { chore: own.chore === true || byWord, glyph: own.glyph || (kw && kw.glyph) || '' };
+    }
+    // ON THE MAIN CALENDAR (2026-11-29, the owner: "we shouldn't show Dinner and Chores keywords on the Main calendar ... make this an
+    // option per keyword"): an event is drawn on the Calendar page and its blocks unless its name has a word of calendar.off_main
+    function onMain(title) {
+      var off = get('calendar.off_main') || [];
+      if (!off.length) return true;
+      var t = String(title || '').toLowerCase();
+      return !off.some(function (w) { return hasWord(t, w); });
     }
     // a chore done on a day (calendar.chores_done: "<key>@YYYY-MM-DD")
     function choreDone(title, uid, ymd) { return (get('calendar.chores_done') || []).indexOf(eventKey(title, uid) + '@' + ymd) >= 0; }
@@ -348,7 +359,8 @@
     // what the shell and the later parts use of this one
     K.calendarColor = calendarColor; K.calendarIds = calendarIds; K.clock = clock; K.eventColor = eventColor;
     K.eventKey = eventKey; K.keywordColor = keywordColor;
-    K.calendarPeople = calendarPeople; K.eventPeople = eventPeople; K.personPic = personPic; K.eventMark = eventMark; K.choreDone = choreDone; K.moon = moon; K.nowRead = nowRead; K.nowTemp = nowTemp;
+    K.calendarPeople = calendarPeople; K.eventPeople = eventPeople; K.personPic = personPic; K.eventMark = eventMark; K.choreDone = choreDone; K.onMain = onMain; K.moon = moon; K.nowRead = nowRead;
+      K.nowTemp = nowTemp;
     K.often = often; K.pagesScreen = pagesScreen; K.radarNative = radarNative; K.radarPlan = radarPlan;
     K.seasonalOn = seasonalOn; K.seasonName = seasonName; K.skyWindow = skyWindow; K.themeOn = themeOn; K.unit = unit;
     K.weatherId = weatherId; K.weatherPage = weatherPage;

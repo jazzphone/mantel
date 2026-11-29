@@ -394,7 +394,7 @@
         this._kAt = Date.now(); this._kMon = t.month;
         if (!ids.length) { this._kEvs = []; this._kLoaded = true; return; }
         CAL.load(h, ids, from, to).then(function (got) {
-          self._kEvs = got.evs; self._kLoaded = true;
+          self._kEvs = got.evs.filter(function (e) { var HS = window.hkSettings; return !HS || !HS.onMain || HS.onMain(e.title); }); self._kLoaded = true;   // (Show On Main Calendar)
           if (self.isConnected && self._kitOn()) self._renderKit();
         });
         if (!this._kOn) {

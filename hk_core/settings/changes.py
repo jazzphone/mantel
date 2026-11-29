@@ -1006,6 +1006,9 @@ HOUSE: dict[str, Callable[[Any], Any]] = {
     # one calendar"): an event whose name has one of these words is a meal, or a chore, in whichever calendar it is
     "calendar.meal_words": _list_of_words(10),
     "calendar.chore_words": _list_of_words(10),
+    # (2026-11-29, the owner: "Show On Main Calendar", per keyword): the words whose events stay off the Calendar page and its
+    # blocks -- a keyword's, a meal word's, a chore word's -- shown on the Meals and Chores blocks instead
+    "calendar.off_main": _list_of_words(40),
     "calendar.view": _choice(CAL_VIEWS),
     "calendar.week_style": _choice(CAL_WEEK_STYLES),
     "calendar.hours": _calendar_hours,

@@ -132,7 +132,7 @@
   var amount, appearance, BLACK, BRIGHT_DIM_MAX, brightCap, brightContrast, brightDim, brightLook, brightPages,
       calendarColor, calendarIds, calendarPeople, choreDone, clock, currentClient, eventColor, eventKey, eventMark, eventPeople, flatBackground, frost, frostTint, HELD,
       HELD_T, isBright, isBrightLook, keywordColor, ladderSignature, LAND_FILE, landscapeChoice, LANDSCAPES,
-      LOOK_VARS, lookAt, LOOKS, lovelacePanel, moon, nowRead, nowTemp, often, onHome, pageBackdrop, pageLandscape,
+      LOOK_VARS, lookAt, LOOKS, lovelacePanel, moon, nowRead, nowTemp, often, onHome, onMain, pageBackdrop, pageLandscape,
       pageLook, pagePhoto, pageSky, pagesScreen, photoLook, radarNative, radarPlan, reducedMotion, rememberedTablet,
       rememberTablet, personPic, RETIRED, rgbOf, seasonalOn, seasonName, SKY_BACKDROPS, skyLook, skyStops, skyWindow, subscribe,
       swipeLeft, swipePages, tabletOf, themeOn, tileIcons, tileStyle, tintWell, unit, userName, wallpaper, weatherId,
@@ -665,7 +665,7 @@
     brightCap = K.brightCap; brightContrast = K.brightContrast; brightDim = K.brightDim; brightLook = K.brightLook;
     brightPages = K.brightPages; calendarColor = K.calendarColor; calendarIds = K.calendarIds; clock = K.clock;
     currentClient = K.currentClient; eventColor = K.eventColor; eventKey = K.eventKey;
-    calendarPeople = K.calendarPeople; eventPeople = K.eventPeople; personPic = K.personPic; eventMark = K.eventMark; choreDone = K.choreDone;
+    calendarPeople = K.calendarPeople; eventPeople = K.eventPeople; personPic = K.personPic; eventMark = K.eventMark; choreDone = K.choreDone; onMain = K.onMain;
     flatBackground = K.flatBackground; frost = K.frost; frostTint = K.frostTint; HELD = K.HELD; HELD_T = K.HELD_T;
     isBright = K.isBright; isBrightLook = K.isBrightLook; keywordColor = K.keywordColor;
     ladderSignature = K.ladderSignature; LAND_FILE = K.LAND_FILE; landscapeChoice = K.landscapeChoice;
@@ -858,7 +858,7 @@
       radarPlan: radarPlan,
       calendarIds: calendarIds,
       calendarColor: calendarColor, eventColor: eventColor, eventKey: eventKey, keywordColor: keywordColor,
-      calendarPeople: calendarPeople, eventPeople: eventPeople, personPic: personPic, eventMark: eventMark, choreDone: choreDone,
+      calendarPeople: calendarPeople, eventPeople: eventPeople, personPic: personPic, eventMark: eventMark, choreDone: choreDone, onMain: onMain,
       clock: clock,
       moon: moon,
       seasonName: seasonName,
