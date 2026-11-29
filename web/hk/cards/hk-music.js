@@ -806,7 +806,12 @@
       if (!this._e) return;
       var w = this.clientWidth || this.getBoundingClientRect().width;
       if (!w) return;
-      var cols = w >= COLS3 ? 3 : w >= COLS2 ? 2 : 1, ws = C.winSize(), up = cols === 2 && ws.h > 1.15 * ws.w, changed = cols !== this._cols;
+      var cols = w >= COLS3 ? 3 : w >= COLS2 ? 2 : 1, ws = C.winSize(), changed;
+      // (held upright -- hkCards.upright, as the tab bar's Back: a window wider than a phone -- the player at the foot, whatever the
+      // card's width: the wall tablet scaled to ~720 px wide drew a phone's one column, the player at the top. 2026-11-29, the owner)
+      var up = cols < 3 && (cols === 2 || (C.upright ? C.upright() : ws.w > 640 && ws.h > 1.15 * ws.w)) && ws.h > 1.15 * ws.w;
+      if (up) cols = 2;
+      changed = cols !== this._cols;
       if (up !== !!this._up && this._e.mu) { this._up = up; this._e.mu.toggleAttribute('up', up); this._hkSig = null; }
       this._upMode();
       // (its measures first, before this layout writes anything: the band and the search row as they stand)
