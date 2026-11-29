@@ -355,7 +355,7 @@
     var dev = anchor ? devKey(ents[anchor], anchor) : '';
     var out = { pause: null, resume: null, stop: null, why: null };
     if (!dev) return out;
-    var mine = Object.keys(ents).filter(function (id) { return ents[id] && devKey(ents[id], id) === dev && stOf(client, id); }).sort();
+    var mine = onDevice(client, dev);
     mine.forEach(function (id) {
       var dom = id.split('.')[0], oid = id.split('.')[1];
       if (dom === 'select') {
@@ -423,6 +423,15 @@
       if (DEVIDS) DEVIDS.set(ents, by);
     }
     return by[dev] || [];
+  }
+  // THE ENTITIES ON A MACHINE'S DEVICE THAT HAVE A STATE, sorted (devKey's key): a device's from the index above, once per registry --
+  // the Pause/Stop look and the cycle's settings walked all of it (6,382 entries, every state) at every redraw of the block and the page
+  // (2026-11-29); only a machine with no device (a room and a word, '~...') still looks through the registry
+  function onDevice(client, key) {
+    var ents = (client && client.entities) || {};
+    if (!key) return [];
+    var list = key.charAt(0) === '~' ? Object.keys(ents).filter(function (id) { return ents[id] && devKey(ents[id], id) === key; }).sort() : devIds(ents, key);
+    return list.filter(function (id) { return stOf(client, id); });
   }
   // {control: entity}: the ones picked on the machine, the rest from its status's device (hk_core controls_found, the same)
   function controlsOf(client, m) {
@@ -745,7 +754,7 @@
   function settingsOf(client, m) {
     var ents = (client && client.entities) || {}, states = (client && client.states) || {}, e = ents[m.status], key = e && devKey(e, m.status);
     if (!key) return '';
-    var sibs = Object.keys(states).filter(function (id) { return /^(select|sensor)\./.test(id) && ents[id] && devKey(ents[id], id) === key; }).sort();
+    var sibs = onDevice(client, key).filter(function (id) { return /^(select|sensor)\./.test(id); });
     return SET.map(function (r) {
       var id = sibs.filter(function (x) { return r.re.test(x.split('.')[1]) && !/time|remain|progress|energy|power|device_temp/.test(x); })[0];
       var raw = id ? tidy(states[id].state) : '';

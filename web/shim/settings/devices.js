@@ -159,6 +159,8 @@ export function drawTabletMantel(ctx) {
                                        (v) => api('PUT', '/api/devices/' + encodeURIComponent(dv.id) + '/default-screen', { screen: v })));
     }
   }
+  // (Remove signs them out too, on Mantel: devices.retire_room -- its confirm says so)
+  if (mine.length) ctx.removeNote = (many ? 'Its ' + mine.length + ' devices are' : 'It is') + ' signed out of Mantel too.';
   for (const dv of mine) ctx.rows.danger.push(button('Sign Out ' + (many ? dv.name : 'This Tablet') + '…', async () => {
     if (!(await ask({ title: 'Sign out ' + dv.name + '?', message: 'Mantel refuses it at once. To use it again, sign it in here from the tablet itself.', ok: 'Sign Out', destructive: true }))) return;
     act(key, () => api('DELETE', '/api/devices/' + encodeURIComponent(dv.id)), dv.name + ' is signed out.', 'devices', 'devrooms', 'hapeople');
@@ -175,7 +177,16 @@ export function drawTabletsMantel(c) {
   if (lost.length) c.appendChild(group({ header: 'Signed In, Not on a Tablet',
     footer: hh('span', { class: 'mxerr', text: 'In a room no wall tablet above has, so their touches and black screen don’t reach Mantel. Open each to choose its tablet.' }) },
     lost.map((d) => nav(d.name, 'devices/' + encodeURIComponent(d.id), { sub: [d.room ? titleCase(d.room) : 'No room', 'last seen ' + ago(d.last_seen), d.source_ip].filter(Boolean).join(' · '),
-      value: 'Choose Tablet', icon: 'mdi:tablet' }))));
+      value: 'Choose Tablet', icon: 'mdi:tablet' }))
+      // (tablets taken down and removed before Remove signed them out: gone in one step -- 2026-11-29, the owner: "I thought I
+      // deleted all the tablets ... Why do remnants of the others still show up?")
+      .concat([button(lost.length > 1 ? 'Sign Out All ' + lost.length + '…' : 'Sign Out ' + lost[0].name + '…', async () => {
+        if (!(await ask({ title: lost.length > 1 ? 'Sign out ' + lost.length + ' tablets?' : 'Sign out ' + lost[0].name + '?',
+          message: lost.map((d) => d.name).join(', ') + '. Mantel refuses them at once; to use one again, sign it in here from the tablet itself.',
+          ok: 'Sign Out', destructive: true }))) return;
+        act('devices', async () => { for (const d of lost) await api('DELETE', '/api/devices/' + encodeURIComponent(d.id)); },
+            (lost.length > 1 ? lost.length + ' tablets are' : lost[0].name + ' is') + ' signed out.', 'devices', 'devrooms', 'hapeople');
+      }, { destructive: true, fk: 'mx:revoke-lost' })])));
   if (me.door === 'lan') {
     c.appendChild(group({ footer: 'On the tablet itself, signed in as an Owner or Admin: this browser becomes a wall tablet, and you are signed out here.' },
       [nav('Sign In This Browser as a Wall Tablet…', 'devices/enroll', { icon: 'mdi:tablet' })]));

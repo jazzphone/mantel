@@ -151,6 +151,8 @@ class SettingsService:
         self.after_restore: dict[str, Callable[[], None]] = {}
         # where a screen is drawn besides Mantel, for HK Settings' list (linked_settings.place): {text, icon} or None
         self.place: Callable[[str], dict | None] | None = None
+        # a tablet removed (tid, its room, who): its devices signed out (devices.retire_room, server.py) -> their ids
+        self.after_tablet_removed: Callable[[str, str | None, Any], list] | None = None
 
     # -- RBAC -----------------------------------------------------------------------------------
     async def allowed(self, identity: Any, scope: Scope) -> bool:
@@ -876,14 +878,26 @@ class SettingsService:
         return {"id": tid, "tablet": self.store.body("tablet", tid)}
 
     async def _tablet_remove(self, identity, actor, msg):
-        """A tablet gone: its document (its history stays); its screen and its kiosk app stay."""
+        """A tablet gone: its document (its history stays), and the devices that spoke for it signed out
+        (``after_tablet_removed``: devices.retire_room); its screen and its kiosk app stay."""
         tid = msg["tablet"]
         if not isinstance(tid, str) or not KEY_RE["tablet"].match(tid) or self.store.get("tablet", tid) is None:
             raise SettingsError("no_tablet", "There is no such tablet")
         await self.need(identity, Scope("tablet", tid))
+        room = self.store.body("tablet", tid).get("room") or None
         self.store.remove("tablet", tid, actor=actor, message=msg["type"])
         self.publish()
-        return {"removed": tid}
+        gone: list = []
+        # (a room another HK tablet still has keeps its devices: they speak for that one -- read from this store, which the
+        # features host's copy of the tablets follows only after publish)
+        if room and any((self.store.body("tablet", t).get("room") or None) == room for t in self.store.docs("tablet")):
+            room = None
+        if room and self.after_tablet_removed is not None:
+            try:
+                gone = list(self.after_tablet_removed(tid, room, identity) or [])
+            except Exception:  # noqa: BLE001 -- the tablet is gone either way; its devices stay listed
+                log.exception("could not sign out tablet %s's devices", tid)
+        return {"removed": tid, "devices_revoked": len(gone)}
 
     async def _dashboard_titled(self, identity, actor, msg):
         """HK Settings asks this after renaming a screen: on Mantel a screen's title is its board's own, so this

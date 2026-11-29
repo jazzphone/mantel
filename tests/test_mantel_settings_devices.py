@@ -229,7 +229,8 @@ def test_a_wall_tablet_account_starts_from_its_own_hk_tablet(got):
 def test_wall_tablets_calls_out_a_device_whose_room_has_no_hk_tablet(got):
     groups = {g["header"]: g for g in got["devices"]}
     lost = groups["Signed In, Not on a Tablet"]
-    assert [(r["kind"], r["label"], r["value"]) for r in lost["rows"]] == [("nav", "Livingroom", "Choose Tablet")]
+    assert [(r["kind"], r["label"], r.get("value")) for r in lost["rows"]] == [("nav", "Livingroom", "Choose Tablet"),
+                                                                                ("button", "Sign Out Livingroom…", None)]
     assert "their touches and black screen don’t reach Mantel" in lost["footer"]
     gone = groups["Signed Out"]
     assert [r["label"] for r in gone["rows"]] == ["Old Hall", "Clear List"] and "30 days" in gone["footer"]

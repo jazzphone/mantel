@@ -931,6 +931,8 @@ def wire(app: web.Application, hub: Hub, token: str, connect_ha: bool) -> None:
     settings_store.register(app, hub, settings_store.SettingsHooks(
         may_configure=settings_store.rbac_may_configure(rbac_store=store, clock=lambda: app["clock"]()),
         may_control=settings_store.rbac_may_control(rbac_store=store, clock=lambda: app["clock"]())))
+    # (a Wall Tablet removed in HK Settings signs its devices out: devices.retire_room)
+    app["settings"].after_tablet_removed = lambda tid, room, ident: devices.retire_room(app, room, ident, tid)
     # SET-2: house/settings stored merged (before 0.1.78) becomes the stored differences, once, as a version
     settings_store.normalise_house(app["settings"].store)
     # Phase 3 (0.1.86): each screen's menu follows All Screens one setting at a time (menu_custom retired), once

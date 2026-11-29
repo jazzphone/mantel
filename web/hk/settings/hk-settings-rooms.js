@@ -556,7 +556,8 @@
         // RED AND ALONE: Sign Out This Tablet… (the host's) and Remove Tablet…
         var danger = X.rows.danger.slice();
         danger.push(K.button({ label: 'Remove Tablet…', destructive: true, fk: 't:remove', onClick: function () {
-          K.confirm(self.shadowRoot, { title: 'Remove ' + t.name + '?', message: 'Its idle, screensaver and Sleep Screen settings and its own entities go. Its screen and its kiosk app stay.',
+          K.confirm(self.shadowRoot, { title: 'Remove ' + t.name + '?', message: 'Its idle, screensaver and Sleep Screen settings and its own entities go. Its screen and its kiosk app stay.' +
+                                       (X.removeNote ? ' ' + X.removeNote : ''),
                                        ok: 'Remove', destructive: true }).then(function (yes) {
             if (!yes) return;
             self.ws({ type: DOMAIN + '/tablet/remove', tablet: tid }).then(function (ok) {

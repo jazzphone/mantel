@@ -430,3 +430,26 @@ async def test_revoked_devices_are_cleared_by_hand_or_after_thirty_days(mantel):
     assert (await (await mantel.get("/api/devices")).json())["devices"] == []
     assert any(x["action"] == "device.forget_revoked" for x in mantel.app["audit"].rows(kind="config"))
     assert [a for a, *_ in device_rows(mantel)].count("device.revoke") == 3, "the audit rows stay"
+
+
+async def test_removing_a_wall_tablet_signs_out_the_devices_in_its_room_and_forgets_their_health(mantel):
+    # (2026-11-29, the owner: "I thought I deleted all the tablets ... Why do remnants of the others still show up?")
+    from mantel_server.pages.page_health import TABLETS
+    from mantel_server.settings_store import Actor
+    loft, _ = await enrolled_tablet(mantel, name="Loft", room="loft")
+    r, kitchen = await enroll(mantel, name="Kitchen", room="kitchen")
+    assert r.status == 201, kitchen
+    kitchen = kitchen["device"]
+    svc = mantel.app["settings"]
+    for name, room in (("Loft", "loft"), ("Kitchen", "kitchen"), ("Kitchen Two", "kitchen")):
+        svc.add_tablet({"name": name, "room": room}, Actor(label="test"), "test")
+    TABLETS.note(loft["id"], "Loft", 1.0, fps=30)
+    owner = {"role": "owner", "user_id": "owner-1"}
+    got = await svc.save(owner, {"type": "hk_frontend/tablet/remove", "tablet": "loft"})
+    assert got == {"removed": "loft", "devices_revoked": 1}
+    assert mantel.app["devices"].get(loft["id"])["revoked_reason"] == "tablet_removed"
+    assert loft["id"] not in TABLETS.latest
+    # a room another HK tablet still has keeps its devices: they speak for that one
+    got = await svc.save(owner, {"type": "hk_frontend/tablet/remove", "tablet": "kitchen"})
+    assert got == {"removed": "kitchen", "devices_revoked": 0}
+    assert mantel.app["devices"].get(kitchen["id"])["revoked"] is None

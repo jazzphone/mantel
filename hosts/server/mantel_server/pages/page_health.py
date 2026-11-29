@@ -164,6 +164,20 @@ class TabletHealth:
     def get(self, device_id: str) -> dict:
         return self.latest.get(device_id) or {}
 
+    def forget(self, device_ids) -> None:
+        """A tablet gone (its device revoked): its kept summary too, in memory and in the table."""
+        ids = [d for d in device_ids if isinstance(d, str)]
+        for d in ids:
+            self.latest.pop(d, None)
+            self._saved.pop(d, None)
+        if self.conn is None or not ids:
+            return
+        try:
+            with self.conn:
+                self.conn.executemany("DELETE FROM tablet_health WHERE device_id = ?", [(d,) for d in ids])
+        except sqlite3.Error:
+            log.exception("page health: could not forget %d tablet(s)", len(ids))
+
     def note(self, device_id: str, name: str, now: float, **fields: Any) -> None:
         """Fold what a frame said (the fields it did not say are left as they were) and write it if due."""
         cur = self.latest.setdefault(device_id, {})

@@ -32,6 +32,7 @@ import logging
 import re
 import secrets
 import sqlite3
+from typing import Any
 
 from aiohttp import web
 
@@ -235,6 +236,33 @@ def chosen_room(app: web.Application, body: dict, *, strict: bool) -> str | None
 def tablets_in(app: web.Application, room: str | None) -> list[str]:
     """The HK tablets a device in ``room`` speaks for (``features.may_speak_for``'s room rule)."""
     return sorted(tid for tid, t in hk_tablets(app).items() if room and t["room"] == room)
+
+
+def retire_room(app: web.Application, room: str | None, ident: Any, tablet: str) -> list[str]:
+    """A Wall Tablet removed in HK Settings (``hk_frontend/tablet/remove``): the devices that spoke for it -- the live
+    wall-tablet devices in its room (the settings store has checked no HK tablet is left there) -- are revoked (each audited, ``device.revoke``,
+    reason ``tablet_removed``) and their kept page health forgotten. They had stayed signed in, listed under Devices
+    and on Performance, after their tablet was gone (2026-11-29, the owner: "I thought I deleted all the tablets ...
+    Why do remnants of the others still show up?"). -> the devices revoked."""
+    mgr = app.get("devices")
+    if mgr is None or not room:
+        return []
+    gone: list[str] = []
+    for row in mgr.list():
+        if row["revoked"] is not None or row["role"] != "wall_tablet" or row["room"] != room:
+            continue
+        try:
+            audit.config(None, ident, "device.revoke", {"device": row["id"], "name": row["name"], "role": row["role"],
+                                                        "room": row["room"], "tablet_removed": tablet}, app=app)
+        except audit.Unavailable:
+            continue                                        # (no audit row, no revocation)
+        if mgr.revoke(row["id"], "tablet_removed"):
+            gone.append(row["id"])
+    if gone:
+        from .pages.page_health import TABLETS
+        TABLETS.forget(gone)
+        log.info("tablet %s removed: revoked %d device(s) in %s", tablet, len(gone), room)
+    return gone
 
 
 ROOM_MESSAGES = {"unknown_tablet": "That isn’t one of HK’s wall tablets.",
