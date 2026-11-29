@@ -280,8 +280,10 @@
         '.uhd .cd em{font-style:normal;font-weight:500;color:' + window.hkCards.v('ink-2') + '}',
         // THE WEEK IN COLUMNS (2026-11-29, the mockups' first): the week's days two rows of four, the eighth Next Week; each day its date
         // (today red), how many, its events as cards in their person's color with their pictures, and Add
-        '.wcs{flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px}',
-        '.wcd{min-height:0;box-sizing:border-box;padding:16px 12px 12px;display:flex;flex-direction:column;gap:8px}',
+        // (min-height 0: a flex item, the grid kept the height of its tallest content -- a busy week's cards and Next Week's six
+        // events made it 1,267 px in a 911 px page on the Kitchen tablet, and the page scrolled, 2026-11-29. _fitCols fits them.)
+        '.wcs{flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px}',
+        '.wcd{min-height:0;overflow:hidden;box-sizing:border-box;padding:16px 12px 12px;display:flex;flex-direction:column;gap:8px}',
         '.wcd .dh2{display:flex;align-items:center;gap:10px;padding:0 4px;border:0;background:transparent;text-align:left}',
         '.wcd .dn{display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:52px;border-radius:26px;font-size:30px;font-weight:700;letter-spacing:-0.6px;' +
           'font-variant-numeric:tabular-nums;flex:none}',
@@ -296,7 +298,7 @@
         '.wcd .mo{font-size:15px;font-weight:600;color:' + window.hkCards.v('ink-2') + ';padding:4px;border:0;background:transparent;text-align:left}',
         '.wcd .ad2{margin-top:auto;height:44px;flex:none;border-radius:' + C.R.inner + 'px;border:1px dashed ' + window.hkCards.v('mark') + ';background:transparent;display:flex;align-items:center;' +
           'justify-content:center;gap:6px;font-size:15px;font-weight:600;color:' + window.hkCards.v('ink-2') + '}',
-        '.wnx{min-height:0;box-sizing:border-box;padding:18px 16px;display:flex;flex-direction:column;gap:12px}',
+        '.wnx{min-height:0;overflow:hidden;box-sizing:border-box;padding:18px 16px;display:flex;flex-direction:column;gap:12px}',
         '.wnx h3{margin:0;font-size:22px;font-weight:700;letter-spacing:-0.35px}.wnx .sub{font-size:13px;font-weight:500;color:' + window.hkCards.v('ink-2') + ';margin-top:-8px}',
         '.wnx .it{display:flex;gap:10px;align-items:flex-start;border:0;background:transparent;text-align:left;padding:0}.wnx .it u{width:10px;height:10px;border-radius:50%;margin-top:7px;flex:none}',
         '.wnx .it b{display:block;font-size:17px;font-weight:600}.wnx .it i{font-style:normal;font-size:13px;font-weight:500;color:' + window.hkCards.v('ink-2') + '}',
@@ -524,7 +526,38 @@
         // (upright: the controls ride under the panels -- the room they take comes out of the panels')
         var ub = this._root.querySelector('.upright .bar');
         if (ub) h = Math.max(460, h - ub.offsetHeight - 16);
-        if (h !== this._h) { this._h = h; this.style.setProperty('--cal-h', h + 'px'); }
+        if (h !== this._h) { this._h = h; this.style.setProperty('--cal-h', h + 'px'); this._fitCols(); }
+      }
+      // THE WEEK'S COLUMNS FIT THEIR PANELS (2026-11-29, the owner on the Kitchen tablet: "the calendar page isn't fitting on the
+      // tablet vertically anymore. It's stretched!"): a day's cards were counted at 80 px each, and a trip's titles and times run
+      // to four lines (~110); Next Week listed six whatever their height. Once drawn, each panel keeps the cards that end above its
+      // Add (or its foot) with room for "+N more", and the rest are counted in it -- read all, then write: one layout.
+      _fitCols() {
+        var wcs = this._root && this._root.querySelector && this._root.querySelector('.wcs');
+        if (!wcs || !wcs.getBoundingClientRect || typeof getComputedStyle !== 'function') return;
+        var panels = Array.prototype.slice.call(wcs.querySelectorAll('.wcd, .wnx'));
+        // (what an earlier fit hid, shown again: the panels may have grown)
+        panels.forEach(function (p) { Array.prototype.forEach.call(p.querySelectorAll('[data-cut]'), function (e) { e.removeAttribute('data-cut'); e.style.display = ''; }); });
+        var plan = panels.map(function (p) {
+          var pr = p.getBoundingClientRect();
+          if (!pr.height) return null;
+          var nx = p.classList.contains('wnx'), items = Array.prototype.slice.call(p.querySelectorAll(nx ? '.it' : '.wce'));
+          var mo = p.querySelector('.mo'), ad = p.querySelector('.ad2'), total = nx ? items.length : +(p.getAttribute('data-n') || items.length);
+          var limit = ad ? ad.getBoundingClientRect().top - 8 : pr.bottom - (parseFloat(getComputedStyle(p).paddingBottom) || 0);
+          var moH = mo && mo.style.display !== 'none' ? mo.getBoundingClientRect().height + 8 : 31;
+          var bottoms = items.map(function (e) { return e.getBoundingClientRect().bottom; }), keep = items.length;
+          while (keep > 0 && bottoms[keep - 1] + (!nx && keep < total ? moH : 0) > limit) keep--;
+          return { items: items, keep: keep, total: total, mo: nx ? null : mo };
+        });
+        plan.forEach(function (x) {
+          if (!x) return;
+          x.items.slice(x.keep).forEach(function (e) { e.setAttribute('data-cut', ''); e.style.display = 'none'; });
+          if (x.mo) {
+            var left = x.total - x.keep;
+            x.mo.style.display = left > 0 ? '' : 'none';
+            if (left > 0) x.mo.textContent = '+' + left + ' more';
+          }
+        });
       }
       // THE DAYS SHOWN: the month's weeks, the week, or the day
       _range() {
@@ -710,6 +743,7 @@
         // (the upright header's height changes with its rows -- people's chips, a countdown -- and the panels under it with it)
         var hdKey = up ? people().length + '|' + ((this._cd || []).length ? 1 : 0) : '';
         if (fresh || warned !== !!this._warned || hdKey !== this._hdKey) { this._warned = warned; this._hdKey = hdKey; this._measure(); }
+        this._fitCols();
         var tl2 = this._root.querySelector && this._root.querySelector('.tl');
         if (tl2 && tl2.setAttribute) {
           tl2.setAttribute('data-k', this._view + (+this._day));
@@ -978,7 +1012,10 @@
       // with the page's events, again once an hour
       _cdFetch(h, ids) {
         var HS = window.hkSettings, cfg = HS && HS.get ? HS.get('calendar.countdowns') : null, words = (cfg && cfg.words) || [], self = this;
-        var key = ids.join(',') + '|' + JSON.stringify(cfg) + '|' + Math.floor(Date.now() / 3600000) + '|' + store.ver;
+        // (the words kept off the main calendar keep their events out of its strip too: the owner's "Chores - Pack for ... Trip", a
+        // chore with a countdown word, stood over the week with Chores off the main calendar, 2026-11-29)
+        var off = HS && HS.get ? JSON.stringify(HS.get('calendar.off_main') || []) : '';
+        var key = ids.join(',') + '|' + JSON.stringify(cfg) + '|' + Math.floor(Date.now() / 3600000) + '|' + store.ver + '|' + off;
         // (read only where it is shown: the upright header)
         if (!words.length || key === this._cdKey || this._wide() || !this._upright()) return;
         this._cdKey = key;
@@ -987,6 +1024,7 @@
           if (self._cdKey !== key) return;
           var seen = {};
           self._cd = got.evs.filter(function (e) {
+            if (HS && HS.onMain && !HS.onMain(e.title)) return false;
             var t = String(e.title || '').toLowerCase();
             return words.some(function (w) { var x = String(w).toLowerCase(); return x && t.indexOf(x) >= 0; });
           }).filter(function (e) { var k = e.uid || e.title; if (seen[k]) return false; seen[k] = 1; return true; })
@@ -997,9 +1035,10 @@
         });
       }
       // THE WEEK IN COLUMNS (the CSS's .wcs): the days two rows of four, the eighth Next Week; as many cards as a day's column holds,
-      // the rest counted ("+2 more", which opens the day)
+      // the rest counted ("+2 more", which opens the day) -- drawn as many as its smallest cards (56 px) would fill, and _fitCols
+      // keeps those that do fit, once they are drawn
       _weekCols(h, days) {
-        var now = new Date(), self = this, rowH = ((this._h || 1500) - 12) / 2, cap = Math.max(1, Math.floor((rowH - 28 - 52 - 8 - 52 - 8) / 80));
+        var now = new Date(), self = this, rowH = ((this._h || 1500) - 12) / 2, cap = Math.max(1, Math.floor((rowH - 28 - 52 - 8 - 52 - 8) / 56));
         var cells = days.map(function (d) {
           var evs = onDay(self._evs, d), today = sameDay(d, now), a = day0(d), b = addDays(a, 1), n = evs.length > cap ? cap - 1 : evs.length;
           var cards = evs.slice(0, n).map(function (e) {
@@ -1009,9 +1048,9 @@
               esc(whole ? 'All day' : e.start < a ? 'Until ' + time(e.end) : span(e)) + '</i></button>';
           }).join('');
           var lbl = DOW_LONG[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate();
-          return '<div class="panel wcd' + (today ? ' today' : '') + '"><button class="dh2" data-a="day" data-v="' + ymd(d) + '" aria-label="' + esc(lbl) + '"><span class="dn">' + d.getDate() +
+          return '<div class="panel wcd' + (today ? ' today' : '') + '" data-n="' + evs.length + '"><button class="dh2" data-a="day" data-v="' + ymd(d) + '" aria-label="' + esc(lbl) + '"><span class="dn">' + d.getDate() +
             '</span><span class="dw"><b>' + DOW[d.getDay()] + '</b><i>' + (evs.length ? evs.length + (evs.length === 1 ? ' event' : ' events') : 'Nothing yet') + '</i></span></button>' + cards +
-            (evs.length > n ? '<button class="mo" data-a="day" data-v="' + ymd(d) + '">+' + (evs.length - n) + ' more</button>' : '') +
+            (evs.length ? '<button class="mo" data-a="day" data-v="' + ymd(d) + '"' + (evs.length > n ? '' : ' style="display:none"') + '>+' + (evs.length - n) + ' more</button>' : '') +
             (writable(h).length ? '<button class="ad2" data-a="addon" data-v="' + ymd(d) + '" aria-label="Add an event on ' + esc(lbl) + '">' + IC.plus + ' Add</button>' : '') + '</div>';
         }).join('');
         // the week after: its first events, each with its day
