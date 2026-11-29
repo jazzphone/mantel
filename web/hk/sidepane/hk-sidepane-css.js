@@ -313,7 +313,7 @@
         '.tvr .tx{display:grid;gap:2px}.tvr .tx>b{font:600 19px/1.25 var(--hk-font-body,inherit);overflow:hidden;text-overflow:ellipsis}',
         '.tvr .tx>i{font:500 13px/1.3 var(--hk-font-body,inherit);font-style:normal;color:' + v('ink-2') + ';overflow:hidden;text-overflow:ellipsis}',
         '.tvr .pp.tvpw{color:' + v('ink-2') + '}.tvr .pp.tvpw.on{color:' + v('ink') + '}',
-        '.tvk{display:flex;justify-content:space-between;gap:6px}',
+        '.tvk{display:flex;justify-content:space-between;gap:8px}',  // 8 px clear between hit areas
         '.tvk button{all:unset;cursor:pointer;box-sizing:border-box;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:' + v('key-strong') + '}',
         '.tvk hk-icon{--mdc-icon-size:22px;width:22px;height:22px}.tvk button:active,.tva button:active{opacity:.6}',
         '.tva{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}',
@@ -442,7 +442,7 @@
         '@container (min-width:520px){:host([side="band"]) .sec[data-k="now_playing"]>.r2.np{position:relative;padding-left:calc(var(--hk-band-in,204px) + 20px);' +
           'min-height:0}',
         '  :host([side="band"]) .sec[data-k="now_playing"]>.r2.np>.art{position:absolute;left:0;top:0;width:var(--hk-band-in,204px)!important;' +
-          'height:var(--hk-band-in,204px)!important;border-radius:14px}',
+          'height:var(--hk-band-in,204px)!important;border-radius:' + ((K && K.R && K.R.bigArt) || 22) + 'px}',  // the Music artwork's corner
         '  :host([side="band"]) .sec[data-k="now_playing"]>.r2.np>.art hk-icon{--mdc-icon-size:64px;width:64px;height:64px}',
         '  :host([side="band"]) .sec[data-k="now_playing"]>.hks{margin-left:calc(var(--hk-band-in,204px) + 20px)}',
         '  :host([side="band"]) .sec[data-k="now_playing"] .r2.np .tx>b{font-size:22px}}',
