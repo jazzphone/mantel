@@ -44,6 +44,19 @@ check('the new layout is applied', card._e.style['grid-template-columns'] === '1
     'heading');
   available=false;h._updatePageHeader();
   check('responsive changes restore the same header children', h.getAttribute('data-page-header') === 'current' && h._e === root);
+  // ANOTHER PAGE'S HEADER, marked before it was in its view (2026-11-29, the owner: "each page kind of sinks/drops once it lands"):
+  // its view is marked all the same, though it keeps its mode -- not first when it becomes the page, 31 px of padding late
+  setting = 'none'; available = true; exact = true;
+  var oldPath = location.pathname; location.pathname = '/kitchen/cameras';
+  var h2 = new Grid();
+  h2.setConfig({page_header:true,cards:[{type:'custom:hk-back-card'},{type:'custom:hk-heading-card',name:'Laundry'}]});
+  check('a header out of its view keeps a mode of its own', h2.getAttribute('data-page-header') === 'none');
+  var vhost = { localName: 'hk-grid-view', _config: { path: 'laundry' } };
+  var vroot = { id: 'root', parentNode: null, host: vhost, getRootNode: function () { return { host: vhost }; } };
+  h2.parentNode = vroot;
+  h2._updatePageHeader();
+  check('...put in another page\'s view, it marks that view at once', h2.getAttribute('data-hk-page-header') === 'none');
+  location.pathname = oldPath;
   window.hkCards.menu=oldMenu;window.hkMenu=oldNav;
 })();
 

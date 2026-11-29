@@ -120,7 +120,11 @@
         return null;
       }
       _updatePageHeader() {
-        if (!this._isPageHeader() || !this._e) return;
+        // MARKED BEFORE IT IS DRAWN (2026-11-29, the owner: "As you swipe each page kind of sinks/drops once it lands"): the view's
+        // top padding and the header's hiding go by the view's mark (_markView), which must be there before the page is seen -- a
+        // page beside the one shown had its blocks 31 px high and dropped when it became the page (the Kitchen tablet, Cameras:
+        // 56 -> 86.8 at the address's change). Marked once the card is in its view, drawn or not; the label waits for the draw.
+        if (!this._isPageHeader()) return;
         // ONLY ON ITS OWN PAGE. A tap on another page changes the address a few
         // frames before Home Assistant takes this view away; read then, the next
         // page's context (Home: no header) would fold this one and the page would
@@ -130,20 +134,14 @@
         if (!here) { var v0 = ((menu().config && menu().config() || {}).views || [])[0]; here = v0 && v0.path != null ? String(v0.path) : '0'; }
         var lp = launcherPath();
         if (!lp || here === lp) launcherPill(null);
-        if (own !== null && own !== here && this.hasAttribute('data-page-header')) return;
+        // (another page's header keeps its mode -- but its view is marked with it all the same: a header marked before it was in
+        // its view, then kept, left the view unmarked until it was the page, and the page dropped 31 px as it landed)
+        if (own !== null && own !== here && this.hasAttribute('data-page-header')) { this._markView(this.getAttribute('data-page-header')); return; }
         var mode = this._headerState();
         if (lp && here !== lp) launcherPill(mode === 'none' ? lp : null);
         if (this.getAttribute('data-page-header') !== mode) this.setAttribute('data-page-header', mode);
-        // HA wraps each view card in hui-card's shadow root. Mark the direct
-        // view child too, so the view can retain its responsive top gutter.
-        var node = this;
-        while (node) {
-          var parent = node.parentNode;
-          if (parent && parent.id === 'root' && parent.getRootNode().host && parent.getRootNode().host.localName === 'hk-grid-view') {
-            node.setAttribute('data-hk-page-header', mode); break;
-          }
-          node = parent || node.host;
-        }
+        this._markView(mode);
+        if (!this._e) return;
         if (!this._contextLabel) {
           var label = document.createElement('div');
           label.className = 'page-context'; label.setAttribute('role', 'heading'); label.setAttribute('aria-level', '2');
@@ -155,6 +153,19 @@
         var room = v && (v.area || v.strategy && v.strategy.area);
         var text = (room ? 'Rooms › ' : '') + (hd && hd.name || v && v.title || '');
         if (this._contextLabel.textContent !== text) this._contextLabel.textContent = text;
+      }
+      // HA wraps each view card in hui-card's shadow root. Mark the direct
+      // view child too, so the view can retain its responsive top gutter.
+      _markView(mode) {
+        var node = this;
+        while (node) {
+          var parent = node.parentNode;
+          if (parent && parent.id === 'root' && parent.getRootNode().host && parent.getRootNode().host.localName === 'hk-grid-view') {
+            if (node.getAttribute('data-hk-page-header') !== mode) node.setAttribute('data-hk-page-header', mode);
+            return;
+          }
+          node = parent || node.host;
+        }
       }
       _bindHeader() {
         if (!this._isPageHeader() || this._onHeader) return;
@@ -186,6 +197,8 @@
       connectedCallback() {
         super.connectedCallback(); this._bindHeader();
         var self = this;
+        // (put in its view a frame after it is connected, where Home Assistant's wrapper came first: marked then, not at its draw)
+        if (this._isPageHeader()) requestAnimationFrame(function () { if (self.isConnected) self._updatePageHeader(); });
         if (this._markZero() === false) requestAnimationFrame(function () { if (self.isConnected) self._markZero(); });
       }
       disconnectedCallback() {
