@@ -63,7 +63,7 @@ from .model import (  # noqa: F401
     NEEDS_MODEL, NEEDS_MODEL_BOARD, _jtype, _like, ThinModel, HkCoreModel, load_model,
 )
 from .hooks import (  # noqa: F401
-    _resolve, deny_configure, SettingsHooks, _sides, actor_of, feature_for, rbac_may_configure,
+    _resolve, deny_configure, SettingsHooks, _sides, actor_of, feature_for, rbac_may_configure, rbac_may_control,
     SETTINGS_SAVES, MANTEL_SAVES, HA_WRITES, FEATURE_SAVES, NOT_YET, SAVE_KINDS, REFUSALS, WRITE_KEYS, READS,
 )
 from .importing import (  # noqa: F401
