@@ -607,16 +607,18 @@
       // not fit goes, Up Next first, then the album, then the art smaller
       if (up) {
         body.style.removeProperty('--a');
-        hostEl.style.setProperty('--hk-mu-top', (room - area.top) + 'px');
+        // (a tablet, not a phone: the cover a little larger, and what is left over shared above and below the stack)
+        var tab = W >= 640;
+        if (tab) { body.style.setProperty('--a', 'min(84cqw,40cqh)'); hostEl.style.setProperty('--hk-mu-top', (room - area.top) + 'px'); }
         for (var u2 = 0; u2 <= 4; u2++) {
           v.el.setAttribute('tight', String(Math.min(2, u2)));
-          if (u2 > 2) body.style.setProperty('--a', 'min(' + (84 - (u2 - 2) * 12) + 'cqw,' + (40 - (u2 - 2) * 7) + 'cqh)');
+          if (u2 > 2) body.style.setProperty('--a', 'min(' + (84 - (u2 - 2) * 12) + 'cqw,' + (36 - (u2 - 2) * 7) + 'cqh)');
           if (col.getBoundingClientRect().bottom <= area.bottom - m) break;
         }
         // (what is left under the buttons goes half above the cover: the stack centered between the corner and the foot,
         // not hung from the corner with the room all under it)
         var spare = area.bottom - m - col.getBoundingClientRect().bottom;
-        if (spare > 8) hostEl.style.setProperty('--hk-mu-top', (room - area.top + Math.round(spare / 2)) + 'px');
+        if (tab && spare > 8) hostEl.style.setProperty('--hk-mu-top', (room - area.top + Math.round(spare / 2)) + 'px');
         return;
       }
       body.style.removeProperty('--a');
