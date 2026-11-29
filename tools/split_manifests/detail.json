@@ -387,7 +387,7 @@
     },
     {
       "name": "hk-sheet-water",
-      "title": "The water sheets: a Flowprint fixture's day and week, and the review of what Flowprint found (phase 38, docs/phase38/PLAN.md)",
+      "title": "The water sheets: a Flowprint fixture's day, week and teaching, Running Now, and the review of what Flowprint found (phase 38, docs/phase38/PLAN.md)",
       "members": [
         "waterVar",
         "WARN",
@@ -402,7 +402,11 @@
         "uses",
         "WaterFixturePanel",
         "CONF",
-        "WaterReviewPanel"
+        "WaterReviewPanel",
+        "NOTHING",
+        "NOT_SURE",
+        "NOT_A_FIXTURE",
+        "WaterNowPanel"
       ]
     }
   ],

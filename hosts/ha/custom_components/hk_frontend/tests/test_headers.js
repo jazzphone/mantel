@@ -397,6 +397,11 @@ H.run('page headers', [
          html.indexOf('>Hall Shower<') > 0 && html.indexOf('Hall Shower') < html.indexOf('Hall Toilet') && html.indexOf('data-fx="sensor.hall_bath_shower_water_today"') > 0 &&
          /<button type="button" disabled><span class="n">Other/.test(html), html);
     H.ok('...its title row says 2 to Review', html.indexOf('data-review>2 to Review</button>') > 0);
+    house.set('select.flowprint_running_now', 'Hall Bath Shower', { running: true, guess: [] });
+    card.setConfig({ type: 'custom:hk-water-day-card', flowprint: 'sensor.flowprint_water_today', review: 'sensor.flowprint_to_review', now: 'select.flowprint_running_now' });
+    card.hass = hass();
+    H.ok('...while water runs, Running now in its place: what Flowprint takes it for, a tap away',
+         drawn(card).indexOf('data-now><i></i>Hall Bath Shower</button>') > 0 && drawn(card).indexOf('to Review') < 0, drawn(card).slice(0, 300));
     H.ok('...the hour stacked by kind, in the kinds\' chart colors', html.indexOf(window.hkWater.chartColor('shower')) > 0 && html.indexOf(window.hkWater.chartColor('toilet')) > 0);
     var sup = H.make('hk-water-supply-card');
     sup.setConfig({ type: 'custom:hk-water-supply-card', entity: 'valve.main', checks: ['binary_sensor.flowprint_continuous_flow', 'binary_sensor.flowprint_trickle'] });

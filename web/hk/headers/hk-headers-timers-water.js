@@ -245,13 +245,15 @@
           '.fpr .more{margin-top:auto;font-size:13px;line-height:18px;color:' + v('ink-2') + '}',
           '.ttl .rv{appearance:none;border:0;background:none;padding:0;font:inherit;font-size:13px;line-height:20px;color:' + v('ink') + ';cursor:pointer}',
           '.ttl .rv:focus-visible,.ww button:focus-visible{outline:2px solid ' + v('ink-2') + ';outline-offset:2px}',
+          '.ttl .rv.run{display:inline-flex;align-items:center;gap:6px;font-weight:600;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+          '.ttl .rv.run i{flex:none;width:7px;height:7px;border-radius:50%;background:' + WAVES.back + '}',
           '@container (max-width: 560px){.fpr{display:none}}'
         ].join('');
       }
       _ids() {
         var c = this._config || {};
         // (the fixtures' own sensors too: Where It Went's rows open their sheets by them)
-        return c.flowprint && window.hkWater ? [c.flowprint, c.review].concat(window.hkWater.find(this.client).fixtures).filter(Boolean) : [];
+        return c.flowprint && window.hkWater ? [c.flowprint, c.review, c.now].concat(window.hkWater.find(this.client).fixtures).filter(Boolean) : [];
       }
       _render() {
         this._shell('wday');
@@ -341,8 +343,11 @@
         this.toggleAttribute('hidden', false);
         var L = W.liters(h, st.entity_id), unit = L.unit, hours = a.hours, now = new Date().getHours();
         var rv = c.review && h.states[c.review], nRev = rv ? Number(rv.state) || 0 : 0;
-        var head = '<div class="ttl"><b>' + esc(c.title || 'Through the Day') + '</b>' +
-          (nRev ? '<button class="rv" type="button" data-review>' + nRev + ' to Review</button>' : '<span>Today</span>') + '</div>';
+        // RUNNING NOW (Flowprint 0.2.7): while water runs, what Flowprint takes it for -- a tap says what it really is
+        var nw = c.now && h.states[c.now], running = !!(nw && nw.attributes && nw.attributes.running);
+        var right = running ? '<button class="rv run" type="button" data-now><i></i>' + esc(nw.state === 'Not sure' ? 'Water Running' : nw.state) + '</button>' :
+          nRev ? '<button class="rv" type="button" data-review>' + nRev + ' to Review</button>' : '<span>Today</span>';
+        var head = '<div class="ttl"><b>' + esc(c.title || 'Through the Day') + '</b>' + right + '</div>';
         var rows = a.fixtures || [], uses = rows.reduce(function (t, f) { return t + (f.uses || 0); }, 0);
         var usual = a.usual_day_liters != null ? amount(a.usual_day_liters * L.k) : '';
         var B = bars(hours.map(function (kinds, hr) {
@@ -380,9 +385,10 @@
         if (!this._fpWired) {
           this._fpWired = true;
           this._card.addEventListener('click', function (e) {
-            var t = e.target && e.target.closest ? e.target.closest('[data-fx],[data-review]') : null;
+            var t = e.target && e.target.closest ? e.target.closest('[data-fx],[data-review],[data-now]') : null;
             if (!t || !window.hkWater) return;
-            if (t.hasAttribute('data-review')) window.hkWater.review(self.client);
+            if (t.hasAttribute('data-now')) window.hkWater.now(self.client);
+            else if (t.hasAttribute('data-review')) window.hkWater.review(self.client);
             else window.hkWater.open(t.getAttribute('data-fx'), self.client);
           });
         }
