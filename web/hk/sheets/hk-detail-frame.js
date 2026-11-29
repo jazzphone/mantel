@@ -89,7 +89,7 @@
       cover_buttons: STD, lock: STD, climate: WIDE, media: STD, media_tv: STD, tv: WIDE,
       sensor: WIDE, state: STD, binary: STD, vacuum: STD, vacuum_rooms: WIDE, control: STD, laundry: WIDE,
       // Flowprint's (phase 38): a fixture one column, the review two
-      water_fixture: STD, water_review: WIDE,
+      water_fixture: STD, water_review: WIDE, water_now: STD,
       // the water heater is the thermostat's sheet: its ring, its size, its
       // two columns -- the two are the same, and the same size
       number: STD, select: STD, humidifier: STD, water_heater: WIDE, alarm: STD,

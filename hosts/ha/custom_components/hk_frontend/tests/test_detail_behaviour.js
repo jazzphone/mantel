@@ -1408,6 +1408,36 @@ print('\n=== a Flowprint fixture: a recent use that was another fixture is moved
   ok('...a choice is flowprint.relabel_use with the use and the fixture', sent.length === 1 && sent[0][0] === 'flowprint.relabel_use' &&
      sent[0][1].use_id === 'u100' && sent[0][1].fixture_id === 'f3', sent);
   ok('...and says it moved', p._root._html.indexOf('Moved to Kitchen Faucet') > 0, p._root._html.slice(-200));
+  // TEACH FLOWPRINT (0.2.7): its button is flowprint.teach for this fixture; while it waits, it says so
+  W.states['select.flowprint_running_now'] = { entity_id: 'select.flowprint_running_now', state: 'Nothing running', last_updated: 't2',
+    attributes: { running: false, options: ['Nothing running', 'Not sure', 'Hall Faucet', 'Kitchen Faucet', 'Not a fixture'] } };
+  W.entities['select.flowprint_running_now'] = { platform: 'flowprint', translation_key: 'running_now', device_id: 'fp' };
+  W.entities = Object.assign({}, W.entities);
+  p.hass = Object.assign({}, W);
+  p._note = '';
+  p._render();
+  ok('a fixture\'s sheet offers Teach Flowprint', p._root._html.indexOf('data-teach>Teach Flowprint</button>') > 0, p._root._html.slice(-300));
+  p._teachCard.call(p, { fixture_id: 'f2' }, 'faucet');
+  sent.length = 0;
+  p._callResp('flowprint', 'teach', { fixture_id: 'f2', appliance: false });
+  drain();
+  ok('...it is flowprint.teach for it', sent.length === 1 && sent[0][0] === 'flowprint.teach' && sent[0][1].fixture_id === 'f2', sent);
+  W.states['select.flowprint_running_now'].attributes.teaching = { fixture_id: 'f2', fixture: 'Hall Faucet', appliance: false, uses: 0 };
+  ok('...while it waits: turn it on, and Stop Teaching', p._teachCard({ fixture_id: 'f2' }, 'faucet').indexOf('Stop Teaching') > 0);
+  // RUNNING NOW: the guess first, a pick is select.select_option
+  W.states['select.flowprint_running_now'] = { entity_id: 'select.flowprint_running_now', state: 'Kitchen Faucet', last_updated: 't3',
+    attributes: { running: true, since: new Date().toISOString(), guess: [{ fixture_id: 'f3', fixture: 'Kitchen Faucet' }],
+                  options: ['Nothing running', 'Not sure', 'Hall Faucet', 'Kitchen Faucet', 'Not a fixture'] } };
+  var nowp = panel('hk-detail-water-now', 'select.flowprint_running_now', W);
+  nowp._render();
+  var nh = nowp._root._html;
+  ok('Running Now: what Flowprint takes it for, its guesses, Something Else and Not a Fixture',
+     nh.indexOf('Kitchen Faucet</div>') > 0 && nh.indexOf('data-pick="Kitchen Faucet" class="sel"') > 0 && nh.indexOf('Something Else') > 0 &&
+     nh.indexOf('data-pick="Not a fixture"') > 0, nh.slice(0, 400));
+  sent.length = 0;
+  nowp._callResp('select', 'select_option', { entity_id: 'select.flowprint_running_now', option: 'Hall Faucet' });
+  drain();
+  ok('...a pick is select.select_option', sent.length === 1 && sent[0][0] === 'select.select_option' && sent[0][1].option === 'Hall Faucet', sent);
 })();
 
 print('\n' + (fail ? 'FAIL ' + fail + ' DETAIL BEHAVIOUR TESTS' : 'ALL ' + pass + ' DETAIL BEHAVIOUR TESTS PASS'));

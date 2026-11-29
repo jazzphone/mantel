@@ -3,7 +3,7 @@
 // splits the house's water into uses and fixtures a person names; it publishes what a page draws as its sensors' attributes. Mantel
 // decides nothing about fixtures: it finds Flowprint's entities in the registries and draws what they say.
 //
-//   hkWater.find(client)            { main, fixtures: [ids], other, checks: [ids], review } -- Flowprint's entities, from the entity
+//   hkWater.find(client)            { main, fixtures: [ids], other, checks: [ids], review, now } -- Flowprint's entities, from the entity
 //                                   registry (platform flowprint) and the device registry (a fixture's device hangs off Flowprint's)
 //   hkWater.fixture(client, id)     { id, name, short, room, kind } -- a fixture's own words: its device's name, the room off its front
 //   hkWater.KINDS                   each kind's name, glyph and color (content, DESIGN.md rule 4: the chart's stacks and the pills agree)
@@ -11,7 +11,8 @@
 //   hkWater.amount(v)               a volume as the page writes it: 11.8, 134
 //   hkWater.line(client, st)        a fixture pill's second line: "8.0 gal today", "None Today"; hkWater.brief(name) a list's name
 //   hkWater.tile(client, id)        a fixture's pill on the generated page
-//   hkWater.open(id, client)        its sheet (hk-sheet-water.js); hkWater.review(client) the review sheet
+//   hkWater.open(id, client)        its sheet (hk-sheet-water.js); hkWater.review(client) the review sheet; hkWater.now(client)
+//                                   Running Now's (Flowprint 0.2.7: what the water running now is, and a pick that labels it)
 // @ts-check
 (function (global) {
   'use strict';
@@ -40,11 +41,11 @@
   var FOUND = typeof WeakMap === 'function' ? new WeakMap() : null;
   function find(client) {
     var ents = client && client.entities, devs = (client && client.devices) || {};
-    var none = { main: null, fixtures: [], other: null, checks: [], review: null };
+    var none = { main: null, fixtures: [], other: null, checks: [], review: null, now: null };
     if (!ents) return none;
     var got = FOUND ? FOUND.get(ents) : undefined;
     if (got) return got;
-    var out = { main: null, fixtures: /** @type {string[]} */ ([]), other: null, checks: /** @type {string[]} */ ([]), review: null };
+    var out = { main: null, fixtures: /** @type {string[]} */ ([]), other: null, checks: /** @type {string[]} */ ([]), review: null, now: null };
     Object.keys(ents).forEach(function (id) {
       var e = ents[id];
       if (!e || e.platform !== 'flowprint' || e.hidden) return;
@@ -54,6 +55,7 @@
       } else if (key === 'other_water_today') out.other = id;
       else if (key.indexOf('leak_') === 0) out.checks.push(id);
       else if (key === 'to_review') out.review = id;
+      else if (key === 'running_now') out.now = id;
     });
     out.fixtures.sort();
     out.checks.sort();
@@ -118,8 +120,16 @@
     return !!D.open(null, { name: 'Review Fixtures', icon: 'hk:water' }, { panel: { tag: 'hk-detail-water-review', config: {} } });
   }
 
+  function now(client) {
+    var D = global.hkDetail;
+    client = clientOf(client);
+    var id = find(client).now;
+    if (!D || typeof D.open !== 'function' || !id) return false;
+    return !!D.open(null, { name: 'Running Now', icon: 'hk:water' }, { panel: { tag: 'hk-detail-water-now', config: { entity: id } } });
+  }
+
   global.hkWater = {
     KINDS: KINDS, ORDER: ORDER, kindOf: kindOf, chartColor: chartColor, find: find, fixture: fixture, liters: liters, amount: amount,
-    line: line, brief: brief, tile: tile, open: open, review: review
+    line: line, brief: brief, tile: tile, open: open, review: review, now: now
   };
 })(globalThis);

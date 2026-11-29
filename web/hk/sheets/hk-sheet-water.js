@@ -1,4 +1,4 @@
-// hk-sheet-water.js - The water sheets: a Flowprint fixture's day and week, and the review of what Flowprint found (phase 38, docs/phase38/PLAN.md).
+// hk-sheet-water.js - The water sheets: a Flowprint fixture's day, week and teaching, Running Now, and the review of what Flowprint found (phase 38, docs/phase38/PLAN.md).
 //
 // PART OF THE DETAIL SHEETS (hk-detail.js). Not a card and not run on its own: it registers one
 // function, which hk-detail.js calls with the shared kit K once every part has loaded (the
@@ -76,15 +76,20 @@
           '.mv small{flex-basis:100%;font-size:13px;color:' + waterVar('ink-2') + '}',
           '.mv button{appearance:none;border:0;height:36px;padding:0 14px;border-radius:18px;background:' + waterVar('key') + ';color:' + waterVar('ink') + ';',
           '  font:inherit;font-size:15px;font-weight:600;cursor:pointer}',
-          '.mv button[disabled]{opacity:.4;cursor:default}'
+          '.mv button[disabled]{opacity:.4;cursor:default}',
+          '.tch .tb{font-size:15px;line-height:20px;color:' + waterVar('ink-2') + '}',
+          '.tch .btn{align-self:stretch}'
         ].join('');
       }
       hkWidthKind() { return 'water_fixture'; }
       hkFill() { return true; }
       hkNoGear() { return true; }
+      // Running Now's state (Flowprint 0.2.7): its teaching and what the last teaching learned
+      _now() { var h = this.client, id = window.hkWater && window.hkWater.find(h).now; return id ? h.states[id] : null; }
       _sigOf() {
-        var s = this._stateObj;
+        var s = this._stateObj, nw = this._now();
         return (s ? s.state + '@' + (s.last_updated || s.last_changed || '') + '|' + Math.floor(Date.now() / 60000) : 'none') + '|' + (this._open || '') +
+          '|' + (nw ? nw.last_updated || nw.last_changed : '') +
           '|' + (this._note || '') + '|' + !!this._busy + '|' + !!this._all;
       }
       // the kept fixtures a use could move to: this one's kind (all of them once Something Else is tapped), by name; and
@@ -97,6 +102,27 @@
         var same = out.filter(function (c) { return c.same; });
         if (!this._all && same.length && same.length < out.length) return same.concat([{ more: true, name: 'Something Else\u2026' }]);
         return out.concat([{ id: null, name: 'Not a Fixture' }]);
+      }
+      // TEACH FLOWPRINT: run this fixture on its own, and Flowprint learns that use as it (an appliance's fills for 90 min)
+      _teachCard(a, kind) {
+        var nw = this._now();
+        if (!nw || !a.fixture_id) return '';
+        var t = nw.attributes.teaching, last = nw.attributes.last_taught, name = (this._stateObj && window.hkWater.fixture(this.client, this._stateObj.entity_id).name) || '';
+        var body, key;
+        if (t && t.fixture_id === a.fixture_id) {
+          body = t.appliance ? 'Run it now. Each fill counts until ' + whenOf(t.until).split(', ').pop() + (t.uses ? ' (' + t.uses + ' so far)' : '') + '.' :
+            'Turn it on now, and only it. Flowprint is waiting for the water.';
+          key = '<button type="button" class="btn" data-teach="stop">Stop Teaching</button>';
+        } else {
+          var mine = last && last.fixture_id === a.fixture_id && Date.now() - Date.parse(last.at) < 600000;
+          body = !mine ? 'Run ' + (kind === 'appliance' ? 'it' : 'only it') + ', and Flowprint learns its flow and length for sure.' :
+            !last.uses ? 'No water ran. Try again, and turn it on within 2 minutes.' :
+            !last.clean ? 'Something else ran at the same time. Try again with nothing else running.' :
+            'Learned: ' + amt((last.flow_lpm || 0) * unitOf(this.client, this._stateObj.entity_id).k) + ' ' + unitOf(this.client, this._stateObj.entity_id).unit + '/min for ' + mins(last.seconds) +
+              '.';
+          key = '<button type="button" class="btn" data-teach>Teach Flowprint</button>';
+        }
+        return '<div class="crd tch"><div class="lab">Teach Flowprint</div><div class="tb">' + esc(body) + '</div>' + key + '</div>';
       }
       _move(useId, fixtureId, name) {
         var self = this;
@@ -159,12 +185,19 @@
           (recent.length ? '<div class="crd"><div class="lab">Recent' + (recent[0].id ? '<span>Tap one that wasn\u2019t this</span>' : '') + '</div><div class="rows">' +
             recent.map(recentRow).join('') + '</div></div>' : '') +
           (this._note ? '<div class="note">' + esc(this._note) + '</div>' : '') +
+          this._teachCard(a, kind) +
           '</div>';
         // (a redraw keeps the place: a use tapped near the foot stays in view)
         var pn = this._root.querySelector('.pn');
         if (pn && scroll) pn.scrollTop = scroll;
         this._root.querySelectorAll('[data-use]').forEach(function (b) {
           b.addEventListener('click', function () { var id = b.getAttribute('data-use'); self._open = self._open === id ? null : id; self._all = false; self._note = ''; self._render(); });
+        });
+        this._root.querySelectorAll('[data-teach]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var stop = b.getAttribute('data-teach') === 'stop';
+            self._callResp('flowprint', stop ? 'stop_teaching' : 'teach', stop ? {} : { fixture_id: a.fixture_id, appliance: kind === 'appliance' });
+          });
         });
         this._root.querySelectorAll('[data-more]').forEach(function (b) {
           b.addEventListener('click', function () { self._all = true; self._render(); });
@@ -292,6 +325,65 @@
       }
     }
 
+    // ------------------------------------------------------------ running now
+    // WHAT THE WATER RUNNING NOW IS (Flowprint 0.2.7's Running now select): its likeliest fixtures, and a pick that labels
+    // the use (or the one that just ended). select.select_option, audited like any command.
+    var NOTHING = 'Nothing running', NOT_SURE = 'Not sure', NOT_A_FIXTURE = 'Not a fixture';
+    class WaterNowPanel extends Panel {
+      static get CSS() {
+        return PANEL_CSS + WATER_CSS + [
+          '.hero{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 0 4px;text-align:center}',
+          '.hero .big{font-size:34px;letter-spacing:-0.6px;line-height:1.1}',
+          '.mv{display:flex;flex-wrap:wrap;gap:8px}',
+          '.mv button{appearance:none;border:0;height:40px;padding:0 16px;border-radius:20px;background:' + waterVar('key') + ';color:' + waterVar('ink') + ';',
+          '  font:inherit;font-size:15px;font-weight:600;cursor:pointer}',
+          '.mv button.sel{background:rgba(255,255,255,0.95);color:rgba(0,0,0,0.88)}',
+          '.mv button[disabled]{opacity:.4;cursor:default}'
+        ].join('');
+      }
+      hkWidthKind() { return 'water_now'; }
+      hkFill() { return true; }
+      hkNoGear() { return true; }
+      _sigOf() { var s = this._stateObj; return (s ? s.state + '@' + (s.last_updated || '') : 'none') + '|' + !!this._all + '|' + (this._note || '') + '|' + !!this._busy; }
+      _render() {
+        var self = this, s = this._stateObj;
+        if (!s || s.state === 'unavailable') {
+          this._root.innerHTML = '<div class="pn"><div class="none">Flowprint isn\u2019t answering right now.</div></div>';
+          return;
+        }
+        var a = s.attributes || {}, open = a.running || a.use_id, dis = this._busy ? ' disabled' : '';
+        var big = s.state === NOTHING ? 'Nothing Running' : s.state === NOT_SURE ? (a.running ? 'Water Running' : 'Not Sure') : s.state === NOT_A_FIXTURE ? 'Not a Fixture' : s.state;
+        var sub = a.running ? 'Running since ' + whenOf(a.since).split(', ').pop() + (a.label ? '' : ' \u00b7 Flowprint\u2019s guess') :
+          a.use_id ? 'Just ended' : 'When water runs, this says what Flowprint takes it for.';
+        var guess = (a.guess || []).map(function (g) { return g.fixture; });
+        var all = (a.options || []).filter(function (o) { return o !== NOTHING && o !== NOT_SURE && o !== NOT_A_FIXTURE; });
+        var list = this._all || !guess.length ? all : guess;
+        var chips = list.map(function (o) { return [o, o]; });
+        if (!this._all && guess.length && guess.length < all.length) chips.push(['', 'Something Else\u2026']);
+        chips.push([NOT_A_FIXTURE, 'Not a Fixture']);
+        this._root.innerHTML = '<div class="pn"><div class="hero"><div class="big">' + esc(big) + '</div><div class="muted">' + esc(sub) + '</div></div>' +
+          (a.teaching ? '<div class="note">Teaching ' + esc(a.teaching.fixture || '') + ': ' + (a.teaching.appliance ? 'each fill counts.' : 'turn it on now, and only it.') + '</div>' : '') +
+          (open ? '<div class="crd"><div class="lab">Which Is It?</div><div class="mv">' + chips.map(function (c) {
+            return '<button type="button"' + (c[0] ? ' data-pick="' + esc(c[0]) + '"' : ' data-more') + (c[0] === s.state ? ' class="sel"' : '') + dis + '>' + esc(c[1]) + '</button>';
+          }).join('') + '</div><div class="note" style="padding:0">Your pick labels this use. Flowprint learns from it.</div></div>' : '') +
+          (this._note ? '<div class="note">' + esc(this._note) + '</div>' : '') + '</div>';
+        this._root.querySelectorAll('[data-more]').forEach(function (b) { b.addEventListener('click', function () { self._all = true; self._render(); }); });
+        this._root.querySelectorAll('[data-pick]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var o = b.getAttribute('data-pick');
+            self._busy = true;
+            self._render();
+            self._callResp('select', 'select_option', { entity_id: s.entity_id, option: o }).then(function (res) {
+              self._busy = false;
+              self._note = res && res.ok === false ? 'That did not go through' : '';
+              self._render();
+            });
+          });
+        });
+      }
+    }
+
+    if (!customElements.get('hk-detail-water-now')) customElements.define('hk-detail-water-now', /** @type {any} */ (WaterNowPanel));
     if (!customElements.get('hk-detail-water-fixture')) customElements.define('hk-detail-water-fixture', /** @type {any} */ (WaterFixturePanel));
     if (!customElements.get('hk-detail-water-review')) customElements.define('hk-detail-water-review', /** @type {any} */ (WaterReviewPanel));
   };

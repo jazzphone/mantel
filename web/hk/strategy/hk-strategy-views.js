@@ -360,7 +360,7 @@
           // the usage card leaves itself out when no water meter is set up
           var wday = { type: 'custom:hk-water-day-card', height: HEADER_H, view_layout: supply ? SPAN2 : SPAN_ALL };
           if (hw.meter) wday.meter = hw.meter;
-          if (fp.main) { wday.flowprint = fp.main; if (fp.review) wday.review = fp.review; }
+          if (fp.main) { wday.flowprint = fp.main; if (fp.review) wday.review = fp.review; if (fp.now) wday.now = fp.now; }
           var wsup = { type: 'custom:hk-water-supply-card', entity: supply, height: HEADER_H, view_layout: SPAN1 };
           if (fp.checks.length) wsup.checks = fp.checks;
           wcards.push(headerGrid([wday].concat(supply ? [wsup] : [])));

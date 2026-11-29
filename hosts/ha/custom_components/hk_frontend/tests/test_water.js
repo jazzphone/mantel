@@ -20,6 +20,7 @@ S['sensor.flowprint_water_today'] = st('sensor.flowprint_water_today', '4.8', { 
 S['sensor.other_water_today'] = st('sensor.other_water_today', '0.2', { unit_of_measurement: 'gal', kind: 'other', uses_today: 2 });
 S['sensor.flowprint_to_review'] = st('sensor.flowprint_to_review', '1', {});
 S['binary_sensor.flowprint_trickle'] = st('binary_sensor.flowprint_trickle', 'off', {});
+S['select.flowprint_running_now'] = st('select.flowprint_running_now', 'Nothing running', {});
 S['binary_sensor.sink_leak'] = st('binary_sensor.sink_leak', 'unknown', { device_class: 'moisture', friendly_name: 'Kitchen Sink Leak' });
 S['binary_sensor.crawl_leak'] = st('binary_sensor.crawl_leak', 'off', { device_class: 'moisture', friendly_name: 'Crawl Space Leak' });
 S['weather.home'] = st('weather.home', 'sunny', {});
@@ -35,6 +36,7 @@ var hass = {
     'sensor.hall_bath_toilet_water_today': FP('water_today', 't'), 'sensor.hall_bath_shower_water_today': FP('water_today', 's'),
     'sensor.kitchen_faucet_water_today': FP('water_today', 'k'), 'sensor.hose_water_today': FP('water_today', 'h'),
     'sensor.flowprint_to_review': FP('to_review', 'fp'), 'binary_sensor.flowprint_trickle': FP('leak_low_flow', 'fp'),
+    'select.flowprint_running_now': FP('running_now', 'fp'),
     'binary_sensor.sink_leak': { area_id: 'kitchen' }, 'binary_sensor.crawl_leak': { area_id: 'crawl' }
   }
 };
@@ -43,7 +45,7 @@ print('\n=== hkWater ===');
 var f = W.find(hass);
 ok('Flowprint\'s entities from the registries: the house\'s day, the fixtures under its device, Other, the checks, the review',
    f.main === 'sensor.flowprint_water_today' && f.fixtures.length === 4 && f.other === 'sensor.other_water_today' &&
-   f.checks.join() === 'binary_sensor.flowprint_trickle' && f.review === 'sensor.flowprint_to_review', f);
+   f.checks.join() === 'binary_sensor.flowprint_trickle' && f.review === 'sensor.flowprint_to_review' && f.now === 'select.flowprint_running_now', f);
 ok('...asked again with the same registries: the same answer, not a second walk', W.find(hass) === f);
 ok('a fixture\'s words: its device\'s name, its room, the name without the room',
    JSON.stringify(W.fixture(hass, 'sensor.hall_bath_toilet_water_today')) ===
@@ -66,7 +68,8 @@ window.hkStrategy.generate({ music: false }, hass).then(function (g) {
   var secs = (w ? w.cards : []).filter(function (c) { return c.type === 'grid' && c.cards && c.cards[0] && c.cards[0].type === 'custom:hk-heading-card'; });
   var names = secs.map(function (c) { return c.cards[0].name; });
   var tiles = function (name) { var c = secs.filter(function (x) { return x.cards[0].name === name; })[0]; return c ? c.cards[1].cards : []; };
-  ok('the page, its day card handed Flowprint\'s day and review', !!w && j.indexOf('"flowprint":"sensor.flowprint_water_today","review":"sensor.flowprint_to_review"') > 0, j.slice(0, 500));
+  ok('the page, its day card handed Flowprint\'s day, review and Running now', !!w &&
+     j.indexOf('"flowprint":"sensor.flowprint_water_today","review":"sensor.flowprint_to_review","now":"select.flowprint_running_now"') > 0, j.slice(0, 500));
   ok('a section per fixture room, Everything Else last; a room of leak sensors alone keeps its own', names.join('|') === 'Hall Bath|Kitchen|Crawl Space|Everything Else', names);
   ok('...a room\'s fixtures by their short names, the room off them', tiles('Hall Bath').map(function (x) { return x.name; }).join() === 'Shower,Toilet', tiles('Hall Bath'));
   ok('...a room\'s leak sensors join its fixtures\' section (one Kitchen)',
