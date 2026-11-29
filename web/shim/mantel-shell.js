@@ -226,6 +226,8 @@
     hostPage,
     settingsHost: () => settings,
     screensaverEditor: path => ['owner', 'admin'].includes(role) ? (global.__mantelBase || '') + '/settings#/screens/' + encodeURIComponent(path) + '/screensaver/editor' : null,
+    // a page of Mantel Settings by its route ('#/features/notify/c/laundry'), for the people who may open it; null for the rest
+    settingsLink: frag => ['owner', 'admin'].includes(role) ? (global.__mantelBase || '') + '/settings' + String(frag || '') : null,
     // Mantel sends no writes at all (commands_disabled): nothing to hold back
     holdWrites: function () { return true; },
     // Mantel's page has no sidebar of its own for a button to open

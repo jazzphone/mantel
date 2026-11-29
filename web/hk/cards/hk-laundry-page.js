@@ -190,13 +190,11 @@
     var items = n && Array.isArray(n.items) ? n.items : null;
     return items ? items.some(function (i) { return i && i.category === 'laundry'; }) : null;
   }
-  // WHERE THE LAUNDRY'S NOTIFICATIONS ARE SET (Settings -> Notifications -> Laundry, '#/features/notify/c/laundry'), in either host (/hk-settings forwards to Mantel Settings with its fragment kept);
-  // null where
-  // a person may not open settings (Mantel gives a wall tablet or a Child none: hkShell.screensaverEditor is its answer for who may)
+  // WHERE THE LAUNDRY'S NOTIFICATIONS ARE SET (Settings -> Notifications -> Laundry): the host says the link (hkShell.settingsLink),
+  // null where a person may not open settings (Mantel gives a wall tablet or a Child none)
   function settingsHref() {
     var S = window.hkShell;
-    if (S && typeof S.screensaverEditor === 'function' && !S.screensaverEditor('x')) return null;
-    return ((window.__mantelBase || '') + '/hk-settings#/features/notify/c/laundry');
+    return S && typeof S.settingsLink === 'function' ? S.settingsLink('#/features/notify/c/laundry') : null;
   }
 
   class HkLaundryMachineCard extends HkBase {
