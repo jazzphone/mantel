@@ -133,7 +133,7 @@ async def test_music_runs_on_mantel_s_engine_only(make_env, monkeypatch):
     await c.ws.close()
 
 
-async def test_a_music_request_that_outlasted_the_link_ends_on_the_music_feed(make_env):
+async def test_a_music_request_that_outlasted_the_link_ends_on_the_music_feed(make_env):  # noqa: F811 (the fixture)
     # linked/__init__.py answers {ok, pending, request} and reports how the run ended; the music host puts it on the feed
     env = await make_env(commands=True, settings=ON)
     got = []
