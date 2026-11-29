@@ -1374,5 +1374,41 @@ print('\n=== accessory settings: also rename in Home Assistant ===');
   window.hkSettings = saved;
 })();
 
+// =====================================================================
+print('\n=== a Flowprint fixture: a recent use that was another fixture is moved (phase 38, Flowprint 0.2.7) ===');
+(function () {
+  var t = new Date().toISOString();
+  var W = house({
+    'sensor.hall_faucet_water_today': ['1.2', { unit_of_measurement: 'gal', kind: 'faucet', fixture_id: 'f2', uses_today: 2, week: [1, 2, 3, 4, 5, 6, 4.5],
+      recent: [{ id: 'u100', start: t, duration_s: 30, liters: 2.1 }, { id: 'u90', start: t, duration_s: 20, liters: 1.4 }] }],
+    'sensor.kitchen_faucet_water_today': ['3.1', { unit_of_measurement: 'gal', kind: 'faucet', fixture_id: 'f3' }],
+    'sensor.hall_toilet_water_today': ['1.6', { unit_of_measurement: 'gal', kind: 'toilet', fixture_id: 'f1' }]
+  });
+  var FP = function (dev) { return { platform: 'flowprint', translation_key: 'water_today', device_id: dev }; };
+  W.devices = { fp: { name: 'Flowprint' }, a: { name: 'Hall Faucet', via_device_id: 'fp' }, b: { name: 'Kitchen Faucet', via_device_id: 'fp' },
+                c: { name: 'Hall Toilet', via_device_id: 'fp' } };
+  W.entities = { 'sensor.hall_faucet_water_today': FP('a'), 'sensor.kitchen_faucet_water_today': FP('b'), 'sensor.hall_toilet_water_today': FP('c') };
+  var sent = [];
+  W.callService = function (d, s, data) { sent.push([d + '.' + s, data]); return Promise.resolve({ response: {} }); };
+  var p = panel('hk-detail-water-fixture', 'sensor.hall_faucet_water_today', W);
+  p._render();
+  var html = p._root._html;
+  ok('a recent use with an id is a button that asks which fixture it was', html.indexOf('data-use="u100"') > 0 && html.indexOf('Tap one that wasn') > 0, html.slice(0, 200));
+  var ch = p._choices().map(function (c) { return c.name; });
+  ok('...the other kept fixtures of its kind, then Something Else', ch.join() === 'Kitchen Faucet,Something Else\u2026', ch);
+  p._all = true;
+  ch = p._choices().map(function (c) { return c.name; });
+  ok('...Something Else: every kept fixture, its kind first, then Not a Fixture', ch.join() === 'Kitchen Faucet,Hall Toilet,Not a Fixture', ch);
+  p._all = false;
+  p._open = 'u100';
+  p._render();
+  ok('...tapped, it lists them under it', p._root._html.indexOf('Which fixture was it?') > 0 && p._root._html.indexOf('data-to="f3"') > 0);
+  p._move('u100', 'f3', 'Kitchen Faucet');
+  drain();
+  ok('...a choice is flowprint.relabel_use with the use and the fixture', sent.length === 1 && sent[0][0] === 'flowprint.relabel_use' &&
+     sent[0][1].use_id === 'u100' && sent[0][1].fixture_id === 'f3', sent);
+  ok('...and says it moved', p._root._html.indexOf('Moved to Kitchen Faucet') > 0, p._root._html.slice(-200));
+})();
+
 print('\n' + (fail ? 'FAIL ' + fail + ' DETAIL BEHAVIOUR TESTS' : 'ALL ' + pass + ' DETAIL BEHAVIOUR TESTS PASS'));
 if (fail) throw new Error('detail behaviour tests failed');

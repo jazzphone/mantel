@@ -66,7 +66,17 @@
           '.wk i{display:block;border-radius:8px;min-height:3px}',
           '.wk .us{position:absolute;left:0;right:0;border-top:2px dotted ' + waterVar('ink-2') + ';pointer-events:none}',
           '.dy{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;font-size:13px;color:' + waterVar('ink-2') + ';text-align:center}',
-          '.dy .now{color:' + waterVar('ink') + ';font-weight:600}'
+          '.dy .now{color:' + waterVar('ink') + ';font-weight:600}',
+          // A RECENT USE THAT WASN'T THIS FIXTURE: tapped, the kept fixtures it could have been (Flowprint 0.2.7's ids)
+          '.rows button.r{appearance:none;border:0;border-top:1px solid ' + waterVar('line') + ';background:none;font:inherit;text-align:left;width:100%;cursor:pointer;',
+          '  -webkit-tap-highlight-color:transparent}',
+          '.rows button.r:first-child{border-top:0}',
+          '.rows button.r:focus-visible{outline:2px solid ' + waterVar('ink-2') + ';outline-offset:2px}',
+          '.mv{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 10px}',
+          '.mv small{flex-basis:100%;font-size:13px;color:' + waterVar('ink-2') + '}',
+          '.mv button{appearance:none;border:0;height:36px;padding:0 14px;border-radius:18px;background:' + waterVar('key') + ';color:' + waterVar('ink') + ';',
+          '  font:inherit;font-size:15px;font-weight:600;cursor:pointer}',
+          '.mv button[disabled]{opacity:.4;cursor:default}'
         ].join('');
       }
       hkWidthKind() { return 'water_fixture'; }
@@ -74,7 +84,30 @@
       hkNoGear() { return true; }
       _sigOf() {
         var s = this._stateObj;
-        return s ? s.state + '@' + (s.last_updated || s.last_changed || '') + '|' + Math.floor(Date.now() / 60000) : 'none';
+        return (s ? s.state + '@' + (s.last_updated || s.last_changed || '') + '|' + Math.floor(Date.now() / 60000) : 'none') + '|' + (this._open || '') +
+          '|' + (this._note || '') + '|' + !!this._busy + '|' + !!this._all;
+      }
+      // the kept fixtures a use could move to: this one's kind (all of them once Something Else is tapped), by name; and
+      // Not a Fixture (Other)
+      _choices() {
+        var h = this.client, W = window.hkWater, me = this._stateObj, kind = me && me.attributes.kind;
+        var out = W.find(h).fixtures.filter(function (id) { return id !== (me && me.entity_id) && h.states[id] && h.states[id].attributes.fixture_id; })
+          .map(function (id) { var f = W.fixture(h, id); return { id: h.states[id].attributes.fixture_id, name: f.name, same: f.kind === kind }; });
+        out.sort(function (x, y) { return (Number(y.same) - Number(x.same)) || x.name.localeCompare(y.name); });
+        var same = out.filter(function (c) { return c.same; });
+        if (!this._all && same.length && same.length < out.length) return same.concat([{ more: true, name: 'Something Else\u2026' }]);
+        return out.concat([{ id: null, name: 'Not a Fixture' }]);
+      }
+      _move(useId, fixtureId, name) {
+        var self = this;
+        this._busy = true;
+        this._render();
+        this._callResp('flowprint', 'relabel_use', { use_id: useId, fixture_id: fixtureId }).then(function (res) {
+          self._busy = false;
+          self._open = null;
+          self._note = res && res.ok === false ? 'That did not go through' : 'Moved to ' + name + '. Flowprint learns from it.';
+          self._render();
+        });
       }
       _render() {
         var h = this.client, s = this._stateObj, W = window.hkWater;
@@ -104,6 +137,17 @@
         if (u.flow_lpm != null) rows.push(['Flow', amt(u.flow_lpm * U.k) + ' ' + unit + '/min']);
         if (u.hot) rows.push(['Water', u.hot === 'hot' ? 'Hot' : u.hot === 'warm' ? 'Warm' : 'Cold']);
         var row = function (r) { return '<div class="r">' + esc(r[0]) + '<b>' + esc(r[1]) + '</b></div>'; };
+        var self = this, open = this._open, dis = this._busy ? ' disabled' : '';
+        var was = this._root.querySelector('.pn'), scroll = was ? was.scrollTop : 0;
+        var recentRow = function (r) {
+          var what = mins(r.duration_s) + ' · ' + amt(r.liters * U.k) + ' ' + unit;
+          if (!r.id) return row([whenOf(r.start), what]);
+          return '<button type="button" class="r" data-use="' + esc(r.id) + '" aria-expanded="' + (open === r.id) + '">' + esc(whenOf(r.start)) + '<b>' + esc(what) + '</b></button>' +
+            (open === r.id ? '<div class="mv"><small>Which fixture was it?</small>' + self._choices().map(function (c) {
+              if (c.more) return '<button type="button" data-more' + dis + '>' + esc(c.name) + '</button>';
+              return '<button type="button" data-to="' + esc(c.id == null ? '' : c.id) + '" data-name="' + esc(c.name) + '"' + dis + '>' + esc(c.name) + '</button>';
+            }).join('') + '</div>' : '');
+        };
         this._root.innerHTML = '<div class="pn">' +
           '<div class="hero"><div class="big">' + amt(Number(s.state) || 0) + '<u>' + esc(unit) + ' today</u></div><div class="muted">' + esc(sub) + '</div></div>' +
           '<div class="crd"><div class="lab">This Week<span>' + amt(tot) + ' ' + esc(unit) + '</span></div>' +
@@ -112,10 +156,22 @@
           '<div class="dy">' + names.map(function (x, j) { return '<span' + (j === 6 ? ' class="now"' : '') + '>' + esc(x) + '</span>'; }).join('') + '</div></div>' +
           (usual > 0 ? '<div class="note">Dotted: a usual day, ' + amt(usual) + ' ' + esc(unit) + '</div>' : '') +
           (rows.length ? '<div class="crd"><div class="lab">Usually</div><div class="rows">' + rows.map(row).join('') + '</div></div>' : '') +
-          (recent.length ? '<div class="crd"><div class="lab">Recent</div><div class="rows">' + recent.map(function (r) {
-            return row([whenOf(r.start), mins(r.duration_s) + ' · ' + amt(r.liters * U.k) + ' ' + unit]);
-          }).join('') + '</div></div>' : '') +
+          (recent.length ? '<div class="crd"><div class="lab">Recent' + (recent[0].id ? '<span>Tap one that wasn\u2019t this</span>' : '') + '</div><div class="rows">' +
+            recent.map(recentRow).join('') + '</div></div>' : '') +
+          (this._note ? '<div class="note">' + esc(this._note) + '</div>' : '') +
           '</div>';
+        // (a redraw keeps the place: a use tapped near the foot stays in view)
+        var pn = this._root.querySelector('.pn');
+        if (pn && scroll) pn.scrollTop = scroll;
+        this._root.querySelectorAll('[data-use]').forEach(function (b) {
+          b.addEventListener('click', function () { var id = b.getAttribute('data-use'); self._open = self._open === id ? null : id; self._all = false; self._note = ''; self._render(); });
+        });
+        this._root.querySelectorAll('[data-more]').forEach(function (b) {
+          b.addEventListener('click', function () { self._all = true; self._render(); });
+        });
+        this._root.querySelectorAll('[data-to]').forEach(function (b) {
+          b.addEventListener('click', function () { self._move(self._open, b.getAttribute('data-to') || null, b.getAttribute('data-name')); });
+        });
       }
     }
 
