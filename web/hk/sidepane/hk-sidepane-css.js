@@ -68,6 +68,7 @@
         ':host([side="band"]) .pane{border-top:1px solid ' + v('line') + ';box-shadow:0 -18px 44px rgba(0,0,0,.30)}',
         // (a band at the top: the same rule and shadow, toward the page under it)
         ':host([side="band"][top]) .pane{border-top:0;border-bottom:1px solid ' + v('line') + ';box-shadow:0 18px 44px rgba(0,0,0,.30)}',
+        ':host([look="flat"][hk-flat="light"][side="band"][top]) .pane{box-shadow:var(--hk-flat-elevated-shadow)}',
         ':host([look="bright"][side="band"][top]) .pane{border-bottom:0;box-shadow:inset 0 -1.5px 0 rgba(255,255,255,0.22),0 18px 44px rgba(0,0,0,.18)}',
         // DIM (the pane's Dim, dress() below): a shade over the glass and the album art, under the words
         ':host([dim]) .pane::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:rgba(0,0,0,var(--pane-dim,0))}',
@@ -308,20 +309,19 @@
         '.r2.tvr{gap:16px}:host(:not([mode="widget"]):not([side="band"])) .r2.tvr{gap:16px}',
         '.tvh{flex:none;width:56px;height:56px;border-radius:22%;display:grid;place-items:center;overflow:hidden;background:' + v('key-strong') + ' center/cover no-repeat;color:' + v('ink-2') + '}',
         '.tvh hk-icon{--mdc-icon-size:30px;width:30px;height:30px}.tvh.lit{color:' + v('ink') + '}',
-        '.tvh img{width:100%;height:100%;object-fit:cover;display:block}.tvh.ico,.tvh.art{box-shadow:0 2px 8px rgba(0,0,0,.3)}',
+        '.tvh img{width:100%;height:100%;object-fit:cover;display:block}.tvh.ico,.tvh.art{box-shadow:var(--hk-look-shadow,0 2px 8px rgba(0,0,0,.3))}',
         '.sec[data-k="tv"]:not([data-size="less"]) .tvh{width:72px;height:72px}',
         '.tvr .tx{display:grid;gap:2px}.tvr .tx>b{font:600 17px/1.25 var(--hk-font-body,inherit);overflow:hidden;text-overflow:ellipsis}',
         '.tvr .tx>i{font:500 13px/1.3 var(--hk-font-body,inherit);font-style:normal;color:' + v('ink-2') + ';overflow:hidden;text-overflow:ellipsis}',
-        '.tvr .pp.tvpw{color:' + v('ink-2') + '}.tvr .pp.tvpw.on{color:' + v('ink') + '}',
+        '.tvr .pp.tvpw{width:44px;height:44px;color:' + v('ink-2') + '}.tvr .pp.tvpw.on{color:' + v('ink') + '}',
         '.tvk{display:flex;justify-content:space-between;gap:8px}',  // 8 px clear between hit areas
         '.tvk button{all:unset;cursor:pointer;box-sizing:border-box;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:' + v('key-strong') + '}',
         '.tvk hk-icon{--mdc-icon-size:22px;width:22px;height:22px}.tvk button:active,.tva button:active{opacity:.6}',
         '.tva{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}',
         '.tva button{all:unset;cursor:pointer;box-sizing:border-box;aspect-ratio:1;border-radius:22%;overflow:hidden;display:grid;place-items:center;' +
-          'background:' + v('key-strong') + ';box-shadow:0 1px 4px rgba(0,0,0,.25)}',
+          'background:' + v('key-strong') + ';box-shadow:var(--hk-look-shadow,0 1px 4px rgba(0,0,0,.25))}',
         '.tva img{width:100%;height:100%;object-fit:cover;display:block}.tva hk-icon{--mdc-icon-size:26px;width:26px;height:26px}',
         '.tva .nm span{font:600 11px/1.15 var(--hk-font-body,inherit);text-align:center;padding:4px;overflow:hidden}',
-        '.tva .now{box-shadow:0 0 0 2px ' + v('ink') + '}',
         '.tvk button:focus-visible,.tva button:focus-visible{outline:2px solid ' + v('ink-2') + ';outline-offset:2px}',
         // (in a band: the picture as large as Now Playing's cover; at Full the apps in one row of up to eight)
         ':host([side="band"]) .sec[data-k="tv"] .tvh{width:80px;height:80px}',
@@ -446,7 +446,7 @@
         '  :host([side="band"]) .sec[data-k="now_playing"]>.r2.np>.art hk-icon{--mdc-icon-size:64px;width:64px;height:64px}',
         '  :host([side="band"]) .sec[data-k="now_playing"]>.hks{margin-left:calc(var(--hk-band-in,204px) + 20px)}',
         '  :host([side="band"]) .sec[data-k="now_playing"] .r2.np .tx>b{font-size:22px}}',
-        ':host([side="band"]) .sec[data-k="now_playing"]:not(:has([data-act=vol])) .r2.np .art{width:104px;height:104px;border-radius:14px}',
+        ':host([side="band"]) .sec[data-k="now_playing"]:not(:has([data-act=vol])) .r2.np .art{width:104px;height:104px;border-radius:12px}',
         ':host([side="band"]) .sec[data-k="now_playing"] .r2.np .tx>b{font-size:19px}',
         // (A NARROW SHARE, under 300 px: the cover large at the left of its own row with the room beside it, the song under
         // them across the whole width -- not three words squeezed beside a big cover)
