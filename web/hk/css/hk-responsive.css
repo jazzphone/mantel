@@ -332,6 +332,7 @@
   --hk-wx-pair: minmax(0, 1fr);
   --hk-wx-tile-h: 172px;
   --hk-cameras: repeat(2, minmax(0, 1fr));
+  --hk-tv-cols: repeat(2, minmax(0, 1fr));
   --hk-energy-cols: repeat(2, minmax(0, 1fr));
   --hk-energy-hero: 1 / -1;
   --hk-energy-hl: 1 / -1;
