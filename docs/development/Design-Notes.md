@@ -188,6 +188,6 @@ the Music page's test. Phones and sideways screens keep their pages.
   last, docked; the first keeps the period's title at the top and draws no tabs.
 - **Security**: the keypad's box is the page's last card (`dock: 'foot'`; the top one, `dock: 'top'`, draws nothing upright),
   taller for a wall -- 84 px keys, the code over them, Home / Away / Disarm stacked beside them -- and the house and its
-  activity take the whole row (`--hk-sec-over`, hk-responsive.css). Under the locks, upright only (`upright: true`, the grid
-  card's own media query): the cameras as stills (`cameraStrip(..., stills)`), then the doors and the windows as the Doors
-  & Windows page draws them (the owner: "Doors & Windows and Cameras Row").
+  activity take the whole row (`--hk-sec-over`, hk-responsive.css). Nothing under the locks: the cameras, doors and windows
+  first put there upright (the owner: "Doors & Windows and Cameras Row") went unseen behind the docked keypad, and were
+  taken out the same day (the owner: "we could probably get rid of the doors and windows and cameras sections").

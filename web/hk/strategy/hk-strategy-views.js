@@ -8,7 +8,7 @@
   'use strict';
   (window.hkStrategyParts = window.hkStrategyParts || {})['hk-strategy-views'] = function (K) {
     var accName = K.accName, added = K.added, areaOf = K.areaOf, boardOf = K.boardOf, cameraStrip = K.cameraStrip,
-        cardsReady = K.cardsReady, categoryPages = K.categoryPages, contactTile = K.contactTile, catPlace = K.catPlace, climateMembers = K.climateMembers, clientOf = K.clientOf,
+        cardsReady = K.cardsReady, categoryPages = K.categoryPages, catPlace = K.catPlace, climateMembers = K.climateMembers, clientOf = K.clientOf,
         COL2 = K.COL2, column = K.column, customPages = K.customPages, customView = K.customView, dashSeg = K.dashSeg,
         dockCard = K.dockCard, energyLinks = K.energyLinks, energyView = K.energyView, favorites = K.favorites,
         firstOf = K.firstOf, fold = K.fold, friendly = K.friendly, fullName = K.fullName, gridReady = K.gridReady,
@@ -320,23 +320,9 @@
         topCol.layout = Object.assign({}, topCol.layout, { margin: '0px -4px' });
         var scards = [titleBar('Security'), pageRow('security', opts), topCol];
         if (guards.length) scards.push(section('Locks', guards));
-        // ...AND ON A SCREEN HELD UPRIGHT, the room under them (2026-11-29, the owner: "anything else we can add to the security
-        // page to fill in the space?" -- "Doors & Windows and Cameras Row"): the cameras, stills (a tap opens one live), then
-        // the doors and the windows as the Doors & Windows page draws them. Upright only (`upright`, hk-layout-grid.js): a
-        // sideways screen's page stays as it was, its chips opening them as a list.
-        var upOnly = function (card) {
-          // (the card in the box's one column: its own place, COL2, is the page's column, which the box now takes)
-          var inner = Object.assign({}, card);
-          delete inner.view_layout;
-          return { type: 'custom:hk-grid-card', upright: true, view_layout: COL2, cards: [inner],
-                   layout: { 'grid-template-columns': 'minmax(0, 1fr)', 'grid-row-gap': '0px', 'card-margin': '0px', margin: '0px', padding: '0px' } };
-        };
-        var camRow = cameraStrip(client, opts, (opts && opts.board) || {}, true, true);
-        if (camRow) scards.push(upOnly(camRow));
-        if (inv.doors.length) scards.push(upOnly(section('Doors', inv.doors.map(function (id) { return contactTile(client, id, 'hk:door-open', 'hk:door-closed'); }), true)));
-        if (inv.windows.length) {
-          scards.push(upOnly(section('Windows', inv.windows.map(function (id) { return contactTile(client, id, 'hk:window-open-variant', 'hk:window-closed-variant'); }), true)));
-        }
+        // (held upright, nothing more under the locks: the keypad docked at the foot covers the page's end, and the cameras, doors
+        // and windows once there went unseen behind it -- 2026-11-29, the owner: "we could probably get rid of the doors and windows
+        // and cameras sections")
         scards.push({ type: 'custom:hk-alarm-keypad-card', entity: alarm, boxed: true, entries: entries, dock: 'foot', view_layout: COL2 });
         pages.security = view({ title: 'Security', path: 'security', subview: true, icon: 'mdi:lock',
           sky_variant: 'security', background: '#161823', cards: scards });
