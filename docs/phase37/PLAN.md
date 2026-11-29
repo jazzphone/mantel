@@ -35,6 +35,8 @@ machine (`hkLaundry.machines(client)`; laundry is no Home Assistant kind). Its p
      the machine allows a start from away (`may_start`: its Smart Control), dimmed with the reason otherwise.
    - **Two or more machines** (a washer and a dryer): each machine's plate is one column wide in a row of its own with its keys
      inside it (Pause, Stop, Clear, Wrinkle Prevent, a bell), the Tablet-Pair board; Next Load opens under the plate that is ready.
+   - **When It's Done** says whether Laundry notifications are on and opens them. The mockup's "say it in the Kitchen" waits:
+     Mantel's notifications don't speak on speakers yet.
 3. **The history row**: **This Load** (while one runs: its kWh, the watts now, the power colored by step: hkLaundry.trace), **This
    Week** (seven days of bars, minutes washing under minutes drying, or a washer's and a dryer's; the loads and their hours) and
    **Last Loads** (the cycle, when, how long; **Run Again** puts its settings into Next Load where the machine is ready).
