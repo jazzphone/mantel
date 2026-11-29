@@ -112,6 +112,8 @@ Mantel's pages and the code both hosts share: HK's cards, modules, panels and th
   - `hk-hv.js` — THE HOMEVIEW APPS' KIT (docs/phase36/PLAN.md, 2026-11-26).
   - `hk-intercom.js` — the Intercom
   - `hk-laundry-card.js` — the Laundry block (`laundry` in hk-grid-catalog.js; docs/phase22/LAUNDRY.md), 2026-11-10.
+  - `hk-laundry-history.js` — THE LAUNDRY PAGE'S HISTORY ROW (phase 37, 2026-11-29; docs/phase37/PLAN.md, the mockup the owner approved).
+  - `hk-laundry-page.js` — THE LAUNDRY PAGE'S MACHINES (phase 37, 2026-11-29; docs/phase37/PLAN.md, the mockup the owner approved).
   - `hk-layout.js` — building blocks *(a shell: its parts are in `web/hk/layout/`, `tools/split_manifests/layout.json`)*
     - `hk-layout-small.js` — the frame, spacer, back, menu-button, key and info cards
     - `hk-layout-grid.js` — the grid card, the grid view and the conditional card

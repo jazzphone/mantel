@@ -611,6 +611,29 @@
         out.push(view({ title: 'Vacuums', icon: 'mdi:robot-vacuum', path: 'vacuums', subview: true, sky_variant: 'vacuums',
           background: '#170f14', cards: vpage }));
       }
+      // THE LAUNDRY PAGE (phase 37, 2026-11-29, docs/phase37/PLAN.md): the status row; each machine's row on Energy's columns -- the machine's plate
+      // with its Power key, beside it its Controls while it runs or its Next Load while it waits (one machine: a washer-dryer, or a house with
+      // one); two or more machines are one plate each with their keys inside, Next Load under the one that is ready -- the cards draw every
+      // state themselves, so a machine that finishes rebuilds nothing; then This Load (while one runs), This Week and Last Loads. Built only
+      // where the house has a machine (hkLaundry: Accessories -> Laundry's list, else found).
+      var machines = window.hkLaundry ? window.hkLaundry.machines(client) : [];
+      if (machines.length) {
+        var lpage = [titleBar('Laundry'), pageRow('laundry', opts)];
+        var LH = '262px';
+        lpage.push(headerGrid([machines.length === 1
+          ? { type: 'custom:hk-laundry-machine-card', machine: machines[0].id, layout: 'row', height: '332px', view_layout: SPAN_ALL }
+          : { type: 'custom:hk-laundry-machine-card', machines: machines.map(function (m) { return m.id; }), layout: 'compact', view_layout: SPAN_ALL }]));
+        if (headerOn('laundry')) {
+          // (This Load draws nothing, and its cell goes, while no machine runs: the week takes two columns then, as the vacuums' does)
+          var lids = machines.map(function (m) { return m.id; });
+          lpage.push(headerGrid([
+            { type: 'custom:hk-laundry-load-card', machines: lids, height: LH },
+            { type: 'custom:hk-laundry-week-card', machines: lids, height: LH },
+            { type: 'custom:hk-laundry-last-card', machines: lids, height: LH, rows: 3 }]));
+        }
+        out.push(view({ title: 'Laundry', icon: 'mdi:washing-machine', path: 'laundry', subview: true, sky_variant: 'laundry',
+          background: '#0d1424', cards: lpage }));
+      }
       return out;
     }
 
