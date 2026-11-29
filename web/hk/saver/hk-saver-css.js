@@ -562,7 +562,8 @@
       '  --hk-ss-now-max:calc(40vw - 7.3vmin)}',
       '@media (max-aspect-ratio:1/1){:host([fcbig][forecast]:not([pane])) .info,:host([fcbig][fcslide]:not([pane])) .info{',
       '  --hk-ss-now-bottom:calc(6.1vmin + 32vmin + 4vmin);--hk-ss-corner-bottom:calc(6.1vmin + 32vmin + 4vmin);--hk-ss-now-max:calc(100vw - 14.6vmin)}',
-      '  :host([fcbig][fcn="1"]:not([pane])) .info,:host([fcbig][fcn="2"]:not([pane])) .info,:host([fcbig][fcn="3"]:not([pane])) .info{--hk-ss-now-bottom:calc(6.1vmin + 14vmin + 4vmin);--hk-ss-corner-bottom:calc(6.1vmin + 14vmin + 4vmin)}',
+      '  :host([fcbig][fcn="1"]:not([pane])) .info,:host([fcbig][fcn="2"]:not([pane])) .info,',
+      '  :host([fcbig][fcn="3"]:not([pane])) .info{--hk-ss-now-bottom:calc(6.1vmin + 14vmin + 4vmin);--hk-ss-corner-bottom:calc(6.1vmin + 14vmin + 4vmin)}',
       '  :host([fcbig][fcn="0"]:not([pane])) .info{--hk-ss-now-bottom:6.1vmin;--hk-ss-corner-bottom:6.1vmin}}',
       // PHOTO TITLES: the album's name and the year, bottom right, over a dark fade of its own (in the photo's layer,
       // so it fades with its photo); in the photo's own box, beside a pane
