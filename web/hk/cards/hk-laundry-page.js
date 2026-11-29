@@ -70,7 +70,9 @@
     '.mc.two{grid-column:var(--hk-energy-hero,span 2);min-height:var(--hk-lp-h,332px)}.mc.one{grid-column:var(--hk-energy-hl,auto)}',
     '.side{grid-column:var(--hk-energy-hl,auto)}.side.next{grid-column:var(--hk-energy-hero,span 2)}',
     '.cmp .next{grid-column:1/-1}.mc.cp{grid-column:auto;min-height:0}',
-    '.ttl b{' + type('headline') + '}.ttl span{' + type('body') + '}',
+    '.ttl b{' + type('headline') + ';flex:none}.ttl span{' + type('body') + ';min-width:0;overflow:hidden;text-overflow:ellipsis}',
+    // (a plate a third of a small page wide, or a phone's Next Load: its title alone, the rows' second lines left out)
+    '@container (max-width:480px){.nl .ttl span{display:none}}@container (max-width:330px){.ctl .ttl span,.ln .tx span{display:none}}',
     // the Power key: a 44 px circle at the plate's top right, white while on, the key's dark when off
     '.pwr{all:unset;box-sizing:border-box;position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:22px;display:grid;place-items:center;cursor:pointer;',
     '  background:' + v('key') + ';color:' + v('ink') + ';-webkit-tap-highlight-color:transparent}',

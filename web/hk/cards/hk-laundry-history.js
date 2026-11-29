@@ -37,7 +37,7 @@
     ':host{display:block;min-width:0}',
     C.pageCardCss('lh'),
     'hk-plate.lh{height:var(--hk-ep-h,262px);min-width:0}',
-    '.ttl b{' + type('headline') + '}.ttl span{' + type('body') + '}',
+    '.ttl b{' + type('headline') + ';flex:none}.ttl span{' + type('body') + ';min-width:0;overflow:hidden;text-overflow:ellipsis}',
     '.fig{display:flex;align-items:baseline;gap:6px;margin-top:4px;flex:none;min-width:0}',
     '.fig .n{' + type('figure') + '}.fig .u{' + type('headline') + '}.fig .x{' + type('body') + ';color:' + v('ink-2') + ';margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.sec{' + type('caption') + ';font-weight:600;color:' + v('ink-2') + '}',
@@ -183,7 +183,7 @@
       var pc = Math.max(8, Math.min(92, (t.now - t.start) / span * 100));
       return '<div class="gr"><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="This load’s power, colored by step">' + svg + '</svg></div>' +
         '<div class="ax"><span style="left:0">' + clock(t.start) + '</span><span class="now" style="left:' + pc.toFixed(1) + '%">Now</span>' +
-        (pc < 80 && t.end > t.now + 5 * MIN ? '<span style="right:0">' + clock(t.end) + '</span>' : '') + '</div>';
+        (pc < 66 && t.end > t.now + 5 * MIN ? '<span style="right:0">' + clock(t.end) + '</span>' : '') + '</div>';
     }
   }
 
