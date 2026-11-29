@@ -39,6 +39,17 @@ var byPage = decls(blockAfter(css, ':root[data-hk-band]:not([data-hk-zoomed]) {'
 check('the page-width band exists', byPage.length >= 8);
 check('...and says exactly what the window band says', JSON.stringify(byPage) === JSON.stringify(byWindow));
 
+// A TABLET HELD UPRIGHT with a wall tablet's width ([data-hk-tall], hk-menu-drawer.js): the band's page layouts on the wall
+// tablet's own pill -- so it says the band's value for each page layout it shares (the weather's radar over its days, the
+// cameras, the energy page's cards), and never defines the pill or its tracks
+var byTall = decls(blockAfter(css, ':root[data-hk-tall]:not([data-hk-zoomed]) {'));
+check('the upright block exists', byTall.length >= 8);
+check('...and leaves the pill and the tracks to the wall tablet', !byTall.some(function (d) { return /^--hk-(pill|track|rail)\b/.test(d); }));
+var shared = byTall.filter(function (d) { return byWindow.indexOf(d) >= 0; });
+check('...and takes the band\'s page layouts (cameras, weather tiles, details)', ['--hk-cameras', '--hk-cols-5', '--hk-wtile-a', '--hk-wtile-b', '--hk-wx-tile-h'].every(function (n) {
+  return shared.some(function (d) { return d.indexOf(n + ':') === 0; });
+}));
+
 // the rule says width, min-width and max-width by one name for the pill's CSS
 // width (hk-base.js PILL_W / TILE.css: var(--hk-pill, TILE.w px))
 var P = /width:'\+(PILL_W|TILE\.css|window\.hkCards\.TILE\.css)\+';min-width:'\+\1\+';max-width:'\+\1/;

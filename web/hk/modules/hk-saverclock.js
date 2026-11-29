@@ -201,8 +201,9 @@
     '.f-flip .colon{font-size:14cqw;color:var(--ckcol,#e5e5e5);opacity:.8}',
     '.f-flip .dt{font-size:3cqw;font-weight:500;opacity:.85;margin-top:3cqw}',
     // analog, arc, ring (svg)
-    '.f-analog svg,.f-arc svg,.f-numbers svg{width:72cqh;height:72cqh;overflow:visible}',
-    '.f-ring svg{width:78cqh;height:78cqh;overflow:visible}',
+    // (a face never wider than its room: 72 % of a portrait screen's HEIGHT is wider than the screen, and the dial was cut off at its sides)
+    '.f-analog svg,.f-arc svg,.f-numbers svg{width:min(72cqh,88cqw);height:min(72cqh,88cqw);overflow:visible}',
+    '.f-ring svg{width:min(78cqh,92cqw);height:min(78cqh,92cqw);overflow:visible}',
     // words
     '.f-words{flex-direction:column}',
     '.f-words .g{display:grid;grid-template-columns:repeat(11,5.2cqh);gap:.4cqh 1cqh;font-weight:600;font-size:4.2cqh;text-align:center}',

@@ -323,8 +323,9 @@
 /* A TABLET HELD UPRIGHT WITH A WALL TABLET'S WIDTH (1,080 x 1,920; `data-hk-tall`, hk-menu-drawer.js: taller than 1.15 x
  * its width, a page 1,024 to 1,400 px wide). Its pill stays the wall tablet's (196: five across fill the width, where the
  * iPad's 170 would leave a hand's width unused), but its page is as tall as an iPad's held upright, so the pages that
- * the band lays out in a column take that arrangement: the weather's radar and days side by side over its tiles, the
- * cameras two across (nine fill the height), the energy page's cards a row each. The same values as the band's. */
+ * the band lays out in a column take that arrangement: the weather's radar over its days over its tiles (one column
+ * fills the height), the cameras and Live TV two across (nine cameras fill it), the energy page's cards a row each. The
+ * same values as the band's, but the weather's radar and days, which share a row in the band and stack here. */
 :root[data-hk-tall]:not([data-hk-zoomed]) {
   --hk-cols-5: repeat(6, minmax(0, 1fr));
   --hk-wtile-a: span 2;
