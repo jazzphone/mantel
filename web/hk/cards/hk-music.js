@@ -324,8 +324,8 @@
     '.mu[up] .front::before{grid-row:1}.mu[up] .front::after{grid-row:6}',
     '.mu[up] .front > .artbox{grid-column:1;grid-row:1 / 7;width:var(--np-a,264px);height:var(--np-a,264px);flex:none;align-self:center}',
     '.mu[up][cols="2"] .front > .ttl{grid-column:2;grid-row:2;margin-top:0}',
-    '.mu[up][cols="2"] .front > .tt{grid-column:2;grid-row:3;margin-top:4px;font-size:32px}',
-    '.mu[up][cols="2"] .front > .st{grid-column:2;grid-row:4;font-size:20px}',
+    '.mu[up][cols="2"] .front > .tt{grid-column:2;grid-row:3;margin-top:4px;font-size:34px}',
+    '.mu[up][cols="2"] .front > .st{grid-column:2;grid-row:4;font-size:22px}',
     '.mu[up][cols="2"] .front > .nx{grid-column:2;grid-row:5;margin-top:20px}',
     '.mu[up][cols="2"] .front > .hks{grid-row:7;margin-top:22px}',
     // ...on two or three columns, as tall as it is wide and no more (shrinking
