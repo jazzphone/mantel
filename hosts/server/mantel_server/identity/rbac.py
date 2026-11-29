@@ -60,6 +60,7 @@ FEATURE_DOMAINS: dict[str, frozenset[str]] = {
     "credentials": frozenset(),    # HA / MA credentials, secrets
     "audit": frozenset(),
     "timeline": frozenset(),       # the House Timeline's page (phase 19); each row still needs its own entity's view
+    "chores": frozenset(),         # a chore on the calendar ticked off, or back on (Chores block; calendar.chores_done)
 }
 FEATURES = tuple(FEATURE_DOMAINS)
 GARAGE_CLASSES = frozenset({"garage", "gate"})
@@ -474,6 +475,7 @@ DEFAULT_ROLES: dict[str, Role] = {r.name: r for r in (
         _g("allow", "configure", "feature", "profile", note="their own settings"),
         _g("allow", ("view", "control"), "feature", "music",
            note="the Music page; its speakers still only in their rooms; an Owner may deny it"),
+        _g("allow", ("view", "control"), "feature", "chores", note="their chores ticked off on the Chores block"),
         _g("deny", "*", "feature", "cameras", note="cameras off"),
         _g("deny", "*", "domain", "lock", note="no locks"),
         _g("deny", "*", "domain", "alarm_control_panel", note="no alarm"),
@@ -492,6 +494,8 @@ DEFAULT_ROLES: dict[str, Role] = {r.name: r for r in (
         _g("allow", ("view", "control", "control.sensitive", "history"), "area", SUBJECT_AREAS,
            note="what its room's dashboard shows; more by entity grants"),
         _g("allow", "view", "feature", "timeline", note="the Timeline's limited view: no names, no search"),
+        # (2026-11-29, the owner: "I get not allowed when I try and complete a chore") -- whoever stands at the tablet
+        _g("allow", ("view", "control"), "feature", "chores", note="the Chores block: any chore ticked off, or back on"),
         # TIMERS PEOPLE SET belong to no room, and every tablet shows a timer's last minute (docs/phase21/TIMER-SLIDE.md):
         # by name, never the timer domain, which is mostly automations' plumbing (no-motion, fan and House Timers)
         *(_g("allow", ("view", "control"), "entity", e, note="timers people set: every tablet shows and can start them")

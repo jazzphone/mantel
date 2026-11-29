@@ -165,6 +165,19 @@ class SettingsService:
             log.warning("refused a settings change of %s", scope)
             raise SettingsError("forbidden", f"may not change {scope}")
 
+    async def need_control(self, identity: Any, feature: str) -> None:
+        """A household action a save stands for (a chore ticked off): the RBAC ``control`` of ``feature``."""
+        try:
+            ok = (await _resolve(self.hooks.may_control(identity, feature))) is True
+        except Exception:  # noqa: BLE001 -- a failing hook refuses
+            log.exception("may_control failed; refusing")
+            ok = False
+        if not ok and await self.allowed(identity, Scope("house", "settings")):
+            ok = True                          # (who may configure the house may do what it stands for)
+        if not ok:
+            log.warning("refused %s", feature)
+            raise SettingsError("forbidden", f"may not control {feature}")
+
     # -- payloads -------------------------------------------------------------------------------
     def _items(self, key: str) -> list:
         return list(self.store.body("house", key).get("items") or [])
@@ -688,7 +701,13 @@ class SettingsService:
         """An event marked a chore or given a glyph from its sheet, or a day's chore ticked off (hk_core
         changes.calendar_mark), as an event's color is."""
         from hk_core.settings import changes as CH
-        await self.need(identity, Scope("house", "settings"))
+        # (a chore ticked off is the household's, as a to-do's is -- a Wall Tablet's, a child's: RBAC "chores"; marking an
+        # event a chore or giving it a glyph is configuring. 2026-11-29, the owner: "I get not allowed when I try and
+        # complete a chore")
+        if "day" in msg and "chore" not in msg and "glyph" not in msg:
+            await self.need_control(identity, "chores")
+        else:
+            await self.need(identity, Scope("house", "settings"))
         cal = self.house_settings().get("calendar") or {}
         try:
             change = CH.calendar_mark(cal, msg, self._today())

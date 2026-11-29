@@ -30,6 +30,9 @@ class SettingsHooks:
     the import brings over too (default: the hub's ReadProxy.read_server, only when fetch_ha_settings
     is the default too, so both come from the same Home Assistant)."""
     may_configure: Callable[[Any, Scope], bool | Awaitable[bool]] = deny_configure
+    # may_control(identity, feature) -> bool: a household action a save stands for that is not configuring (a chore
+    # ticked off, feature "chores"); deny by default
+    may_control: Callable[[Any, str], bool | Awaitable[bool]] = lambda identity, feature: False
     fetch_ha_settings: Callable[[], Awaitable[Any]] | None = None
     read_ha: Callable[[dict], Awaitable[Any]] | None = None
 
@@ -40,8 +43,9 @@ class SettingsHooks:
         if isinstance(hooks, cls):
             return hooks
         if isinstance(hooks, Mapping):
-            return cls(**{k: v for k, v in hooks.items() if k in ("may_configure", "fetch_ha_settings", "read_ha")})
+            return cls(**{k: v for k, v in hooks.items() if k in ("may_configure", "may_control", "fetch_ha_settings", "read_ha")})
         return cls(may_configure=getattr(hooks, "may_configure", deny_configure),
+                   may_control=getattr(hooks, "may_control", lambda identity, feature: False),
                    fetch_ha_settings=getattr(hooks, "fetch_ha_settings", None),
                    read_ha=getattr(hooks, "read_ha", None))
 
@@ -107,6 +111,27 @@ def rbac_may_configure(policy: Any = None, *, rbac_store: Any = None,
         decision = current_policy().decide(subject, "configure", None, rbac.Context(now=clock()),
                                            feature=feature_for(identity, scope))
         return decision.allowed is True
+    return may
+
+
+def rbac_may_control(policy: Any = None, *, rbac_store: Any = None,
+                     clock: Callable[[], float] = time.time) -> Callable[[Any, str], bool]:
+    """The ``may_control`` hook over P3.2's engine: ``control`` on a feature (``chores``). With the default roles: Owner,
+    Admin and Adult everywhere; Child and Wall Tablet the chores; Guest and Service nothing."""
+    from ..identity import rbac
+
+    def may(identity: Any, feature: str) -> bool:
+        if getattr(identity, "valid", True) is False:
+            return False
+        uid, urole, did, drole, door, fresh = _sides(identity)
+        if uid is None and urole is None and did is None and drole is None:
+            return False
+        kw = dict(user_role=urole, user_id=uid, device_role=drole, device_id=did,
+                  door=door if door in ("lan", "tunnel") else "tunnel", fresh_factor_at=fresh)
+        subject = rbac_store.subject(**kw) if rbac_store is not None else rbac.Subject(**kw)
+        pol = policy() if callable(policy) else policy if policy is not None else (
+            rbac_store.policy() if rbac_store is not None else rbac.Policy.build())
+        return pol.decide(subject, "control", None, rbac.Context(now=clock()), feature=feature).allowed is True
     return may
 
 

@@ -387,6 +387,23 @@ async def test_saves_check_shapes_and_answer_like_ha(svc, store):
     assert t["tablet"]["name"] == "Galley" and "parts" not in t["tablet"]
 
 
+async def test_a_chore_is_ticked_off_by_whoever_is_at_the_tablet_but_marked_only_by_who_configures(store):
+    # (2026-11-29, the owner: "I get not allowed when I try and complete a chore" -- from the wall tablet)
+    svc = S.SettingsService(store, S.SettingsHooks(may_configure=S.rbac_may_configure(clock=lambda: 1_000_000.0),
+                                                   may_control=S.rbac_may_control(clock=lambda: 1_000_000.0)), S.load_model())
+    day = __import__("datetime").date.today().isoformat()
+    for who in (TABLET, CHILD, ADULT):
+        got = await svc.save(who, {"type": "hk_frontend/calendar/mark", "key": "uid:trash", "day": day, "done": True})
+        assert got["chores_done"] == ["uid:trash@" + day]
+    with pytest.raises(S.SettingsError) as err:
+        await svc.save(GUEST, {"type": "hk_frontend/calendar/mark", "key": "uid:trash", "day": day, "done": False})
+    assert err.value.code == "forbidden"
+    for mark in ({"chore": True}, {"glyph": "mdi:broom"}, {"chore": True, "day": day, "done": True}):
+        with pytest.raises(S.SettingsError) as err:
+            await svc.save(TABLET, {"type": "hk_frontend/calendar/mark", "key": "uid:trash", **mark})
+        assert err.value.code == "forbidden"
+
+
 async def test_a_screen_save_with_the_version_it_opened_is_refused_once_that_version_is_old(svc, store):
     """SET-7: board/set's optional expect_version (from panel/get's versions) is checked against the stored
     version: the same saves and answers the new one; an older one is a `conflict` and writes nothing; none at
