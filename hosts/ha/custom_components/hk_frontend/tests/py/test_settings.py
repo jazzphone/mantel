@@ -548,7 +548,10 @@ def test_the_calendar_pane_and_its_days():
     for bad in ({"calendar": "yes"}, {"calendar_days": 0}, {"calendar_days": 8}, {"calendar_days": True},
                 {"calendar_days": "3"}):
         assert saver_options(bad) is None, bad
-    assert DEFAULTS["calendar"] == {"entities": [], "colors": {}, "keywords": [], "event_colors": {}}, "every calendar, coloured in turn, until chosen"
+    assert DEFAULTS["calendar"] == {"entities": [], "colors": {}, "keywords": [], "event_colors": {}, "people": [],
+                                    "countdowns": {"words": ["Birthday", "Vacation", "Trip"], "days": 120}, "meals": "", "view": "month",
+                                    "week_style": "columns", "hours": [7, 22], "event_marks": {}, "chores_done": []}, \
+        "every calendar, coloured in turn, until chosen; no people, marks or meals until set (2026-11-29)"
 
 
 def test_the_calendar_is_a_page_a_screen_can_have():
