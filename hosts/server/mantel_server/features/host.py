@@ -86,7 +86,7 @@ class FeatureHost:
         self.caller = FeatureCaller(app, self.acting_entities)
         self.house = MantelHouse(hub.store, hub.registry, tz=self._tz, caller=self.caller, now=self.now,
                                  links=self._camera_links,
-                                 accessories=self._accessory_names)
+                                 accessories=self._accessory_names, laundry=self._laundry_machines)
         self.own_house = OverlayHouse(self.house, self.own_state)
         self.feed = Feed()
         self.screens: dict[str, ScreenState] = {}
@@ -136,6 +136,11 @@ class FeatureHost:
         read when asked, since cameras_direct is installed after the features are."""
         cams = self.app.get("cameras_direct")
         return cams.sensor_links() if cams is not None else {}
+
+    def _laundry_machines(self) -> list[dict[str, Any]]:
+        """The machines Mantel watches (features/laundry.py), for the House port's ``laundry_machines`` (Laundry's notifications)."""
+        watch = self.app.get("laundry")
+        return list(watch.machines) if watch is not None else []
 
     # -- clocks and settings ------------------------------------------------------------------------
     def now(self) -> datetime:

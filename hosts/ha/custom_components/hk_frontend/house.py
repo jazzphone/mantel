@@ -68,6 +68,10 @@ class HaHouse:
         """No direct cameras in Home Assistant (hk_core/house.py): a camera's sensors are on its device."""
         return {}
 
+    def laundry_machines(self) -> list[dict[str, Any]]:
+        """No server to hold a machine's Done in Home Assistant (hk_core/house.py): Laundry's notifications are not offered here."""
+        return []
+
     def accessory_name(self, entity_id: str) -> str | None:
         """The name HK Settings -> Accessories gives it (accessories.current), read each time."""
         from . import accessories

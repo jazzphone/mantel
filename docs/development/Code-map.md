@@ -413,6 +413,7 @@ The decisions both hosts make the same way (Rule 2), in Python.
   - `calendars.py` — CALENDARS
   - `const.py` — Notifications' constants
   - `dnd.py` — DO NOT DISTURB
+  - `laundry.py` — LAUNDRY'S NOTIFICATIONS (phase 37, docs/phase37/PLAN.md; the "When It's Done" row of the Laundry page links here).
   - `migrate.py` — STORED OPTIONS MOVED FORWARD, once each (the host saves what comes back).
   - `rules.py` — WHAT A NOTIFICATION MEANS, without a host (hk_core; tested on its own)
   - `settings.py` — Notifications' HK Settings page (Features -> Notifications)

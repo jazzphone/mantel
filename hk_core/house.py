@@ -105,6 +105,12 @@ class House(Protocol):
         kind whatever its device class says (accessories.kind). A host with no such cameras answers {}; the
         notification code reads this with ``getattr``, so a House that leaves it out is the same as {}."""
 
+    def laundry_machines(self) -> list[dict[str, Any]]:
+        """The washers and dryers the host watches, as hk_core/laundry.py saves a machine ({id, name, kind, area, status, ...}):
+        Laundry's notifications follow them (hk_core/notifications/laundry.py). Only a host with a server that holds a machine's
+        Done has any (Mantel Server); Home Assistant's answers []. The notification code reads it with ``getattr``, so a House
+        that leaves it out is the same as []."""
+
     def accessory_name(self, entity_id: str) -> str | None:
         """The name the house's own settings give an accessory (HK Settings -> Accessories -> Name: Mantel's
         rename, apart from Home Assistant's friendly name), or None when it has none. The notifications read it
