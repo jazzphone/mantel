@@ -139,3 +139,24 @@ house's tablet scripts and want sensor expect:
 Only the tablet's own user ever runs this, so only the tablet writes it: a
 desk opening the same dashboard never gets a screensaver and never touches
 the switch.
+
+## Upright wall tablets (2026-11-28)
+
+A 1080 x 1920 tablet held tall draws the same pages as a landscape one, so most of them ended two thirds of the way down. What
+changed, and where each piece lives:
+
+- **A page as tall as an iPad's takes the iPad's page layouts**: `data-hk-tall` on the root (hk-menu-drawer.js `publishLeft`:
+  taller than 1.15 x its width, a page 1,024 to 1,400 px wide) turns on a block in `hk-responsive.css` that gives the cameras and
+  Live TV two across, the Weather page its radar over its days over its tiles, and the Energy and Power pages a card a row. It is
+  not the band's `data-hk-band`: the pill stays the wall tablet's 196 px, which fills 1,080 px; the iPad's 170 would leave a
+  hand's width over. An iPad or a 720 px tablet held tall is already in the band.
+- **The Music page puts what plays in a band across the foot** (`.mu[up]`, hk-music.js `_layout`): two columns on a screen taller
+  than wide become Browse above and the player below, where a hand reaches.
+- **The screensaver's slides end above the band and beside a pane**: every slide layer (`.en`, `.wx`, `.hkhol`, and now `.tm`)
+  has its room set in `hk-saver-css.js` for a pane at either side and for the band. The music slide's stack is centered between
+  the corner and the foot, and a band under it is no pane beside it (`pdown`, not `band`, which is the forecast's strip).
+- **A drawn face is never wider than its room** (`min(72cqh, 88cqw)`): in a portrait room 72 % of the height is wider than the room.
+
+What is left: the clock faces that are built from `cqw` units alone (Flip, Nixie Tubes, Words, Poster) are drawn for a room wider
+than tall and run over the sides, or stand small, as the Clock design on its own without a layout; with a layout (the owner's) they
+are sized by the layout's Size and fit.
