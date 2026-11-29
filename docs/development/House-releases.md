@@ -1269,3 +1269,23 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Hotfix `0.1.170-main.50f140900`: healthy, no error in the log, Mantel Link and HK Frontend reconnected, disk 45%. No
   Kiosk Satellite tablet to reload. DESIGN.md could not be read (/Volumes/config not mounted). Not yet seen on the
   upright tablet itself.
+
+## Hotfix 0.1.170-main.f9c409840 (2026-11-29)
+
+- The owner: "lets hotfix the house with all the changes that have been made!" and "There have been multiple sessions so
+  we need to include everything." The house ran hotfix 0.1.170-main.50f140900; everything on main since then ships (35
+  commits, every session's):
+  - Upright screens, controls at the bottom (953eebaf): Back in the tab bar; the Music page's player with its search and
+    Plays on inside it, the cover large or Up Next beside the controls by the queue, Compact as a choice
+    (`look.music_player`), the last song when nothing plays (shared with the Side Pane); Energy's range bar and
+    Security's taller keypad docked above the tab bar, with the cameras, doors and windows under Security's locks.
+  - The Laundry page as a built-in page, its controls, notifications and the HomeView page (033842f6 .. 5dd119c4).
+  - The family calendar: people by keyword, Week in columns, People and 4 Days, chores, meals and family blocks
+    (138df599, 3381da8c, 5970203b, 66954cf0, f9c40984), and the upright kitchen tablet's calendar (9971cbf5, 50207853).
+  - Home Grid up to 7 rows and Full Width Medium (318ac108, 6eb3f7fa); the Side Pane and TV section on DESIGN.md's
+    values (ab2b588d, b446a9b5, 70cc5f73).
+- Before: quick 7/7 and HK Frontend's suites all green on f9c40984 itself, from a /private/tmp worktree.
+- Hotfix `0.1.170-main.f9c409840`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
+  disk 46%. No Kiosk Satellite tablet to reload. The announcer's read-only airplay.json warning, as before. House
+  settings v279 the same day: the cars' 16 door and window sensors hidden (undo: settings_restore 278). Not yet seen on
+  the upright tablet itself.
