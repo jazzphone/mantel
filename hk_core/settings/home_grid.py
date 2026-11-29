@@ -148,6 +148,10 @@ CATALOG: dict[str, dict[str, Any]] = {
     # list, and the Energy page's rings over a period of the block's own
     "on_now": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"tap": "tap_target", "open": "on_now_open", "glyphs": "glyph_color"}},
     "todo": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"entity": "todo", "tap": "tap_target"}},
+    # the family blocks (2026-11-29; hk-calendar-family.js): Settings -> Calendar's countdowns, meals and people's chores
+    "countdowns": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"tap": "tap_target"}},
+    "meals": {"sizes": ("W", "T", "L", "XL"), "sources": (), "opts": {"tap": "tap_target"}},
+    "chores": {"sizes": ("W", "L", "XL", "XXL"), "sources": (), "opts": {}},
     "energy_rings": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"period": "period", "figures": "rings_figures", "tap": "tap_target"}},
     # THE INTERCOM (2026-11-03, docs/phase17/INTERCOM.md): a button that opens its sheet; Wide also shows the last rooms
     # picked. Always the sheet, so no When Tapped
@@ -418,7 +422,7 @@ def _music_show(v: Any) -> str:
 TIMELINE_SHOWS = ("auto", "latest", "digest")
 # what a calendar block shows (2026-11-29, the owner: "the calendar cards probably need more configuration options"):
 # Automatic is left out (each size its own); Month is also the older `month` switch
-CALENDAR_SHOWS = ("next", "month", "week")
+CALENDAR_SHOWS = ("next", "month", "week", "people")
 
 
 def _calendar_show(v: Any) -> str:

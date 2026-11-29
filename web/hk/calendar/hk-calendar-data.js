@@ -101,7 +101,7 @@
     // the keywords and the events' own colors, for a card's signature
     function colorSig() {
       var HS = window.hkSettings;
-      return HS && HS.get ? '|' + JSON.stringify([HS.get('calendar.keywords', []), HS.get('calendar.event_colors', {})]) : '';
+      return HS && HS.get ? '|' + JSON.stringify([HS.get('calendar.keywords', []), HS.get('calendar.event_colors', {}), HS.get('calendar.people', [])]) : '';
     }
     // AN EVENT'S BLOCK (2026-10-16, the user: the blocks were dim and hard to
     // read): its color as a tint over an opaque dark base, so the photo or the
@@ -299,6 +299,9 @@
       left: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
       right: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>',
       plus: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+      // (Everyone's picture in the People view: the house)
+      home: '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9H4z"/>' +
+        '<path d="M10 20v-5h4v5"/></svg>',
       clock:
         '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path ' +
         'd="M12 7v5l3 2"/></svg>',

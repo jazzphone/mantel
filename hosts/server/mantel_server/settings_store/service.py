@@ -684,6 +684,24 @@ class SettingsService:
         self._store([("house", "settings", self._apply_house({"calendar.event_colors": cur}))], actor, msg)
         return {"event_colors": cur}
 
+    async def _calendar_mark(self, identity, actor, msg):
+        """An event marked a chore or given a glyph from its sheet, or a day's chore ticked off (hk_core
+        changes.calendar_mark), as an event's color is."""
+        from hk_core.settings import changes as CH
+        await self.need(identity, Scope("house", "settings"))
+        cal = self.house_settings().get("calendar") or {}
+        try:
+            change = CH.calendar_mark(cal, msg, self._today())
+        except CH.Invalid as e:
+            raise SettingsError("invalid_format", fields={"key": str(e)}) from None
+        self._store([("house", "settings", self._apply_house(change))], actor, msg)
+        cal = self.house_settings().get("calendar") or {}
+        return {"event_marks": cal.get("event_marks") or {}, "chores_done": cal.get("chores_done") or []}
+
+    def _today(self) -> str:
+        from datetime import date
+        return date.today().isoformat()
+
     async def _board_set(self, identity, actor, msg):
         dash = msg["dashboard"]
         if not isinstance(dash, str) or not KEY_RE["board"].match(dash):

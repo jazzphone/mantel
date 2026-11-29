@@ -157,13 +157,14 @@
       // WHAT IT SHOWS (2026-11-29, the owner: "the calendar cards probably need more configuration options"): `show` -- Up Next (a
       // list at every size), Month, Week (the calendar week, a row a day: Tall and up) -- else Automatic, each size its own; the
       // older Month View switch (`month`) is Month
-      _view() { var c = this._config || {}; return c.show === 'next' || c.show === 'month' || c.show === 'week' ? c.show : c.month ? 'month' : 'auto'; }
+      _view() { var c = this._config || {}; return /^(next|month|week|people)$/.test(c.show || '') ? c.show : c.month ? 'month' : 'auto'; }
       _weekOn() { var z = this._cellSize(); return this._view() === 'week' && (z === 'T' || z === 'L' || z === 'XL' || z === 'FT' || z === 'FM'); }
       // what to read: today and the coming days, or (Month View, Extra Large) the weeks the month's grid shows
       _range() {
         var now = new Date();
         if (this._weekOn()) { var ws = weekStart(now); return [ws, addDays(ws, 7)]; }
         if (this._view() === 'next') return [day0(now), addDays(day0(now), this._days())];
+        if (this._view() === 'people') return [day0(now), addDays(day0(now), 1)];
         // (Extra Large: the month it shows, turned with its arrows)
         // (Large too, drawn by the kit: its month, whatever `month` says)
         if (/^(XL|FT|FM)$/.test(this._cellSize() || '') || (this._cellSize() === 'L' && this._kitOn())) { var m = this._mon || now,
@@ -351,6 +352,7 @@
         var cfg = this._config, view = this._view(), where = function (/** @type {any} */ e) { return cfg.location && e.loc ? ' · ' + e.loc : ''; };
         // WEEK (Tall and up): the calendar week, a row a day
         if (this._weekOn()) return done(this._kitWeek(K, k, now), 'Calendar, this week');
+        if (view === 'people' && sized !== 'S') return done(this._kitPeople(K, k, now), 'Today, by person');
         // MONTH ON A TALL BLOCK: the kit's month, its numbers at the small month's sizes (the older drawing's ran down to 9 px in a
         // 196 px column)
         if (sized === 'T' && view === 'month') {
@@ -463,6 +465,48 @@
           else if (evs.length > n) o += K.tx(ex + Math.floor(n / lines) * (cw + 16), ty + (n % lines) * LH, cw, 'kb', '+' + (evs.length - n) + ' more', 'pointer-events:none;' + dim);
           if (i < 6) o += K.box(X, y + dh - 0.5, w - 2 * X, 1, 'sep', 'pointer-events:none');
         }
+        return o;
+      }
+      // TODAY BY PERSON (2026-11-29, the owner's mockups: "Who's doing what"): a column a person (calendar.people, their pictures from
+      // Home Assistant), Everyone's last when it has anything -- their picture, name and what they are doing now or next, then their
+      // day's events still to come as cards in their color; a tap on one its sheet
+      /** @param {any} K @param {any} k @param {Date} now */
+      _kitPeople(K, k, now) {
+        var h = this.client, HS = window.hkSettings, esc2 = K.esc, d0 = day0(now), b0 = addDays(d0, 1), w = k.w, ht = k.h, X = k.X;
+        var ppl = (HS && HS.calendarPeople ? HS.calendarPeople() : []).slice(), evs = onDay(this._evs, d0), whoOf = function (/** @type {any} */ e) { return HS.eventPeople(e.cal, e.title); };
+        var cols = ppl.map(function (p) { return { p: p, evs: evs.filter(function (e) { return whoOf(e).some(function (q) { return q.id === p.id; }); }) }; });
+        var rest = evs.filter(function (e) { return !whoOf(e).length; });
+        if (rest.length || !cols.length) cols.push({ p: { id: '', name: 'Everyone', color: 'white' }, evs: rest });
+        var o = K.head(k, { g: K.glyph('mdi:calendar', 28, CAL_RED, true), title: 'Today', sub: 'Who’s doing what' }), n = cols.length, gap = 10;
+        var cw = (w - 2 * X - (n - 1) * gap) / n, av = Math.min(64, Math.round(cw * 0.5)), y0 = 76, shown = /** @type {any[]} */ ([]);
+        cols.forEach(function (c, i) {
+          var x = X + i * (cw + gap), whole = function (/** @type {any} */ e) { return e.allDay || (e.start <= d0 && e.end >= b0); };
+          var cur = c.evs.filter(function (e) { return !whole(e) && e.start <= now && e.end > now; })[0], nxt = c.evs.filter(function (e) { return !whole(e) && e.start > now; })[0];
+          var mins = nxt ? Math.round((nxt.start - now) / 60000) : 0;
+          var st = cur ? cur.title + ' now' : nxt ? (mins < 60 ? 'Next in ' + mins + ' min' : 'Free until ' + time(nxt.start).replace(':00', '')) : 'Free today';
+          var HC2 = window.hkCards, hue = (HC2 && HC2.PALETTE && HC2.PALETTE.chart) || {}, rgb = c.p.color === 'white' ? [235, 235, 240] : hue[c.p.color] || [255, 159, 10];
+          var pic = c.p.id && HS.personPic ? HS.personPic(c.p, h.states) : '';
+          var face = c.p.id ? '<span style="display:flex;align-items:center;justify-content:center;width:' + av + 'px;height:' + av + 'px;border-radius:50%;overflow:hidden;background:' +
+            rgba(rgb, 1) + ';color:#fff;font-weight:700;font-size:' + Math.round(av * 0.44) + 'px;text-shadow:none">' + (pic ? '<img alt="" src="' + esc2(pic) +
+            '" style="width:100%;height:100%;object-fit:cover">' : esc2(c.p.name.charAt(0).toUpperCase())) + '</span>'
+            : '<span style="display:flex;align-items:center;justify-content:center;width:' + av + 'px;height:' + av + 'px;border-radius:50%;background:' +
+              K.v('key-strong', 'rgba(255,255,255,.24)') + '">' + K.glyph('mdi:home', Math.round(av * 0.5), '#fff', true) + '</span>';
+          o += K.box(x + (cw - av) / 2, y0, av, av, '', 'pointer-events:none', face);
+          o += K.tx(x, y0 + av + 6, cw, 'kt', esc2(c.p.name), 'text-align:center;pointer-events:none');
+          o += K.tx(x, y0 + av + 30, cw, 'kb', esc2(st), 'text-align:center;font-size:15px;pointer-events:none');
+          var cy = y0 + av + 62, ch = 56, fits = Math.max(0, Math.floor((ht - k.E - cy + 6) / (ch + 6)));
+          var left = c.evs.filter(function (e) { return e.end > now; });
+          left.slice(0, fits).forEach(function (e, j) {
+            var idx = shown.push(e) - 1, mk = HS.eventMark ? HS.eventMark(e.title, e.uid) : { glyph: '' };
+            o += '<button type="button" class="hit" data-notap data-ev="' + idx + '" aria-label="' + esc2(e.title + ', ' + whenShort(e, d0, true)) + '" style="' + K.st(x, cy + j * (ch + 6), cw, ch) +
+              'border-radius:12px;background:' + rgba(evRgb(e, h), 0.30) + ';display:flex;flex-direction:column;justify-content:center;padding:0 10px;box-sizing:border-box;text-align:left">' +
+              '<span class="kb" style="font-size:13px;line-height:16px;color:' + K.v('ink-2', 'rgba(255,255,255,0.68)') + '">' + esc2(whenShort(e, d0, true)) + '</span>' +
+              '<span class="kt" style="font-size:15px;line-height:19px;display:flex;align-items:center;gap:5px">' + (mk.glyph ? K.glyph(mk.glyph, 16, '#fff', true) : '') +
+              '<span style="overflow:hidden;text-overflow:ellipsis">' + esc2(e.title) + '</span></span></button>';
+          });
+          if (left.length > fits && fits > 0) o += K.tx(x, ht - k.E - 18, cw, 'kb', '+' + (left.length - fits) + ' more', 'text-align:center;font-size:13px;pointer-events:none');
+        });
+        this._shown = shown;
         return o;
       }
       // THE CHOSEN DAY AND AFTER (Extra Large's list, Full Width Tall's): the day's events, then the next six days', each listed once

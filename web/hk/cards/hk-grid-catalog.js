@@ -269,6 +269,11 @@
       return Object.assign({ type: 'custom:hk-on-now-card' }, o.open === 'page' ? { open: 'page' } : {}, gl(o)); } },
     todo: { sizes: ['S', 'W', 'T', 'L', 'XL'], sources: [], opts: { entity: 'todo', tap: 'tap_target' }, card: function (s, o) {
       return Object.assign({ type: 'custom:hk-todo-card' }, o.entity ? { entity: o.entity } : {}); } },
+    // THE FAMILY BLOCKS (2026-11-29, the owner: "add these as cards ... for the Main dashboard too"; hk-calendar-family.js): what
+    // Settings -> Calendar says -- the countdown words, the meals calendar, the people's chores
+    countdowns: { sizes: ['S', 'W', 'T', 'L', 'XL'], sources: [], opts: { tap: 'tap_target' }, card: function () { return { type: 'custom:hk-family-card', kind: 'countdowns' }; } },
+    meals: { sizes: ['W', 'T', 'L', 'XL'], sources: [], opts: { tap: 'tap_target' }, card: function () { return { type: 'custom:hk-family-card', kind: 'meals' }; } },
+    chores: { sizes: ['W', 'L', 'XL', 'XXL'], sources: [], opts: {}, card: function () { return { type: 'custom:hk-family-card', kind: 'chores' }; } },
     // Small's figures (2026-11-12, the owner: "an option to always show the data, not just on tap"): On Tap (the default) or Always
     energy_rings: { sizes: ['S', 'W', 'T', 'L', 'XL'], sources: [], opts: { period: 'period', figures: 'rings_figures', tap: 'tap_target' }, card: function (s, o) {
       return Object.assign({ type: 'custom:hk-energy-rings-card', period: o.period || 'day' }, o.figures === 'always' ? { figures: 'always' } : {}); } },
@@ -843,7 +848,8 @@
     calendar: 'Calendar', battery: 'House Battery', people: 'People', vacuum: 'Vacuum', laundry: 'Laundry', tv: 'TV', swipe: 'Swipe', clock: 'Clock',
     room: 'Room', scene_suggested: 'Suggested Scene', action: 'Action', everything: 'Everything', cameras: 'Cameras',
     power: 'Power', music: 'Music', doors: 'Doors & Locks', live_tv: 'Live TV', water: 'Water',
-    on_now: 'On Now', todo: 'To-do', energy_rings: 'Energy Rings', timeline: 'Recent', intercom: 'Intercom', house_status: 'House Status', alert: 'Alert', home: 'Home' };
+    on_now: 'On Now', todo: 'To-do', countdowns: 'Countdowns', meals: 'Meals', chores: 'Chores',
+      energy_rings: 'Energy Rings', timeline: 'Recent', intercom: 'Intercom', house_status: 'House Status', alert: 'Alert', home: 'Home' };
 
   // ------------------------------------------------------------ an Alert's settings
   // AN ALERT'S ROWS (hk-grid-editor.js fields, for card `alert`): the headline, its own line, the accessory it counts the time

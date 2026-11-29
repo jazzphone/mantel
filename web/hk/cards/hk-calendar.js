@@ -49,7 +49,7 @@
   // READY: window.__hkSplitReady['cards/hk-calendar'] is a promise that resolves once the parts have run (and rejects if they
   // never come), so a page that imports this file and uses it at once awaits it first (web/home.js imp, hk-loader).
   var PARTS = ['hk-calendar-data.js', 'hk-calendar-sheet.js', 'hk-calendar-event.js', 'hk-calendar-page.js',
-               'hk-calendar-pane.js', 'hk-calendar-todo.js'];
+               'hk-calendar-pane.js', 'hk-calendar-todo.js', 'hk-calendar-family.js'];
   var PARTS_TRIES = 6;
   function partKey(file) { return file.replace(/\.js$/, ''); }
   function partsSettle(err) {
@@ -105,6 +105,10 @@
     });
   }
   // ------------------------------------------------------------ end of the parts loader
+  // AN EVENT'S GLYPHS to choose from on its sheet (2026-11-29): the house's chores first, then what a family's calendar holds
+  var GLYPHS = ['mdi:broom', 'mdi:dishwasher', 'mdi:washing-machine', 'mdi:trash-can', 'mdi:vacuum', 'mdi:bed', 'mdi:sprout', 'mdi:dog',
+                'mdi:silverware-fork-knife', 'mdi:cart', 'mdi:toothbrush', 'mdi:book-open-variant', 'mdi:school', 'mdi:soccer', 'mdi:basketball',
+                'mdi:music', 'mdi:car', 'mdi:stethoscope', 'mdi:cake-variant', 'mdi:airplane'];
 
   whenBase(function (C) {
   if (window.hkCalendar) return;              // double-load guard
@@ -112,7 +116,7 @@
 
   var addDays, addMonths, askDelete, bars, bigTime, calIds, calName, can, changed, closeSheet, create, day0, DAY_MS,
       DOW, DOW_LONG, dows, edge, edit_, eventStyle, evRgb, failedLine, FLAT_EVENT_CSS, fromAny, HkCalendarCard,
-      HkCalendarPaneCard, HkTodoCard, hourLabel, howLong, IC, isoLocal, lanes, load, longDay, MON, MON3, newAt, norm,
+      HkCalendarPaneCard, HkFamilyCard, HkTodoCard, hourLabel, howLong, IC, isoLocal, lanes, load, longDay, MON, MON3, newAt, norm,
       onDay, ownDay, parseYmd, payload, remove, repeatLabel, rgba, rgbOf, sameDay, setWeekStart, show, soon, span,
       store, time, tshort, update, weekStart, whenDetail, WHITE, writer, ymd;
   function kit() {
@@ -128,7 +132,7 @@
     create = K.create; day0 = K.day0; DAY_MS = K.DAY_MS; DOW = K.DOW; DOW_LONG = K.DOW_LONG; dows = K.dows;
     edge = K.edge; edit_ = K.edit_; eventStyle = K.eventStyle; evRgb = K.evRgb; failedLine = K.failedLine;
     FLAT_EVENT_CSS = K.FLAT_EVENT_CSS; fromAny = K.fromAny; HkCalendarCard = K.HkCalendarCard;
-    HkCalendarPaneCard = K.HkCalendarPaneCard; HkTodoCard = K.HkTodoCard; hourLabel = K.hourLabel;
+    HkCalendarPaneCard = K.HkCalendarPaneCard; HkTodoCard = K.HkTodoCard; HkFamilyCard = K.HkFamilyCard; hourLabel = K.hourLabel;
     howLong = K.howLong; IC = K.IC; isoLocal = K.isoLocal; lanes = K.lanes; load = K.load; longDay = K.longDay;
     MON = K.MON; MON3 = K.MON3; newAt = K.newAt; norm = K.norm; onDay = K.onDay; ownDay = K.ownDay;
     parseYmd = K.parseYmd; payload = K.payload; remove = K.remove; repeatLabel = K.repeatLabel; rgba = K.rgba;
@@ -176,6 +180,10 @@
       'Today’s events and the coming days’, as the screensaver’s calendar pane shows them.',
       C && [{ name: 'days', selector: { number: { min: 1, max: 7, mode: 'box' } } }],
       function () { return { days: 2 }; });
+    register('hk-family-card', HkFamilyCard, 'HK Family',
+      'The family calendar’s Countdowns, Meals or Chores, as a Home Grid block (Settings → Calendar names the words, the calendar and the lists).',
+      C && [{ name: 'kind', selector: { select: { options: [{ value: 'countdowns', label: 'Countdowns' }, { value: 'meals', label: 'Meals' }, { value: 'chores', label: 'Chores' }] } } }],
+      function () { return { kind: 'countdowns' }; });
     register('hk-todo-card', HkTodoCard, 'HK To-do',
       'A to-do list as the Reminders widget shows it: how many are left and the items to tick off.',
       C && [{ name: 'entity', selector: { entity: { domain: 'todo' } } }],
@@ -206,6 +214,15 @@
         // (the sheets' .lab pulls what follows up 10 px: not here)
         '.colc .lab{margin-bottom:0}',
         '.cols{display:flex;justify-content:space-between;margin-top:14px}',
+        // A CHORE, AND ITS GLYPH (_marks): the iOS switch; the glyphs a grid of 44 px keys, the one it wears white
+        '.mkc .lab{margin-bottom:0;align-items:center}',
+        '.sw{position:relative;width:51px;height:31px;border-radius:calc(31px / 2);border:0;padding:0;background:rgba(120,120,128,0.32);cursor:pointer;transition:background .22s}',
+        '.sw i{position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .22s}',
+        '.sw.on{background:#30d158}.sw.on i{transform:translateX(20px)}',
+        '.gly{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin-top:12px}',
+        '.gly button{height:44px;border-radius:12px;border:0;background:rgba(255,255,255,0.10);color:rgba(255,255,255,0.92);display:flex;align-items:center;justify-content:center;' +
+          'cursor:pointer;padding:0}',
+        '.gly button hk-icon{--mdc-icon-size:24px}.gly button.on{background:#fff;color:#1c1c1e}',
         '.cols button{width:24px;height:24px;border-radius:50%;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;',
         '  box-shadow:0 0 0 0 transparent;transition:box-shadow .15s}',
         '.cols button.on{box-shadow:0 0 0 2px rgba(30,30,32,1),0 0 0 4px #fff}',
@@ -461,7 +478,7 @@
           var when = '<div class="when"><div class="calc"><i style="background:' + rgba(rgb, 1) + '"></i>' + esc(calName(h, ev.cal)) +
             (sl && !one ? '<span class="soon">' + esc(sl) + '</span>' : '') + '</div>' +
             '<div class="t">' + esc(bigTime(ev)) + '</div><div class="d">' + esc([longDay(ev.start), howLong(ev)].filter(Boolean).join(' · ')) + '</div></div>';
-          var colors = this._colors(h, ev);
+          var colors = this._colors(h, ev) + this._marks(ev);
           var acts = edit || del ? '<div class="acts">' + (edit ? '<button data-a="edit">Edit</button>' : '') +
             (del ? '<button class="rm" data-a="del">Delete</button>' : '') + '</div>'
             : (this._day ? '<div class="ro">Home Assistant can’t edit this calendar, so its events can’t be changed or deleted here.</div>' : '');
@@ -511,6 +528,38 @@
               var rgb = k === 'white' ? WHITE : hue[k] || [255, 159, 10];
               return '<button data-a="col" data-v="' + k + '" class="' + (k === cur ? 'on' : '') + '" aria-label="' + k + '" style="background:' + rgba(rgb, 1) + '"></button>';
             }).join('') + '</div></div>';
+        }
+        // A CHORE, AND ITS GLYPH (2026-11-29, the owner: "mark them as chores...add glyphs would be great too"): for the series, as
+        // its color is (calendar.event_marks through hk_frontend/calendar/mark) -- a chore shows on the Chores block, to tick off
+        // each day; the glyph beside its title everywhere it is drawn. None of its own: its keyword's glyph, shown, not set
+        _marks(ev) {
+          var HS = window.hkSettings;
+          if (!HS || !HS.eventMark) return '';
+          var key = HS.eventKey(ev.title, ev.uid), m = this._mk && this._mk.k === key ? this._mk.m : HS.eventMark(ev.title, ev.uid);
+          var own = ((HS.get('calendar.event_marks', {}) || {})[key] || {}).glyph, mine = this._mk && this._mk.k === key ? this._mk.own : own;
+          return '<div class="card mkc"><div class="lab"><span>Chore</span><button class="sw' + (m.chore ? ' on' : '') + '" data-a="chore" role="switch" aria-checked="' + m.chore +
+            '" aria-label="A chore, ticked off each day on the Chores block"><i></i></button></div>' +
+            '<div class="lab" style="margin-top:14px"><span>Glyph</span>' + (mine ? '<button class="auto" data-a="glyph" data-v="">None</button>' :
+              m.glyph ? '<span class="n">Matches a Keyword</span>' : '') + '</div><div class="gly">' +
+            GLYPHS.map(function (g) {
+              return '<button data-a="glyph" data-v="' + g + '" class="' + (g === m.glyph ? 'on' : '') + '" aria-label="' + esc(g.split(':')[1].replace(/-/g, ' ')) + '"><hk-icon icon="' + g +
+                '"></hk-icon></button>';
+            }).join('') + '</div></div>';
+        }
+        _setMark(change) {
+          var h = this.client, ev = this._ev, HS = window.hkSettings, self = this;
+          if (!h || !ev || !HS || !HS.eventMark) return;
+          var key = HS.eventKey(ev.title, ev.uid), m = Object.assign({}, this._mk && this._mk.k === key ? this._mk.m : HS.eventMark(ev.title, ev.uid));
+          var own = this._mk && this._mk.k === key ? this._mk.own : ((HS.get('calendar.event_marks', {}) || {})[key] || {}).glyph || '';
+          if ('glyph' in change && change.glyph === own) change.glyph = '';      // its own again: none
+          if ('chore' in change) m.chore = change.chore;
+          if ('glyph' in change) { own = change.glyph; m.glyph = change.glyph || ''; }
+          this._mk = { k: key, m: m, own: own };
+          this._paint();
+          writer(h).callWS(Object.assign({ type: 'hk_frontend/calendar/mark', key: key }, change)).catch(function (e) {
+            console.warn('[hk-calendar] the mark', e);
+            self._mk = null; self._paint();
+          });
         }
         _setColor(color) {
           var h = this.client, ev = this._ev, HS = window.hkSettings, self = this;
@@ -568,6 +617,8 @@
           }
           var a = b.getAttribute('data-a');
           if (a === 'col') { this._setColor(b.getAttribute('data-v')); return; }
+          if (a === 'chore') { this._setMark({ chore: b.getAttribute('aria-checked') !== 'true' }); return; }
+          if (a === 'glyph') { this._setMark({ glyph: b.getAttribute('data-v') || null }); return; }
           if (a === 'edit') edit_(h, ev);
           else if (a === 'del') askDelete(h, ev, function () { X.close(); });
         }

@@ -373,6 +373,16 @@ async def test_saves_check_shapes_and_answer_like_ha(svc, store):
         {"event_colors": {"event-1": "teal"}}
     with pytest.raises(S.SettingsError):
         await svc.save(OWNER, {"type": "hk_frontend/calendar/color", "key": "event-1", "color": "plaid"})
+    # (2026-11-29) an event a chore with a glyph, a day's chore ticked off, and the chore unmarked
+    got = await svc.save(OWNER, {"type": "hk_frontend/calendar/mark", "key": "uid:trash", "chore": True, "glyph": "mdi:trash-can"})
+    assert got["event_marks"] == {"uid:trash": {"chore": True, "glyph": "mdi:trash-can"}}
+    day = __import__("datetime").date.today().isoformat()
+    got = await svc.save(OWNER, {"type": "hk_frontend/calendar/mark", "key": "uid:trash", "day": day, "done": True})
+    assert got["chores_done"] == ["uid:trash@" + day]
+    got = await svc.save(OWNER, {"type": "hk_frontend/calendar/mark", "key": "uid:trash", "chore": False, "glyph": None})
+    assert got["event_marks"] == {}
+    with pytest.raises(S.SettingsError):
+        await svc.save(OWNER, {"type": "hk_frontend/calendar/mark", "key": "uid:trash", "glyph": "a broom"})
     t = await svc.save(OWNER, {"type": "hk_frontend/tablet/set", "tablet": "kitchen", "changes": {"name": "Galley"}})
     assert t["tablet"]["name"] == "Galley" and "parts" not in t["tablet"]
 
