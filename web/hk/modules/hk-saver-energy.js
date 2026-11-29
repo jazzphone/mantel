@@ -153,6 +153,8 @@
     // TALL (a portrait screen, the phone preview): the rings above the readings
     '.en[tall] .enbody{flex-direction:column;gap:calc(48px * var(--z))}',
     '.en[tall] .ennote{display:none}',
+    // (the readings on the foot's own margins -- the corner's 44 -- so the slide's left edge is one line from the time down)
+    '.en[tall] .enread{width:calc(100% - 88px * var(--z))}',
     '.en[tall] .enfoot{flex-direction:column;gap:calc(18px * var(--z))}',
     '.en[tall] .fg.mo{margin-left:0;padding-left:0;border-left:0}',
     '.en[tall] .fg .its{flex-wrap:wrap;row-gap:calc(14px * var(--z))}'

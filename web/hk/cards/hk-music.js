@@ -313,6 +313,24 @@
     '.mu:not([cols="1"]) .left > .pon,.mu:not([cols="1"]) .left > .house,.mu:not([cols="1"]) .front > :not(.artbox){width:var(--mu-aw,100%);max-width:100%;align-self:center;box-sizing:border-box}',
     '.artbox{flex:1 1 auto;min-height:120px;container-type:size;display:flex;align-items:center;justify-content:center}',
     '.mu[cols="1"] .artbox{flex:none;height:min(78vw,330px)}',
+    // HELD UPRIGHT ([up], _layout: two columns on a screen taller than it is wide -- 1080 x 1920, an iPad): what plays is a band
+    // across the foot, where a hand reaches -- the cover beside the speaker, the song, the artist and what is next, the
+    // controls across under them -- and Browse takes the height above it, in the whole width
+    '.mu[up][cols="2"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;row-gap:20px}',
+    '.mu[up] .right{grid-row:1;grid-column:1;--hk-lib-foot:0px}',
+    '.mu[up] .left{grid-row:2;grid-column:1;padding:24px;box-sizing:border-box;background:' + M.bg + ';border:' + M.border + ';border-radius:' + M.radius +
+      ';box-shadow:var(--hk-look-shadow, 0 6px 18px rgba(0,0,0,0.10))}',
+    '.mu[up] .front{flex:none;display:grid;grid-template-columns:var(--np-a,264px) minmax(0,1fr);',
+    '  grid-template-rows:minmax(0,1fr) auto auto auto auto minmax(0,1fr) auto;column-gap:28px}',
+    '.mu[up][cols="2"] .front > :not(.artbox){width:auto;max-width:none;align-self:stretch;grid-column:1 / -1}',
+    '.mu[up] .front::before,.mu[up] .front::after{content:"";grid-column:2}',
+    '.mu[up] .front::before{grid-row:1}.mu[up] .front::after{grid-row:6}',
+    '.mu[up] .front > .artbox{grid-column:1;grid-row:1 / 7;width:var(--np-a,264px);height:var(--np-a,264px);flex:none;align-self:center}',
+    '.mu[up][cols="2"] .front > .ttl{grid-column:2;grid-row:2;margin-top:0}',
+    '.mu[up][cols="2"] .front > .tt{grid-column:2;grid-row:3;margin-top:4px;font-size:34px}',
+    '.mu[up][cols="2"] .front > .st{grid-column:2;grid-row:4;font-size:22px}',
+    '.mu[up][cols="2"] .front > .nx{grid-column:2;grid-row:5;margin-top:20px}',
+    '.mu[up][cols="2"] .front > .hks{grid-row:7;margin-top:22px}',
     // ...on two or three columns, as tall as it is wide and no more (shrinking
     // when the window is short): the song and the controls right under it,
     // the spare room at the column's foot -- not centered in it, which left a
@@ -735,7 +753,8 @@
       if (!this._e) return;
       var w = this.clientWidth || this.getBoundingClientRect().width;
       if (!w) return;
-      var cols = w >= COLS3 ? 3 : w >= COLS2 ? 2 : 1, changed = cols !== this._cols;
+      var cols = w >= COLS3 ? 3 : w >= COLS2 ? 2 : 1, ws = C.winSize(), up = cols === 2 && ws.h > 1.15 * ws.w, changed = cols !== this._cols;
+      if (up !== !!this._up && this._e.mu) { this._up = up; this._e.mu.toggleAttribute('up', up); this._hkSig = null; }
       if (changed) {
         this._cols = cols;
         // A NEW COLUMN COUNT IS LAID, NOT ANIMATED (2026-10-13): the page is

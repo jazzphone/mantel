@@ -320,6 +320,27 @@
 }
 
 
+/* A TABLET HELD UPRIGHT WITH A WALL TABLET'S WIDTH (1,080 x 1,920; `data-hk-tall`, hk-menu-drawer.js: taller than 1.15 x
+ * its width, a page 1,024 to 1,400 px wide). Its pill stays the wall tablet's (196: five across fill the width, where the
+ * iPad's 170 would leave a hand's width unused), but its page is as tall as an iPad's held upright, so the pages that
+ * the band lays out in a column take that arrangement: the weather's radar over its days over its tiles (one column
+ * fills the height), the cameras and Live TV two across (nine cameras fill it), the energy page's cards a row each. The
+ * same values as the band's, but the weather's radar and days, which share a row in the band and stack here. */
+:root[data-hk-tall]:not([data-hk-zoomed]) {
+  --hk-cols-5: repeat(6, minmax(0, 1fr));
+  --hk-wtile-a: span 2;
+  --hk-wtile-b: span 3;
+  --hk-wx-pair: minmax(0, 1fr);
+  --hk-wx-tile-h: 172px;
+  --hk-cameras: repeat(2, minmax(0, 1fr));
+  --hk-tv-cols: repeat(2, minmax(0, 1fr));
+  --hk-energy-cols: repeat(2, minmax(0, 1fr));
+  --hk-energy-hero: 1 / -1;
+  --hk-energy-hl: 1 / -1;
+  --hk-energy-day: 1 / -1;
+  --hk-energy-one: 1 / -1;
+}
+
 /* THE ROOMY HALF OF THE BAND. A 1,280 px tablet with the menu
  * open has a 932 px page to lay out -- a third wider than an iPad mini's 706
  * -- and the iPad's squeezes look wrong there: a 545 px keypad. From 860 px

@@ -115,7 +115,7 @@
       // until the clock is back over it
       ':host([ckgen][fcslide]) .fc,:host([ckgen][fcout]) .fc{display:block}',
       // ...beside the pane; and what sits along the bottom steps aside for it
-      ':host([pane]) .en,:host([pane]) .wx,:host([pane]) .hkhol{right:var(--hk-pane-w,' + PANE_W + 'px)}',
+      ':host([pane]) .en,:host([pane]) .wx,:host([pane]) .hkhol,:host([pane]) .tm{right:var(--hk-pane-w,' + PANE_W + 'px)}',
       ':host([enslide]) .info > hk-screensaver-now-card,:host([enslide]) .info > hk-timer-strip-card,',
       ':host([wxslide]) .info > hk-screensaver-now-card,:host([wxslide]) .info > hk-timer-strip-card,',
       ':host([hlslide]) .info > hk-screensaver-now-card,:host([hlslide]) .info > hk-timer-strip-card{opacity:0}',
@@ -309,7 +309,7 @@
       '  box-shadow:18px 0 44px rgba(0,0,0,.42),3px 0 12px rgba(0,0,0,.26)}',
       ':host([pside]) .ph[pw] img.fg{left:var(--hk-pane-w,0px)}',
       ':host([pside]) .ph[pw] .mowrap,:host([pside]) .ph[pw] .phscrim{right:0;left:var(--hk-pane-w,0px)}',
-      ':host([pside][pane]) .ck,:host([pside][pane]) .en,:host([pside][pane]) .wx,:host([pside][pane]) .hkhol{right:0;left:var(--hk-pane-w,' + PANE_W + 'px)}',
+      ':host([pside][pane]) .ck,:host([pside][pane]) .en,:host([pside][pane]) .wx,:host([pside][pane]) .hkhol,:host([pside][pane]) .tm{right:0;left:var(--hk-pane-w,' + PANE_W + 'px)}',
       ':host([pside][pane]) .info{left:var(--hk-pane-w,' + PANE_W + 'px)}',
       ':host([pside][pane]) .fc,:host([pside][pane]) .fcb,:host([pside][pane]) .mu .mbody{right:0;left:var(--hk-pane-w,0px)}',
       // UPRIGHT ([pdown], hk-saver-pane.js layoutPane): the pane is the Dashboard's band across the foot, and everything that
@@ -318,7 +318,7 @@
         'border-top:1px solid rgba(255,255,255,0.10);box-shadow:0 -18px 44px rgba(0,0,0,.42),0 -3px 12px rgba(0,0,0,.26)}',
       ':host([pdown]) .ph[pw] img.fg{left:0;width:100%;height:calc(100% - var(--hk-pane-h,0px))}',
       ':host([pdown]) .ph[pw] .mowrap,:host([pdown]) .ph[pw] .phscrim,:host([pdown]) .ph[pw] .ttl,:host([pdown]) .ph[pw] .tb,' +
-        ':host([pdown][pane]) .ck,:host([pdown][pane]) .en,:host([pdown][pane]) .wx,:host([pdown][pane]) .hkhol,:host([pdown][pane]) .lay,' +
+        ':host([pdown][pane]) .ck,:host([pdown][pane]) .en,:host([pdown][pane]) .wx,:host([pdown][pane]) .hkhol,:host([pdown][pane]) .tm,:host([pdown][pane]) .lay,' +
         ':host([pdown][pane]) .fc,:host([pdown][pane]) .fcb,:host([pdown][pane]) .mu .mbody{bottom:var(--hk-pane-h,0px)}',
       // ...AND ACROSS THE TOP ([ptop], 2026-11-28): the band at the top, its rule and its shadow toward the photos under it, and
       // what stepped aside for it starting under it
@@ -564,7 +564,7 @@
       // (hkSaverFaces, THE BOTTOM ROW): on its 7.3-unit margin, 6.1 up, its picture as tall as a reading's box (14),
       // its title and artist the readings' sizes (3.7, 2.9), no wider than the row's left 40 % -- the face's units:
       // its 1cqmin is 1vmin on a screen without the pane; beside one, the corners are in the pane. Upright, it sits
-      // above the readings with 4 units between: two rows of them (2 x 14 + 4), or one for two readings or fewer
+      // above the readings with 4 units between: two rows of them (2 x 14 + 4), or one for three readings or fewer
       // ([fcn]: how many, from the face), or none
       ':host([fcbig][forecast]:not([pane])) .info,:host([fcbig][fcslide]:not([pane])) .info{--hk-ss-status-top:13.1vmin;--hk-ss-status-right:7.3vmin;',
       '  --hk-ss-status-width:calc(100vw - 44.6vmin);--hk-ss-status-l1:3.7vmin;--hk-ss-status-l2:2.9vmin;',
@@ -572,7 +572,8 @@
       '  --hk-ss-now-max:calc(40vw - 7.3vmin)}',
       '@media (max-aspect-ratio:1/1){:host([fcbig][forecast]:not([pane])) .info,:host([fcbig][fcslide]:not([pane])) .info{',
       '  --hk-ss-now-bottom:calc(6.1vmin + 32vmin + 4vmin);--hk-ss-corner-bottom:calc(6.1vmin + 32vmin + 4vmin);--hk-ss-now-max:calc(100vw - 14.6vmin)}',
-      '  :host([fcbig][fcn="1"]:not([pane])) .info,:host([fcbig][fcn="2"]:not([pane])) .info{--hk-ss-now-bottom:calc(6.1vmin + 14vmin + 4vmin);--hk-ss-corner-bottom:calc(6.1vmin + 14vmin + 4vmin)}',
+      '  :host([fcbig][fcn="1"]:not([pane])) .info,:host([fcbig][fcn="2"]:not([pane])) .info,',
+      '  :host([fcbig][fcn="3"]:not([pane])) .info{--hk-ss-now-bottom:calc(6.1vmin + 14vmin + 4vmin);--hk-ss-corner-bottom:calc(6.1vmin + 14vmin + 4vmin)}',
       '  :host([fcbig][fcn="0"]:not([pane])) .info{--hk-ss-now-bottom:6.1vmin;--hk-ss-corner-bottom:6.1vmin}}',
       // PHOTO TITLES: the album's name and the year, bottom right, over a dark fade of its own (in the photo's layer,
       // so it fades with its photo); in the photo's own box, beside a pane

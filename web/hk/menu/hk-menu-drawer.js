@@ -225,6 +225,11 @@
       var sa = window.hkCards && window.hkCards.safeArea ? window.hkCards.safeArea() : { left: 0, right: 0 };
       var pw = (IW() || 0) - pageLeft - ps.r - Math.max(0, sa.left - pageLeft) - Math.max(0, sa.right - ps.r);
       var band = pw > M.NARROW && pw < M.TAB_MIN ? (pw >= BAND_WIDE ? 'wide' : 'narrow') : null;
+      // A TABLET HELD UPRIGHT with the room of a wall tablet (1080 x 1920) is no band: its pill is the wall tablet's. But its pages
+      // are as tall as an iPad's held upright, so they take the iPad's page layouts -- the cameras two across, the energy page
+      // in a column (hk-responsive.css, [data-hk-tall])
+      var tall = !band && pw >= M.TAB_MIN && pw < 1400 && (IH() || 0) > 1.15 * (IW() || 1);
+      if (tall !== de.hasAttribute('data-hk-tall')) { if (tall) de.setAttribute('data-hk-tall', ''); else de.removeAttribute('data-hk-tall'); }
       if (band !== de.getAttribute('data-hk-band')) {
         if (band) de.setAttribute('data-hk-band', band); else de.removeAttribute('data-hk-band');
       }
