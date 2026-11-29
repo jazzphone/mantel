@@ -407,6 +407,45 @@ def allowed(role: str, state: str) -> bool:
     return role in LIVE or (role != "smart" and settable(state))
 
 
+def stops(m: Mapping[str, Any], entries: Mapping[str, Mapping[str, Any]], states: Mapping[str, Any]) -> dict[str, Any]:
+    """Pause, resume and stop as the machine offers them (hk-laundry.js `controls`, the same): its status select's own options
+    (pause / run, resume or start / stop or cancel), else its buttons; each {entity, service, option?}; `why` when its Remote
+    Control is off (the machine refuses them then)."""
+    out: dict[str, Any] = {"pause": None, "resume": None, "stop": None, "why": None}
+    anchor = next((m.get(r) for r in ("status", "phase", "time") if m.get(r) and entries.get(m.get(r) or "")), None)
+    e0 = entries.get(anchor or "") or {}
+    dev = _key(anchor or "", e0) if anchor else ""
+    if not dev:
+        return out
+    for eid in sorted(x for x, e in entries.items() if _key(x, e) == dev and states.get(x)):
+        d, oid = eid.split(".", 1)
+        if d == "select":
+            raw = ((states.get(eid) or {}).get("a") or {}).get("options")
+            raw = raw if isinstance(raw, list) else []
+            tid = [tidy(x) for x in raw]
+
+            def opt(names: tuple[str, ...]) -> Any:
+                return next((raw[tid.index(n)] for n in names if n in tid), None)
+            p, r, s = opt(("pause",)), opt(("run", "resume", "start")), opt(("stop", "cancel"))
+            if p and not out["pause"]:
+                out["pause"] = {"entity": eid, "service": "select.select_option", "option": p}
+            if r and p and not out["resume"]:
+                out["resume"] = {"entity": eid, "service": "select.select_option", "option": r}
+            if s and not out["stop"]:
+                out["stop"] = {"entity": eid, "service": "select.select_option", "option": s}
+        elif d == "button":
+            if "pause" in oid and not out["pause"]:
+                out["pause"] = {"entity": eid, "service": "button.press"}
+            elif "resume" in oid and not out["resume"]:
+                out["resume"] = {"entity": eid, "service": "button.press"}
+            elif re.search(r"(^|_)(stop|cancel|stopreset)(_|$)", oid) and not out["stop"]:
+                out["stop"] = {"entity": eid, "service": "button.press"}
+    rm = _s(states, m.get("remote"))
+    if rm is not None and not is_on(rm) and (out["pause"] or out["stop"]):
+        out["why"] = f"Turn on Remote Control on the {str(m.get('name') or 'machine').lower()} to pause or stop it here."
+    return out
+
+
 def panel(m: Mapping[str, Any], entries: Mapping[str, Mapping[str, Any]], states: Mapping[str, Any], state: str) -> dict[str, Any]:
     """What a screen shows of a machine's controls (hk-laundry.js `panel`, the same rows; the iPhone's Laundry and CarPlay read it
     from /api/app/laundry and send each change through the app's command route). Each row: {role, name, entity, can} and its
@@ -441,7 +480,9 @@ def panel(m: Mapping[str, Any], entries: Mapping[str, Mapping[str, Any]], states
             why = (f"Turn the {who} on first." if power and not power["on"] else
                    f"Turn on Smart Control at the {who} to start it here." if ctl.get("smart") else f"Start it at the {who}.")
         start = {"entity": ctl["start"], "ok": ok, "why": why}
+    halt = stops(m, entries, states)
     return {"power": power, "start": start, "locked": not settable(state), "live": rows(("wrinkle", "light")),
+            "pause": halt["pause"], "resume": halt["resume"], "stop": halt["stop"], "why": halt["why"],
             "settings": rows(("cycle", "temperature", "spin", "dry_level", "dry_time")), "options": rows(OPTIONS),
             "when": rows(("delay", "finish_by"))}
 

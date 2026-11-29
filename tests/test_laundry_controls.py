@@ -46,6 +46,7 @@ STATES = {
     "switch.combo_wrinkle_prevent": {"s": "off"}, "light.combo_drum_light": {"s": "off"}, "switch.combo_extra_rinse": {"s": "off"},
     "switch.combo_bubble_soak": {"s": "off"}, "switch.combo_auto_detergent": {"s": "on"}, "switch.combo_auto_softener": {"s": "on"},
     "number.combo_delay_start": {"s": "0.0"}, "time.combo_finish_by": {"s": "unknown"}, "button.combo_start": {"s": "unknown"},
+    "button.combo_pause": {"s": "unknown"}, "button.combo_stop": {"s": "unknown"},
 }
 M = {"id": "combo", "name": "Washer & Dryer", "kind": "combo", "status": "sensor.combo_machine_state", "phase": "sensor.combo_job_state"}
 
@@ -171,3 +172,15 @@ def test_the_apps_panel():
     assert off["start"]["why"] == "Turn on Smart Control at the washer to start it here."
     dark = LA.panel(M, ENTRIES, {**STATES, "switch.combo_power": {"s": "off"}}, "off")
     assert dark["start"]["why"] == "Turn the washer on first."
+
+
+def test_pause_and_stop_for_the_apps():
+    p = LA.panel(M, ENTRIES, STATES, "drying")
+    assert p["pause"] == {"entity": "button.combo_pause", "service": "button.press"}
+    assert p["stop"] == {"entity": "button.combo_stop", "service": "button.press"} and p["resume"] is None and p["why"] is None
+    sel_dev = {"select.w_machine_state": {"device_id": "w"}}
+    st = {"select.w_machine_state": {"s": "run", "a": {"options": ["Run", "Pause", "Stop"]}}, "switch.w_remote": {"s": "off"}}
+    h = LA.stops({"status": "select.w_machine_state", "remote": "switch.w_remote", "name": "Washer"}, sel_dev, st)
+    assert h["pause"] == {"entity": "select.w_machine_state", "service": "select.select_option", "option": "Pause"}
+    assert h["resume"]["option"] == "Run" and h["stop"]["option"] == "Stop"
+    assert h["why"] == "Turn on Remote Control on the washer to pause or stop it here."
