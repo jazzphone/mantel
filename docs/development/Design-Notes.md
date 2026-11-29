@@ -169,7 +169,7 @@ screen held upright -- `hkCards.upright()` (hk-base.js): wider than a phone and 
 the Music page's test. Phones and sideways screens keep their pages.
 
 - **Back is in the tab bar** (hk-tabbar.js `backbtn`): a round button at the bar's left end, as Rooms is at its right, its room
-  kept on every page (unseen on Home) so the tabs fit the same everywhere. The way back is shared with the page's chevron
+  counted on every page so the tabs fit the same everywhere; on Home it is gone and the bar centered (2026-11-29, the owner). The way back is shared with the page's chevron
   (hk-layout-small.js `goBack`, `backPath`: a page with depth of its own still gets first refusal), and the chevron stands
   down while the bar holds Back (`hkTabBar.backShown`).
 - **Music**: Browse fills the page with its search and Plays on at its foot (hk-library.js `foot`), and the player's plate runs

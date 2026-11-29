@@ -588,7 +588,9 @@
       '  justify-content:center;padding:0;margin:0;color:rgba(255,255,255,0.94);cursor:pointer;',
       '  transition:width .34s ' + EASE + ',height .34s ' + EASE + '}',
       '.root.hasback .backbtn{display:flex}',
-      '.backbtn.home{visibility:hidden}',
+      // (on Home, where it would go nowhere: gone, the bar centered -- 2026-11-29, the owner: "the nav bar doesn't center on the main
+      // page ... It's in permanent position for the back arrow". The tabs are counted with its room on every page, so they stay)
+      '.root.hasback .backbtn.home{display:none}',
       '.backbtn svg{width:calc(var(--ci) - 2px);height:calc(var(--ci) - 2px);fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}',
       '.root.small .backbtn{width:calc(var(--bh) - 6px);height:calc(var(--bh) - 6px)}',
       '.tab:active,.roomsbtn:active,.backbtn:active,.cur:active{filter:brightness(1.25)}',
