@@ -150,6 +150,13 @@ ok('the Power page can be placed like the others (its row had no pop-up)',
    M.placeOf({}, PW[2], PW) === 'list' &&
    eq(M.placeSet({}, PW, 'power', 'off'), { menu_top: [], categories: ['security', 'energy'] }) &&
    eq(M.placeSet({}, PW, 'power', 'top'), { menu_top: ['power'], categories: [] }));
+// (the Timeline, 2026-11-29: its row had no pop-up either -- with Categories chosen it could never be in the menu)
+var TL = M.menuItems(['security', 'laundry', 'timeline', 'rooms'], {});
+ok('the Timeline and Laundry can be placed like the others',
+   TL.map(function (x) { return x.path; }).join() === 'security,laundry,timeline' &&
+   M.placeOf({ categories: ['security'] }, TL[2], TL) === 'off' &&
+   eq(M.placeSet({ categories: ['security'] }, TL, 'timeline', 'list'), { menu_top: [], categories: ['security', 'timeline'] }) &&
+   eq(M.placeSet({ categories: ['security'] }, TL, 'laundry', 'list'), { menu_top: [], categories: ['security', 'laundry'] }));
 ok('Phones\' button style labels', M.phoneStyleLabel('chip_scroll') === 'Chip, Then Tab' && M.phoneStyleLabel(undefined) === 'Chip');
 
 // ------------------------------------------------------------ rooms

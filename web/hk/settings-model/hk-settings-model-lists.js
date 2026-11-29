@@ -264,7 +264,10 @@
                        vacuums: 'vacuums', laundry: 'laundry', music: 'playmusic', water: 'water', energy: 'energy',
                        // (the Power page, 2026-10-14: missing here, its row had no
                        // place in the menu to pick -- hk-menu.js PAGE_PATHS has it)
-                       power: 'power' };
+                       power: 'power',
+                       // (the Timeline, 2026-11-29, the owner: "Timeline doesn't have the options at all" -- the same: a page
+                       // the menu lists, its row with no place to pick, so a screen with Categories chosen never had it)
+                       timeline: 'timeline' };
     var MENU_TOPS = { weather: 1, cameras: 1, live_tv: 1 };
     var MENU_FIXED = { rooms: 'Under Rooms' };
     var MENU_PLACES = [['top', 'Top of Menu'], ['list', 'Categories'], ['off', 'Not in Menu']];
