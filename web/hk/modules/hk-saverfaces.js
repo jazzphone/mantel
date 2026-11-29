@@ -168,7 +168,8 @@
     '.hkf.weather .rd small{display:block;font-size:2.9cqmin;opacity:.85}',
     // (upright: on the ground too, but never lower than the row above the readings -- what plays sits there)
     '@container (aspect-ratio < 1){.hkf.weather .tp{bottom:calc(max(.32 * max(100cqh, 66.7cqw), 58cqmin) - .145em)}.hkf.weather.bigclock .tp{font-size:30cqmin}',
-    '  .hkf.weather .rd{grid-template-columns:repeat(2,1fr);row-gap:4cqmin}}',
+    // (--up: how many across -- up to three on one row, as wide as a third each; four in two rows, so a third is never left alone)
+    '  .hkf.weather .rd{grid-template-columns:repeat(var(--up,2),1fr);row-gap:4cqmin}}',
     // ...while music plays (.np), held sideways, the row is split: what plays on the left margin (no wider than 40 %),
     // the readings packed against the right one, 9.8 units apart -- the last one's edge as far in from the right as
     // the music's picture is from the left (2026-10-31, the owner); upright, there is no room beside it, and it sits
@@ -698,6 +699,7 @@
       if (w.humidity != null) cols.push([G.drop, Math.round(w.humidity) + '%', 'Humidity']);
       if (w.aqi != null) cols.push([G.aqi, String(w.aqi), 'AQI']);
       rd.style.setProperty('--n', String(Math.max(1, cols.length)));
+      rd.style.setProperty('--up', String(cols.length <= 3 ? Math.max(1, cols.length) : 2));
       // (how many: upright they take one row or two, and what the screensaver plays sits above them)
       if (x.onReadings) x.onReadings(cols.length);
       cols.forEach(function (c) {

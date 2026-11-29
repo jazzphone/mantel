@@ -554,7 +554,7 @@
       // (hkSaverFaces, THE BOTTOM ROW): on its 7.3-unit margin, 6.1 up, its picture as tall as a reading's box (14),
       // its title and artist the readings' sizes (3.7, 2.9), no wider than the row's left 40 % -- the face's units:
       // its 1cqmin is 1vmin on a screen without the pane; beside one, the corners are in the pane. Upright, it sits
-      // above the readings with 4 units between: two rows of them (2 x 14 + 4), or one for two readings or fewer
+      // above the readings with 4 units between: two rows of them (2 x 14 + 4), or one for three readings or fewer
       // ([fcn]: how many, from the face), or none
       ':host([fcbig][forecast]:not([pane])) .info,:host([fcbig][fcslide]:not([pane])) .info{--hk-ss-status-top:13.1vmin;--hk-ss-status-right:7.3vmin;',
       '  --hk-ss-status-width:calc(100vw - 44.6vmin);--hk-ss-status-l1:3.7vmin;--hk-ss-status-l2:2.9vmin;',
@@ -562,7 +562,7 @@
       '  --hk-ss-now-max:calc(40vw - 7.3vmin)}',
       '@media (max-aspect-ratio:1/1){:host([fcbig][forecast]:not([pane])) .info,:host([fcbig][fcslide]:not([pane])) .info{',
       '  --hk-ss-now-bottom:calc(6.1vmin + 32vmin + 4vmin);--hk-ss-corner-bottom:calc(6.1vmin + 32vmin + 4vmin);--hk-ss-now-max:calc(100vw - 14.6vmin)}',
-      '  :host([fcbig][fcn="1"]:not([pane])) .info,:host([fcbig][fcn="2"]:not([pane])) .info{--hk-ss-now-bottom:calc(6.1vmin + 14vmin + 4vmin);--hk-ss-corner-bottom:calc(6.1vmin + 14vmin + 4vmin)}',
+      '  :host([fcbig][fcn="1"]:not([pane])) .info,:host([fcbig][fcn="2"]:not([pane])) .info,:host([fcbig][fcn="3"]:not([pane])) .info{--hk-ss-now-bottom:calc(6.1vmin + 14vmin + 4vmin);--hk-ss-corner-bottom:calc(6.1vmin + 14vmin + 4vmin)}',
       '  :host([fcbig][fcn="0"]:not([pane])) .info{--hk-ss-now-bottom:6.1vmin;--hk-ss-corner-bottom:6.1vmin}}',
       // PHOTO TITLES: the album's name and the year, bottom right, over a dark fade of its own (in the photo's layer,
       // so it fades with its photo); in the photo's own box, beside a pane
