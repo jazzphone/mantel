@@ -1547,8 +1547,12 @@
       // the Side Pane's band under the page and Edit mode's bar while they
       // show, as a Home Grid's own height has them (hk-layout.js --g-room:
       // the grid ran under the band, upright, 2026-10-31)
-      st.textContent = '#view[hk-bar-room]>' + SH.tags.view + '{min-height:calc(100vh - var(--hk-bar-room,0px) - var(--hk-pane-b,0px) - var(--hk-pane-t,0px) - var(--hk-edit-room,0px))!important;' +
-        'min-height:calc(100dvh - var(--hk-bar-room,0px) - var(--hk-pane-b,0px) - var(--hk-pane-t,0px) - var(--hk-edit-room,0px))!important}' +
+      // (a Home Grid's: Home's band, published from any page -- hk-sidepane.js homeBand -- so Home waiting beside another
+      // page is no taller than it lands, 2026-11-29)
+      var home = SH.tags.view === 'hk-home-grid-view', pb = home ? 'var(--hk-home-pane-b,var(--hk-pane-b,0px))' : 'var(--hk-pane-b,0px)',
+        pt = home ? 'var(--hk-home-pane-t,var(--hk-pane-t,0px))' : 'var(--hk-pane-t,0px)';
+      st.textContent = '#view[hk-bar-room]>' + SH.tags.view + '{min-height:calc(100vh - var(--hk-bar-room,0px) - ' + pb + ' - ' + pt + ' - var(--hk-edit-room,0px))!important;' +
+        'min-height:calc(100dvh - var(--hk-bar-room,0px) - ' + pb + ' - ' + pt + ' - var(--hk-edit-room,0px))!important}' +
         // (and Home Assistant's own #view, min-height:100vh, the same way)
         '#view[hk-bar-room]{min-height:100vh;min-height:100dvh}';
       // (a view in the document itself -- a host with no shadow roots: the head)

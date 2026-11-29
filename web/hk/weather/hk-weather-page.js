@@ -53,7 +53,7 @@
       '.hero .cd{font-size:18px;font-weight:500;margin-top:2px}',
       '.hero .hl{font-size:15px;font-weight:500;margin-top:5px}',
       '.hero .hl span{margin-left:8px;color:' + C.v('ink-2') + '}',
-      '.hero .ol{font-size:13px;font-weight:500;line-height:1.5;margin:13px auto 0;max-width:520px;color:' + C.v('ink-2') + '}',
+      '.hero .ol{font-size:13px;font-weight:500;line-height:1.5;min-height:1.5em;margin:13px auto 0;max-width:520px;color:' + C.v('ink-2') + '}',
       '@media (max-width:' + C.BP.phone + 'px){.hero{padding:27px 12px 22px}.hero .tp{font-size:76px}.hero .ol{max-width:290px}}',
       // ---- the page's plates: hourly and daily (hkCards.plate, CARD's 20 / 22)
       'hk-plate.wxp{box-sizing:border-box;display:flex;flex-direction:column;padding:' + C.CARD.pad + ';margin:0;' + C.plate('card') + ';overflow:hidden;',
@@ -247,8 +247,11 @@
           '<div class="bd" aria-hidden="true">' + (hasSym ? window.hkHeader.wxSvg(st.state, '1em', { night: night, sym: true }) : '') + '</div>' +
           '<span class="n">' + (t !== null ? Math.round(t) + '°' : '--') + '</span></div></div>' +
           '<div class="cd">' + esc(cond || '--') + '</div>' +
-          (hi !== null || lo !== null ? '<div class="hl">' + (hi !== null ? 'H:' + Math.round(hi) + '°' : '') +
-            (lo !== null ? '<span>L:' + Math.round(lo) + '°</span>' : '') + '</div>' : '') +
+          // (the high and low's line and the outlook's are there before the forecast is: it came ~0.5 s after a page built
+          // mid-swipe, and the hours and days under them dropped 22 px as the page landed -- 2026-11-29, measured on the
+          // Kitchen tablet; the owner: "check all pages on swipes to make sure no movement happens when the page lands")
+          '<div class="hl">' + (hi !== null || lo !== null ? (hi !== null ? 'H:' + Math.round(hi) + '°' : '') +
+            (lo !== null ? '<span>L:' + Math.round(lo) + '°</span>' : '') : '\u00a0') + '</div>' +
           '<p class="ol">' + esc(this._outlook(t, feels, hrs)) + '</p></div>';
         C.morph(this._root, html);
         this._balanceHero();

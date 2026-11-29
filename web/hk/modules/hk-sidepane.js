@@ -175,6 +175,13 @@
   // sides, the tab bar its padding), so a page that scrolls ends above it
   // ...AND AT ITS TOP (a band at the top, 2026-11-28): the view starts under it (a Home Grid starts under it by itself:
   // --hk-pane-t)
+  function homeBand(h, top) {
+    var de = document.documentElement, b = h && !top ? h + 'px' : '', t = h && top ? h + 'px' : '';
+    if (!de || !de.style) return;
+    if (de.style.getPropertyValue('--hk-home-pane-b') === b && de.style.getPropertyValue('--hk-home-pane-t') === t) return;
+    if (b) de.style.setProperty('--hk-home-pane-b', b); else de.style.removeProperty('--hk-home-pane-b');
+    if (t) de.style.setProperty('--hk-home-pane-t', t); else de.style.removeProperty('--hk-home-pane-t');
+  }
   var bandView = null;
   function bandRoom(h, top) {
     var SH = window.hkShell, M = C() && C().menu, v = null;
@@ -224,7 +231,9 @@
   // +1: the pane goes (here, not there); -1: it comes; 0: no change between the two
   function paneChange(toPath) {
     var sp = paneOf(), g = sp && sp.dashboard;
-    if (!g || !dash || dash.getAttribute('side') === 'band') return 0;
+    // (a band too, 2026-11-29, the owner: "We need to check all pages on swipes to make sure no movement happens when the page
+    // lands" -- it slid up after Home had landed, and down after Home had gone: it rides with Home now, across, as a side pane)
+    if (!g || !dash) return 0;
     var here = wants(g.show, isHome()), there = wants(g.show, isHome(toPath));
     return here === there ? 0 : here ? 1 : (dash._built ? -1 : 0);
   }
@@ -232,6 +241,8 @@
   // where the pane comes or goes, the page coming in is laid out at the width it will have -- `grow` px wider (the
   // pane going) or narrower (coming), on the pane's side; null: the same as here
   function roomFor(toPath) {
+    // (a band takes its room off the page's height, not its width: hk-layout-home-grid.js --hk-home-pane-b, below)
+    if (dash && dash.getAttribute('side') === 'band') return null;
     var k = paneChange(toPath), w = k && dash ? parseFloat(dash.style.width) || dash.getBoundingClientRect().width || 0 : 0;
     return w ? { side: dash.getAttribute('side'), grow: k * w } : null;
   }
@@ -325,7 +336,7 @@
       FOLLOW.to = toPath; FOLLOW.going = paneChange(toPath);
       // (its width as placed: a pane that is coming is not drawn yet)
       var w = dash ? parseFloat(dash.style.width) || dash.getBoundingClientRect().width || 0 : 0, side = dash && dash.getAttribute('side');
-      FOLLOW.shift = (side === 'left' ? -1 : 1) * w / 2;
+      FOLLOW.shift = side === 'band' ? 0 : (side === 'left' ? -1 : 1) * w / 2;
       if (FOLLOW.going < 0 && dash) dash.setAttribute('peek', '');
     }
     if (!FOLLOW.going) { unfollow(); return; }
@@ -462,6 +473,17 @@
       }
     }
     var top = up && p.kind === 'band' && p.at === 'top';
+    // HOME'S BAND, FROM ANY PAGE (2026-11-29, measured on the Kitchen tablet: Home waited beside the Pages screen at the
+    // window's height, and 0.83 s after it landed its band came and the whole grid shrank under it). A Home Grid takes its
+    // band's room as --hk-home-pane-b (or -t) -- there before Home is the page, so it waits beside one at the size it lands at.
+    // A band is a fixed height (place: no reads), and Home has one where its sections do.
+    var hb = 0, ht = false;
+    if (home) { if (up && p.kind === 'band') { hb = p.h; ht = top; } }
+    else if (g && wants(g.show, true) && (g.sections || []).length) {
+      var ph = place(W, H, { width: sp.width, menu: menuLeft(), band: sp.band });
+      if (ph.kind === 'band') { hb = ph.h; ht = ph.at === 'top'; }
+    }
+    homeBand(hb, ht);
     publish(up && p.kind === 'side' ? sp.side : null, up && p.kind === 'side' ? p.w : 0, up && p.kind === 'band' ? p.h : 0, top);
     // (a Home Grid takes the band off its own height and, at the top, starts under it: hk-layout.js --hk-pane-b / --hk-pane-t --
     // so a swipe from Home to a page with no band lands with nothing of the page's own to move)
@@ -601,6 +623,8 @@
       // (where pages cross-fade: with its page, over the same time -- fade, above)
       fade: function (toPath, ms) { try { fade(toPath, ms); } catch (e) { /* not drawn */ } },
       room: function (toPath) { try { return roomFor(toPath); } catch (e) { return null; } },
+      // (does the page there bring the pane -- a band as a side pane: hk-pageswipe.js place, the pane waiting beside it)
+      comes: function (toPath) { try { return paneChange(toPath) < 0; } catch (e) { return false; } },
       navigationRoom: navigationRoom,
       // THE SETTINGS SLIDER'S DIM while it moves (hk-settings.js pvPaneDim): held a few seconds past the last move,
       // long enough for the saved setting to come back, then the setting's own again

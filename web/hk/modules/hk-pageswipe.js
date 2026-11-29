@@ -433,7 +433,8 @@
     N.off = N.dir * N.span;
     // (a page that brings the pane: the pane waits beside this one as its page does, drawn before the finger comes)
     if (N.real && P && P.beside && keeps()) {
-      if (room && room.grow < 0) { P.beside(N.item.path, { dir: N.dir, span: N.span }); N.pane = true; }
+      // (a band brings no room across: it is asked whether the page brings it)
+      if ((room && room.grow < 0) || (!room && P.comes && P.comes(N.item.path))) { P.beside(N.item.path, { dir: N.dir, span: N.span }); N.pane = true; }
       else if (N.pane) { P.beside(null); N.pane = false; }
     }
     N.left = left;
@@ -445,7 +446,13 @@
     s.setProperty('top', st.top + 'px');
     s.setProperty('width', width + 'px');
     s.setProperty(N.real ? 'max-height' : 'height', Math.max(0, IH() - st.top) + 'px');
+    // CLIPPED, NOT A SCROLLER (2026-11-29, the owner: "The tabs on the energy page jumps down on the page swipe and so does the
+    // alarm keypad"): `hidden` made this box the scroll container of what sticks in the page, and a sticky box stops short of
+    // its scroller's padding -- the view's 94 px kept for the tab bar -- so Energy's range bar and Security's keypad (footDock)
+    // waited 94 px high and dropped as the page landed. `clip` cuts the same edge and scrolls nothing: they stick to the window
+    // here as they do once it is the page (measured on the Kitchen tablet). Where `clip` is unknown, `hidden` stays.
     s.setProperty('overflow', 'hidden');
+    s.setProperty('overflow', 'clip');
     if (!untouched()) s.setProperty('pointer-events', 'none');
     s.setProperty('transition', 'none');
     // ITS OWN LAYER WHILE IT WAITS, not from the finger's first move (2026-11-14, the Kitchen's tablet: a page moved
