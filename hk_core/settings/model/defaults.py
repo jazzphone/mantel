@@ -277,6 +277,9 @@ DEFAULTS: dict[str, dict[str, Any]] = {
              # a speaker's sheet opens with "Browse Music" (a view path on the
              # same dashboard; empty = no Browse button).
              "details": True, "browse_view": "music-browse",
+             # THE MUSIC PAGE'S PLAYER on an upright screen (2026-11-29, hk-music.js _upMode): "full" -- the cover
+             # large, or beside Up Next when songs are queued -- or "compact", one row
+             "music_player": "full",
              # A generated dashboard's live sky follows this switch (off: no
              # sky anywhere), and its photo screensaver shows this folder.
              "sky_switch": None, "photos": "media-source://media_source/local/photos",

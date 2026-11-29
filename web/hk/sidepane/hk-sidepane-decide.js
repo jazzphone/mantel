@@ -255,18 +255,12 @@
       if (m.title) keepLast(m);
       return m;
     }
-    // WHAT PLAYED LAST (2026-11-28, the owner: "not playing should [show] the last played if possible ... so at least it wasn't
-    // blank"): the song, its player and cover, kept as it plays -- in this browser's storage too, so a reload keeps it (a
-    // convenience: none there is no harm) -- and Now Playing draws it paused when nothing plays, its Play resuming it there
-    var LAST_KEY = 'hk-sidepane-last-music', last = null;
-    function keepLast(m) {
-      var was = last;
-      last = { key: m.key, members: m.members, title: m.title, artist: m.artist, pic: m.pic };
-      if (was && was.key === last.key && was.title === last.title && was.pic === last.pic) return;
-      try { localStorage.setItem(LAST_KEY, JSON.stringify(last)); } catch (e) { /* kept for this page */ }
-    }
+    // WHAT PLAYED LAST (2026-11-28, the owner: "not playing should [show] the last played"): kept as it plays -- one record,
+    // hkMusic's (hk-base-music.js keepLast), which the Music page shows too -- and Now Playing draws it paused when nothing
+    // plays, its Play resuming it there
+    function keepLast(m) { var Mu = window.hkMusic; if (Mu && Mu.keepLast) Mu.keepLast(m); }
     function musicLast(c) {
-      if (!last) { try { last = JSON.parse(localStorage.getItem(LAST_KEY) || 'null'); } catch (e) { last = null; } }
+      var Mu = window.hkMusic, last = Mu && Mu.lastPlayed ? Mu.lastPlayed() : null;
       var all = states(c), st = last && all[last.key];
       if (!st || !last.title) return null;
       var members = Array.isArray(last.members) && last.members.length ? last.members : [last.key];

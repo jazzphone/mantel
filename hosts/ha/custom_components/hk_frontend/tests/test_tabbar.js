@@ -38,6 +38,10 @@ ok('a 402 px iPhone with a Rooms button: Home, two categories and More',
 ok('...the pill fills what is left beside the Rooms button', f.width === 402 - 2 * T.SIZES.GUTTER - (T.barH(402) + T.SIZES.GAP), String(f.width));
 ok('without the Rooms button there is room for one more tab', fit(9, 3, 402, false).shown === 4);
 ok('a 320 px phone still gets Home, one more and More', fit(9, 3, 320, true).shown === 2);
+// UPRIGHT (2026-11-29): Back beside the pill as well as Rooms -- two round buttons' room, a count
+var f2 = fit(9, 3, 1080, 2);
+ok('upright, Back and Rooms beside the pill: each takes a button\'s room', f2.width <= 1080 - 2 * T.SIZES.GUTTER - 2 * (T.barH(1080) + T.SIZES.GAP), String(f2.width));
+ok('...and `true` is still one button', fit(9, 3, 402, true).width === fit(9, 3, 402, 1).width);
 // Tabs in Bar on Phones (2026-10-27): pages besides Home and More, 3 unless chosen, 4 at most
 ok('a phone choosing two pages: Home, two and More', fit(9, 3, 402, false, false, 6, 'medium', true, 2).shown === 3);
 ok('...four: Home, four and More (six in all, the most a 402 px iPhone holds)', fit(9, 3, 402, false, false, 6, 'medium', true, 4).shown === 5);

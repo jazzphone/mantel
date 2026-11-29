@@ -160,3 +160,34 @@ changed, and where each piece lives:
 What is left: the Clock design on its own, with no layout, was not judged. In the twin Flip and Nixie Tubes run over the sides of
 a landscape screen too, and Words and Poster stand small, so it is not the upright shape alone. With a layout (the owner's) every
 face is sized by the layout's Size, and Flip fits.
+
+## Upright screens: controls at the bottom (2026-11-29)
+
+On the 1080 x 1920 tablet the owner found a page's controls at the top, out of reach. From his approved mockup: **read at the
+top, touch at the bottom**. Titles, status chips and charts stay where they are; what you tap moves over the tab bar. Only on a
+screen held upright -- `hkCards.upright()` (hk-base.js): wider than a phone and taller than 1.15 x its width, the Calendar's and
+the Music page's test. Phones and sideways screens keep their pages.
+
+- **Back is in the tab bar** (hk-tabbar.js `backbtn`): a round button at the bar's left end, as Rooms is at its right, its room
+  kept on every page (unseen on Home) so the tabs fit the same everywhere. The way back is shared with the page's chevron
+  (hk-layout-small.js `goBack`, `backPath`: a page with depth of its own still gets first refusal), and the chevron stands
+  down while the bar holds Back (`hkTabBar.backShown`).
+- **Music**: Browse fills the page with its search and Plays on at its foot (hk-library.js `foot`), and the player's plate runs
+  down round them, one box (the owner: "built into the bottom of the player"), in the room Browse keeps for it (`--hk-lib-gap`,
+  `--mu-bar`, measured by `_upFit` whenever the player or the search row changes size). Nothing up next (a station, one song, nothing playing): the cover large beside the controls. Songs up
+  next ([q], `_upQueue`, the Queue panel's `hk_music/queue`): the cover small, the controls under it and Up Next beside them,
+  a tap playing that song (`hk_music/queue_play`). HK Settings -> Music -> Player -> Compact (`look.music_player`, every screen) keeps one
+  row instead.
+- **Nothing playing shows what played last**, on the Music page in every layout as in the Side Pane's Now Playing: one record,
+  `hkMusic.keepLast` / `lastPlayed` (hk-base-music.js, under the Side Pane's old storage key), its Play resuming the song
+  where it played unless other rooms were picked for what plays next.
+- **A bar or box at the foot is a card docked in its page** (hk-layout.js `footDock`): the page's last card, `position:
+  sticky` a gutter above the tab bar -- part of its page, so it swipes, fades and scrolls with it, nothing fixed -- padded
+  down to the foot on a page shorter than the window, and counted where it stands for the page's end (`dockPlace`).
+- **Energy**: the Now / Today / This Week / This Month tabs are a second `hk-energy-period-card` (`part: 'bar'`), the page's
+  last, docked; the first keeps the period's title at the top and draws no tabs.
+- **Security**: the keypad's box is the page's last card (`dock: 'foot'`; the top one, `dock: 'top'`, draws nothing upright),
+  taller for a wall -- 84 px keys, the code over them, Home / Away / Disarm stacked beside them -- and the house and its
+  activity take the whole row (`--hk-sec-over`, hk-responsive.css). Under the locks, upright only (`upright: true`, the grid
+  card's own media query): the cameras as stills (`cameraStrip(..., stills)`), then the doors and the windows as the Doors
+  & Windows page draws them (the owner: "Doors & Windows and Cameras Row").

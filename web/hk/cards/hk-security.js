@@ -133,6 +133,25 @@
         // (no code, on its own in a host with a height -- the Home Grid's Extra Large, 2026-11-09: the buttons fill the room under the
         // readout -- the owner: centered they left it empty, "make them way bigger to fill in the space" -- each a tall key, its glyph
         // over its word)
+        // UPRIGHT, AT THE FOOT (2026-11-29, the owner, of the 1080 x 1920 wall tablet: "read at the top, touch at the bottom"; `dock:
+        // 'foot'`, the page's last card, held upright): the box sticks a gutter above the tab bar (hkLayout.footDock), full
+        // width, the keys on the left and, on the right, the title and state, the field, the ways to arm and the entry points'
+        // line. Taller keys (56 px, 48 px ways to arm) for a hand that reaches up from below.
+        ':host([data-hk-dock]){position:sticky;top:auto;bottom:calc(var(--hk-tabbar-h, 0px) + var(--hk-foot-gap, 24px));z-index:4;pointer-events:none}',
+        ':host([data-hk-dock]) hk-plate.kp{pointer-events:auto}',
+        'hk-plate.kp.dock{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:24px;',
+        // (4 px in each side, on the page's edges as the cards in a column are: DESIGN.md "Page edges")
+        '  height:auto;margin:0 4px;--hk-kp-key:84px;--hk-kp-pill:72px;--hk-kp-a-fs:20px;--hk-kp-a-ic:26px}',
+        // (the owner, 2026-11-29: a panel for the upright wall tablet, the code's field over the keys, the ways to arm stacked
+        // and tall on the right)
+        '.dock .read{grid-column:1;grid-row:1;margin:0 0 12px}.dock .read .code{font-size:30px}.dock .read .code.ph{font-size:17px}',
+        '.dock .pad{grid-column:1;grid-row:2 / span 2;gap:12px;align-content:space-between}.dock .k{font-size:30px}.dock .k.sm{font-size:17px}',
+        '.dock .k hk-icon{--mdc-icon-size:28px;width:28px;height:28px}',
+        '.dock .hd{grid-column:2;grid-row:1;align-self:start;margin-bottom:0}.dock .hd b{font-size:22px}',
+        '.dock .badge{height:36px;font-size:15px;padding:0 14px}',
+        '.dock .acts{grid-column:2;grid-row:2;align-self:center;grid-template-columns:minmax(0,1fr) !important;gap:14px;margin-top:0}',
+        '.dock .foot{grid-column:2;grid-row:3;margin-top:0;padding-top:16px;font-size:13px}',
+        ':host([data-off]){display:none}',
         '.tapfill{display:flex;flex-direction:column;height:100%}',
         '.tapfill > .acts.tap{flex:1 1 auto;min-height:0;grid-auto-rows:minmax(0,1fr);align-content:stretch}',
         '.tapfill .tap .a{height:auto;min-height:0;flex-direction:column;gap:8px;border-radius:' + R.inner + 'px;font-size:17px}',
@@ -140,7 +159,29 @@
         '@media (prefers-reduced-motion: reduce){.k,.k:active,.a,.a:active{transition:none;transform:none}}'
       ].join('');
     }
-    _onConfig() { this._code = ''; this._msg = ''; this._built = false; }
+    _onConfig() { this._code = ''; this._msg = ''; this._built = false; this._upSync(); }
+
+    // HELD UPRIGHT (hkCards.upright; told on connecting and on every resize): the keypad in the page's headline (`dock: 'top'`)
+    // gives way to its twin at the page's foot (`dock: 'foot'`), which draws nothing until then. A keypad with no `dock`
+    // (the alarm's sheet, a Home Grid block) never moves.
+    _upSync() {
+      var c = this._config || {}, up = !!(C.upright && C.upright());
+      var off = c.dock === 'foot' ? !up : c.dock === 'top' && up;
+      if (off !== this._off) {
+        this._off = off;
+        this.toggleAttribute('data-off', off);
+        this._built = false;
+        if (this.isConnected && this._config) this._render();
+      }
+      var L = window.hkLayout;
+      if (c.dock === 'foot' && this.isConnected && L && L.footDock) L.footDock(this, !off);
+    }
+    connectedCallback() {
+      super.connectedCallback();
+      if (!this._onSize) { var self = this; this._onSize = function () { self._upSync(); }; }
+      window.addEventListener('resize', this._onSize);
+      this._upSync();
+    }
 
     // THE ALARM'S STATUS IN THE READOUT, so the keypad itself says what the
     // alarm is doing instead of a separate Status block beside it (whose glyph
@@ -230,6 +271,8 @@
 
     // The flash's timer goes with the card (it chains to HkBase's cleanup).
     disconnectedCallback() {
+      window.removeEventListener('resize', this._onSize);
+      if (window.hkLayout && window.hkLayout.footDock) window.hkLayout.footDock(this, false);
       clearTimeout(this._msgT);
       this._msgT = null;
       this._msg = '';
@@ -336,6 +379,8 @@
 
     _render() {
       if (!this._config) { return; }
+      // (the twin that is not the one shown, held upright or not: nothing drawn)
+      if (this._off) { this._root.innerHTML = ''; this._shape = null; this._built = false; return; }
       // what the panel is decides what is drawn: with a code or without, and
       // its modes -- drawn again only when that changes
       var ps = this._st(this._panel());
@@ -350,7 +395,7 @@
       var host = this._root;
       if (c.boxed) {
         host = document.createElement('hk-plate');
-        host.className = 'kp';
+        host.className = 'kp' + (c.dock === 'foot' && !codeless ? ' dock' : '');
         host.setAttribute('data-hk-role', 'card');
         var hd = document.createElement('div');
         hd.className = 'hd';

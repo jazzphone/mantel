@@ -316,21 +316,65 @@
     // HELD UPRIGHT ([up], _layout: two columns on a screen taller than it is wide -- 1080 x 1920, an iPad): what plays is a band
     // across the foot, where a hand reaches -- the cover beside the speaker, the song, the artist and what is next, the
     // controls across under them -- and Browse takes the height above it, in the whole width
-    '.mu[up][cols="2"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;row-gap:20px}',
-    '.mu[up] .right{grid-row:1;grid-column:1;--hk-lib-foot:0px}',
-    '.mu[up] .left{grid-row:2;grid-column:1;padding:24px;box-sizing:border-box;background:' + M.bg + ';border:' + M.border + ';border-radius:' + M.radius +
+    // ...EVERYTHING TOUCHED AT THE FOOT (2026-11-29, the owner's mockup: "read at the top, touch at the bottom"): Browse
+    // fills the page, its search and Plays on at its foot (hk-library.js `foot`), and the player's plate runs down round
+    // them -- one box, the owner: "the search and the plays on button ... built into the bottom of the player" -- in the
+    // room Browse keeps for it (--hk-lib-gap; _upFit measures both), so the list never runs under it. The speaker line
+    // goes: Plays on, beside the search, says it.
+    '.mu[up][cols="2"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}',
+    '.mu[up] .right{grid-row:1;grid-column:1;--hk-lib-foot:0px;padding-bottom:calc(var(--hk-tabbar-h, 0px) + ' + BAR_GAP + ');box-sizing:border-box}',
+    '.mu[up] .left{position:absolute;left:0;right:0;bottom:calc(var(--hk-tabbar-h, 0px) + ' + BAR_GAP + ');margin:0;',
+    '  padding:24px 24px calc(var(--mu-bar, 74px) + 18px);box-sizing:border-box;background:' + M.bg + ';border:' + M.border + ';border-radius:' + M.radius +
       ';box-shadow:var(--hk-look-shadow, 0 6px 18px rgba(0,0,0,0.10))}',
-    '.mu[up] .front{flex:none;display:grid;grid-template-columns:var(--np-a,264px) minmax(0,1fr);',
-    '  grid-template-rows:minmax(0,1fr) auto auto auto auto minmax(0,1fr) auto;column-gap:28px}',
-    '.mu[up][cols="2"] .front > :not(.artbox){width:auto;max-width:none;align-self:stretch;grid-column:1 / -1}',
+    // A, NOTHING UP NEXT (a station, one song, nothing playing): the cover large on the left, the song and its controls
+    // beside it
+    '.mu[up] .front{flex:none;display:grid;grid-template-columns:min(380px,38%) minmax(0,1fr);',
+    '  grid-template-rows:minmax(0,1fr) auto auto auto auto minmax(0,1fr);column-gap:28px}',
+    '.mu[up][cols="2"] .front > :not(.artbox){width:auto;max-width:none;align-self:stretch;grid-column:2}',
     '.mu[up] .front::before,.mu[up] .front::after{content:"";grid-column:2}',
     '.mu[up] .front::before{grid-row:1}.mu[up] .front::after{grid-row:6}',
-    '.mu[up] .front > .artbox{grid-column:1;grid-row:1 / 7;width:var(--np-a,264px);height:var(--np-a,264px);flex:none;align-self:center}',
-    '.mu[up][cols="2"] .front > .ttl{grid-column:2;grid-row:2;margin-top:0}',
-    '.mu[up][cols="2"] .front > .tt{grid-column:2;grid-row:3;margin-top:4px;font-size:34px}',
-    '.mu[up][cols="2"] .front > .st{grid-column:2;grid-row:4;font-size:22px}',
-    '.mu[up][cols="2"] .front > .nx{grid-column:2;grid-row:5;margin-top:20px}',
-    '.mu[up][cols="2"] .front > .hks{grid-row:7;margin-top:22px}',
+    '.mu[up] .front > .artbox{grid-column:1;grid-row:1 / 7;width:100%;height:auto;aspect-ratio:1 / 1;flex:none;align-self:center}',
+    '.mu[up][cols="2"] .front > .ttl{display:none}',
+    '.mu[up][cols="2"] .front > .tt{grid-row:2;margin-top:0;font-size:34px}',
+    '.mu[up][cols="2"] .front > .st{grid-row:3;font-size:22px}',
+    '.mu[up][cols="2"] .front > .nx{grid-row:4;margin-top:16px}',
+    '.mu[up][cols="2"] .front > .hks{grid-row:5;margin-top:18px}',
+    // B, SONGS UP NEXT ([q], _upQueue -- the owner: "show A if there is no queue, and then B if there is one"): the cover
+    // small beside the song, the controls under them, and Up Next on the right, a tap playing that song
+    '.mu[up][q] .front{grid-template-columns:140px minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr) auto;column-gap:20px}',
+    '.mu[up][q] .front::after{grid-row:4}',
+    '.mu[up][q] .front > .artbox{grid-row:1 / 5;min-height:0}',
+    '.mu[up][q][cols="2"] .front > .tt{font-size:22px}',
+    '.mu[up][q][cols="2"] .front > .st{font-size:17px}',
+    '.mu[up][q][cols="2"] .front > .nx{display:none}',
+    '.mu[up][q][cols="2"] .front > .hks{grid-column:1 / 3;grid-row:5}',
+    '.mu[up][q][cols="2"] .front > .upn{grid-column:3;grid-row:1 / 6;display:flex}',
+    // COMPACT ([compact], HK Settings -> Music -> Player, look.music_player -- the owner: "I also like the compact dock to
+    // be an option"): one row, the cover, the song and the transport; the volume and the queue in the cover's sheet
+    '.mu[up][compact] .front{grid-template-columns:92px minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto auto minmax(0,1fr);column-gap:18px}',
+    '.mu[up][compact] .left{padding-top:20px}',
+    '.mu[up][compact] .front::after{grid-row:4}',
+    '.mu[up][compact] .front > .artbox{grid-row:1 / 5;min-height:0}',
+    '.mu[up][compact][cols="2"] .front > .tt{font-size:22px}',
+    '.mu[up][compact][cols="2"] .front > .st{font-size:15px}',
+    '.mu[up][compact][cols="2"] .front > .nx,.mu[up][compact][cols="2"] .front > .upn{display:none}',
+    '.mu[up][compact][cols="2"] .front > .hks{grid-column:3;grid-row:1 / 5;align-self:center;margin-top:0;width:300px}',
+    '.mu[up][compact] .hks .mvol,.mu[up][compact] .hks [data-act=brw],.mu[up][compact] .hks [data-act=queue]{display:none}',
+    // UP NEXT'S LIST: as tall as the controls beside it, never taller (contain: size), scrolling within itself, cut clean
+    '.upn{display:none;flex-direction:column;min-width:0;min-height:0;contain:size;padding-left:20px;border-left:1px solid ' + window.hkCards.v('line') + '}',
+    '.upn .uh{flex:none;padding:0 10px 8px;font-size:19.7px;font-weight:700}',
+    '.upn .ul{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;scrollbar-width:none}',
+    '.upn .ul::-webkit-scrollbar{display:none}',
+    '.uq{display:flex;align-items:center;gap:14px;height:56px;padding:0 10px;border-radius:12px;cursor:pointer}',
+    '.uq:active{background:' + window.hkCards.v('key') + '}',
+    '.uq.busy{opacity:.5}',
+    '.uq .th{width:44px;height:44px;border-radius:8px;flex:none;overflow:hidden;background:' + window.hkCards.v('key') + ' center / cover no-repeat;display:flex;align-items:center;',
+    '  justify-content:center}',
+    '.uq .th svg{width:50%;height:50%;fill:' + window.hkCards.v('ink-3') + '}',
+    '.uq .t{flex:1;min-width:0;line-height:1.25}',
+    '.uq .t b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.uq .t small{display:block;font-size:13px;color:' + window.hkCards.v('ink-2') + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.uq em{flex:none;font-style:normal;font-size:13px;color:' + window.hkCards.v('ink-2') + ';font-variant-numeric:tabular-nums}',
     // ...on two or three columns, as tall as it is wide and no more (shrinking
     // when the window is short): the song and the controls right under it,
     // the spare room at the column's foot -- not centered in it, which left a
@@ -495,7 +539,8 @@
       if (!this._ro && window.ResizeObserver) {
         this._ro = new ResizeObserver(function () { self._layout(); });
         this._ro.observe(this);
-        if (this._e) this._ro.observe(this._e.art.parentNode);
+        if (this._e) { this._ro.observe(this._e.art.parentNode); this._ro.observe(this._e.left); }
+        this._barSeen = null;
       }
       if (!this._onBar) {
         this._onBar = function (ev) {
@@ -619,7 +664,7 @@
       return [r.player, r.reason, st ? st.last_updated : '',
               Mu.contexts(h).map(function (c) { return c.key + c.state + c.title + c.members.join(','); }).join(';'),
               (this._target || []).join(','), (this._nextRooms || []).join(','), this._cols,
-              musicMissing() ? 'no-music' : ''].join('|');
+              musicMissing() ? 'no-music' : '', this._up && window.hkSettings ? window.hkSettings.get('look.music_player', 'full') : ''].join('|');
     }
 
     // ------------------------------------------------------------ build
@@ -663,6 +708,8 @@
               window.hkNpStrip.html({ prog: 'bar', vol: 'bar',
                                       keys: { attr: 'data-k', brw: 'browse', prev: 'previous', pp: 'play_pause', next: 'next', queue: 'queue' } }) +
               '<div class="nx" hidden><div class="th">' + svg(ICON.note) + '</div><div style="min-width:0"><small>UP NEXT</small><div class="t"></div></div></div>' +
+              // (held upright, with songs up next: the queue beside the controls -- _upQueue)
+              '<div class="upn" aria-label="Up Next"><div class="uh">Up Next</div><div class="ul hk-fades"></div></div>' +
             '</div>' +
           '</section>' +
           '<section class="right"><div class="mini"><div class="th" data-k="now">' + svg(ICON.note) + '</div><div class="t" data-k="now"><b></b><small></small></div>' +
@@ -679,13 +726,18 @@
                   t1: q('.hks .mtimes span:last-child'), strip: q('.hks'), vol: q('.hks .mvol'), tk: q('.hks .mvt'),
                   nx: q('.nx'), nxT: q('.nx .t'), nxTh: q('.nx .th'), right: q('.right'), rooms: q('.rooms'),
                   scrim: q('.scrim'), toast: q('.toast'), spk: q('.ttl .hksl'), line: q('.ttl .hksl'), qbtn: q('.hks [data-act=queue]'),
-                  mini: q('.mini'), miniTh: q('.mini .th'), miniB: q('.mini .t b'), miniS: q('.mini .t small'), miniPP: q('.mini .pp path'), grab: q('.grab') };
+                  mini: q('.mini'), miniTh: q('.mini .th'), miniB: q('.mini .t b'), miniS: q('.mini .t small'), miniPP: q('.mini .pp path'), grab: q('.grab'),
+                  ul: q('.upn .ul') };
+      if (C.edges) C.edges(this._e.ul);
+      if (this._ro) this._ro.observe(this._e.left);
       this._built = true;
-      this._artUrl = undefined; this._houseSig = null; this._nextFor = ''; this._next = null;
+      this._artUrl = undefined; this._houseSig = null; this._nextFor = ''; this._next = null; this._uqFor = ''; this._uq = null;
       // taps
       this._root.addEventListener('click', function (ev) {
-        var t = ev.target.closest && ev.target.closest('[data-k],[data-ctx],[data-ppk]');
+        var t = ev.target.closest && ev.target.closest('[data-k],[data-ctx],[data-ppk],[data-qid]');
         if (!t) return;
+        // a song in Up Next (held upright): play it
+        if (t.hasAttribute('data-qid')) { self._queuePlay(t.getAttribute('data-qid')); return; }
         // a row's own play / pause: that player only, the page stays (the row's tap does not fire)
         if (t.hasAttribute('data-ppk')) { ev.stopPropagation(); self._callResp('hk_frontend', 'music_transport', { player: t.getAttribute('data-ppk'), command: 'play_pause' }); return; }
         if (t.hasAttribute('data-ctx')) { self._switchTo(t.getAttribute('data-ctx')); return; }
@@ -737,6 +789,7 @@
         self._e.right.appendChild(lib);
         self._lib = lib;
         lib.toggleAttribute('flow', self._cols === 1);
+        lib.toggleAttribute('foot', !!self._up);
         // (three columns already: no Plays on beside the search -- _layout)
         if (self._cols === 3) { lib.routeEl.style.display = 'none'; lib.noteEl.style.display = 'none'; }
         if (self._config.focus_search) setTimeout(function () {
@@ -755,6 +808,9 @@
       if (!w) return;
       var cols = w >= COLS3 ? 3 : w >= COLS2 ? 2 : 1, ws = C.winSize(), up = cols === 2 && ws.h > 1.15 * ws.w, changed = cols !== this._cols;
       if (up !== !!this._up && this._e.mu) { this._up = up; this._e.mu.toggleAttribute('up', up); this._hkSig = null; }
+      this._upMode();
+      // (its measures first, before this layout writes anything: the band and the search row as they stand)
+      this._upFit();
       if (changed) {
         this._cols = cols;
         // A NEW COLUMN COUNT IS LAID, NOT ANIMATED (2026-10-13): the page is
@@ -822,6 +878,41 @@
       this._artWidth();
       this._fitLines();
     }
+    // HELD UPRIGHT, WHICH PLAYER (2026-11-29): Compact when the house asks for it (look.music_player), else the full one --
+    // A or B by the queue (_upQueue); Browse's search at its foot. Said again on every draw: a setting changes no size.
+    _upMode() {
+      var e = this._e, HS = window.hkSettings, up = !!this._up;
+      if (!e) return;
+      var compact = up && !!(HS && HS.get && HS.get('look.music_player', 'full') === 'compact');
+      if (compact !== !!this._compact) {
+        this._compact = compact;
+        e.mu.toggleAttribute('compact', compact);
+        this._upQueue(this._ctx());
+      }
+      if (this._lib && this._lib.hasAttribute('foot') !== up) this._lib.toggleAttribute('foot', up);
+      // (Browse draws its search row after this page's first layout, and the row grows a line for "Next plays on": watched,
+      // the ResizeObserver lays the page again whenever it changes -- its first answer the measure _upFit waits for)
+      var bar = this._lib && this._ro && this._lib.shadowRoot && this._lib.shadowRoot.querySelector('.bar');
+      if (bar && bar !== this._barSeen) { this._barSeen = bar; this._ro.observe(bar); }
+    }
+    // ...AND THE ROOM BETWEEN THEM: the player's plate keeps the search row's height free at its foot (--mu-bar), the row
+    // drawn there, and Browse keeps the rest of the plate free above the row (--hk-lib-gap), so its list ends above the
+    // player instead of running under it.
+    // Read both, then write (a ResizeObserver brings this whenever either changes size).
+    _upFit() {
+      var lib = this._lib, e = this._e;
+      if (!lib || !e) return;
+      if (!this._up) {
+        if (this.style.getPropertyValue('--mu-bar')) { this.style.removeProperty('--mu-bar'); lib.style.removeProperty('--hk-lib-gap'); }
+        return;
+      }
+      var bar = lib.shadowRoot && lib.shadowRoot.querySelector('.bar');
+      var bh = bar ? bar.offsetHeight : 0, lh = e.left.offsetHeight;
+      if (!bh || !lh) return;
+      var b = bh + 'px', g = Math.max(0, lh - bh + 12) + 'px';
+      if (this.style.getPropertyValue('--mu-bar') !== b) this.style.setProperty('--mu-bar', b);
+      if (lib.style.getPropertyValue('--hk-lib-gap') !== g) lib.style.setProperty('--hk-lib-gap', g);
+    }
     // the art's size (a square, as large as its box allows), for the column
     _artWidth() {
       var e = this._e, b = e && e.art && e.art.parentNode;
@@ -869,6 +960,16 @@
       var e = this._e, h = this.client, Mu = this._M();
       if (!e || !h || !Mu) return;
       var c = this._ctx(), st = c ? h.states[c.key] || {} : {}, a = st.attributes || {};
+      // WHAT PLAYED LAST (2026-11-29, the owner: "show the last played song when nothing is playing"): kept as it plays --
+      // hkMusic's one record, the Side Pane's Now Playing's too -- and shown paused when nothing plays, Play resuming it
+      // where it played (_transport). Only a player this house still has.
+      if (c && c.title && Mu.keepLast) {
+        Mu.keepLast({ key: c.key, members: c.members, title: c.title, pic: a.entity_picture_local || a.entity_picture || '',
+                      artist: [c.artist || a.media_artist || '', c.from || ''].filter(Boolean).join(' \u00b7 ') });
+      }
+      var lp = !c && Mu.lastPlayed ? Mu.lastPlayed() : null;
+      if (lp && !h.states[lp.key]) lp = null;
+      this._last = lp;
       // music started: the rooms picked for it have done their job (stopped,
       // the page is ready on where it played -- this screen's focus)
       if (c && this._target) this._target = null;
@@ -887,7 +988,7 @@
       this._drawHouse(c);
       this._fitLines();
       // WHAT PLAYS
-      var pic = c ? (a.entity_picture_local || a.entity_picture || '') : '';
+      var pic = c ? (a.entity_picture_local || a.entity_picture || '') : lp ? lp.pic : '';
       if (pic && pic.charAt(0) === '/') pic = location.origin + pic;
       // THE PAGE'S BLURRED BACKGROUND IS THIS COVER (hk-sky.js, playmusic,
       // listens for hk-now-art). Only the now-playing bar said it, and on a
@@ -907,9 +1008,11 @@
         e.art.innerHTML = '<hk-icon icon="mdi:music"></hk-icon>';
         if (pic) { var box = e.art; box.innerHTML = ''; this._artImage(pic, box, '<hk-icon icon="mdi:music"></hk-icon>', 700); }
       }
-      e.tt.textContent = c ? (c.title || a.media_title || this._label()) : 'Nothing Playing';
+      e.tt.textContent = c ? (c.title || a.media_title || this._label()) : lp ? lp.title : 'Nothing Playing';
       // (music that isn't Music Assistant's says where it comes from in the album's place: hkMusic.contexts' `from`)
-      e.st.textContent = c ? [c.artist || a.media_artist, c.from || a.media_album_name].filter(Boolean).join(' · ') : 'Pick a playlist, or search, to start';
+      e.st.textContent = c ? [c.artist || a.media_artist, c.from || a.media_album_name].filter(Boolean).join(' · ')
+        : lp ? ['Last played in ' + this._nameOf(lp.key), lp.artist].filter(Boolean).join(' · ')
+        : 'Pick a playlist, or search, to start';
       window.hkNpStrip.play(e.strip, !!(c && c.playing));
       this._pos = c ? { dur: Number(a.media_duration) || 0, pos: Number(a.media_position) || 0,
                         at: Date.parse(a.media_position_updated_at) || 0, playing: !!c.playing } : null;
@@ -919,7 +1022,9 @@
       if (this._vol && Date.now() < this._vol.until) lv = this._vol.val;
       if (lv === null) e.mu.setAttribute('novol', ''); else { e.mu.removeAttribute('novol'); e.tk.style.setProperty('--v', Math.max(0, Math.min(1, lv)).toFixed(3)); }
       this._playlistsSafe();
+      this._upMode();
       this._upNext(c);
+      this._upQueue(c);
       // the desk's rooms column: Speakers there, so not here
       e.spk.classList.toggle('gone', this._cols === 3);
       this._drawMini(c, a, pic);
@@ -1154,6 +1259,45 @@
         if (img) this._artImage(img, e.nxTh, svg(ICON.note), 80); else e.nxTh.innerHTML = svg(ICON.note);
       }
     }
+    // UP NEXT, HELD UPRIGHT (2026-11-29, the owner: "show A if there is no queue, and then B if there is one"): the queue's
+    // songs beside the controls ([q]) once anything is up next -- Music Assistant's queue as the Queue panel reads it
+    // (hk_music/queue), asked once a song. A station, one song or nothing playing has none, and the cover takes the room.
+    _upQueue(c) {
+      var sig = c && this._up && !this._compact ? c.key + '|' + c.title : '', self = this, h = this.client;
+      if (sig === this._uqFor) return;
+      this._uqFor = sig; this._uq = null;
+      this._drawUpQueue();
+      if (!sig || !h || !h.callWS) return;
+      h.callWS({ type: 'hk_music/queue', entity_id: c.key, limit: 25 }).then(function (r) {
+        if (self._uqFor !== sig) return;
+        self._uq = r && r.ok && Array.isArray(r.items) ? r.items.slice(1) : null;
+        self._drawUpQueue();
+      }, function () { if (self._uqFor === sig) { self._uq = null; self._drawUpQueue(); } });
+    }
+    _drawUpQueue() {
+      var e = this._e;
+      if (!e) return;
+      var items = this._uq || [], on = items.length > 0, busy = this._uqBusy, note = svg(ICON.note);
+      if (e.mu.hasAttribute('q') !== on) e.mu.toggleAttribute('q', on);
+      var html = !on ? '' : items.map(function (it) {
+        var img = typeof it.image === 'string' && /^https?:|^\//.test(it.image) ? it.image : '';
+        return '<div class="uq' + (busy === it.id ? ' busy' : '') + '" role="button" data-qid="' + esc(String(it.id)) + '">' +
+          '<div class="th"' + (img ? ' style="background-image:url(&quot;' + esc(img) + '&quot;)"' : '') + '>' + (img ? '' : note) + '</div>' +
+          '<div class="t"><b>' + esc(it.title || '') + '</b><small>' + esc(it.artist || '') + '</small></div>' +
+          '<em>' + (it.duration ? mmss(it.duration) : '') + '</em></div>';
+      }).join('');
+      if (e.ul.__t !== html) { e.ul.innerHTML = html; e.ul.__t = html; e.ul.scrollTop = 0; }
+    }
+    _queuePlay(id) {
+      var c = this._ctx(), act = this._actions(), self = this;
+      if (!c || !act || this._uqBusy) return;
+      this._uqBusy = id; this._drawUpQueue();
+      act.callWS({ type: 'hk_music/queue_play', entity_id: c.key, item_id: id }).then(function (r) {
+        self._uqBusy = null;
+        if (r && r.ok === false) self._toast('Could not play that song' + (r.message ? ': ' + r.message : ''));
+        self._uqFor = ''; self._upQueue(self._ctx());
+      }, function () { self._uqBusy = null; self._toast('Could not play that song'); self._drawUpQueue(); });
+    }
     _buttons() {
       var t = this._pnl ? this._pnl.p.tab() : '';
       this._e.spk.classList.toggle('on', t === 'speakers');
@@ -1165,6 +1309,10 @@
       var c = this._ctx(), h = this.client;
       if (!h) return;
       if (!c) {
+        // nothing playing, the last song showing: Play resumes it where it played -- unless other rooms were picked for
+        // what plays next (Speakers), when the first playlist starts there
+        var lp = this._last;
+        if (cmd === 'play_pause' && lp && !(this._target && this._target.length)) { this._call('media_player', 'media_play', { entity_id: lp.key }); return; }
         // nothing playing: play starts where the page says, with the first playlist
         if (cmd === 'play_pause') { var pl = (this._M().playlists() || [])[0]; if (pl) this._playPlaylist(pl, pl.options && pl.options[0] ? pl.options[0] : null); }
         return;

@@ -289,8 +289,14 @@
         // 52px. Same numbers, opposite precedence.
         //
         // Reproduce the MECHANISM, not just the value.
+        // UPRIGHT ONLY (`upright: true`, 2026-11-29: the Security page's cameras, doors and windows under its keypad): drawn on
+        // a screen held upright -- wider than a phone and taller than 1.15 x its width, hkCards.upright's test (20 / 23 is
+        // 1 / 1.15) -- and on no other, by the window's own media query: nothing to listen to, nothing measured
+        if (cfg.upright) this.setAttribute('data-hk-upright', '');
         var st = document.createElement('style');
-        st.textContent = ':host([data-page-header=none]){display:none!important}' +
+        st.textContent = ':host([data-hk-upright]){display:none!important}' +
+                         '@media (min-width:' + (window.hkCards.BP.phone + 0.02) + 'px) and (max-aspect-ratio:20/23){:host([data-hk-upright]){display:block!important}}' +
+                         ':host([data-page-header=none]){display:none!important}' +
                          ':host([data-page-header=context]) #root{display:none!important}' +
                          '.page-context{display:none;font:600 14px/20px -apple-system,system-ui,sans-serif;color:var(--primary-text-color,#fff);padding:4px 4px 9px}' +
                          // Flat's Light: the page's name in its ink, not HA's white

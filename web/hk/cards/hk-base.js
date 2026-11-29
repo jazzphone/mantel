@@ -257,6 +257,14 @@
     if (ST.realMedia) ST.win = { w: w, h: h };
     return { w: w, h: h };
   }
+  // HELD UPRIGHT (2026-11-29, the owner, of the 1080 x 1920 wall tablet: "the controls for a lot of our pages are at the
+  // top of the screen"): a window taller than it is wide by more than 1.15, and wider than a phone -- the Calendar's and
+  // the Music page's test. Read at the top, touch at the bottom: such a screen puts what a page's controls are (its Back,
+  // its range, its search, its keypad) in reach, over the tab bar. Phones and sideways screens keep their pages.
+  function upright() {
+    var s = winSize();
+    return s.w > BP.phone && s.h > 1.15 * s.w;
+  }
   function safeArea() {
     var st = document.documentElement && document.documentElement.style, k = (document.styleSheets || []).length + '|' + ST.safeGen;
     if (st) k += ['top', 'right', 'bottom', 'left'].map(function (v) { return st.getPropertyValue('--hk-safe-' + v); }).join('|');
@@ -1055,6 +1063,7 @@
     window.hkCards.SAFE = SAFE;
     window.hkCards.safeArea = safeArea;
     window.hkCards.winSize = winSize;
+    window.hkCards.upright = upright;
     // A SCROLLER THAT FITS TAKES NO SIDEWAYS PAN (2026-10-30, Swipe Between
     // Pages, hk-pageswipe.js): a scroll container takes every sideways pan for
     // itself, scrollable or not, so the browser cancelled the page's swipe over

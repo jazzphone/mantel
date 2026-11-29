@@ -207,12 +207,41 @@
           '.seg .live{width:7px;height:7px;border-radius:50%;background:#30d158;box-shadow:0 0 0 3px rgba(48,209,88,0.25)}',
           '@media (max-width:' + window.hkCards.BP.phone + 'px){.seg{width:100%}.seg button{flex:1;min-width:0;padding:0 6px}.seg .pfx{display:none}.ps{flex:1 1 auto}',
           // floating on a phone: just the tabs, so the strip takes one row
-          '  :host([data-stuck]) .pt,:host([data-stuck]) .ps,:host([data-stuck]) .nav{display:none}:host([data-stuck]) hk-plate.ep.period{padding:5px}}'
+          '  :host([data-stuck]) .pt,:host([data-stuck]) .ps,:host([data-stuck]) .nav{display:none}:host([data-stuck]) hk-plate.ep.period{padding:5px}}',
+          // UPRIGHT (2026-11-29, the owner, of the 1080 x 1920 wall tablet: "read at the top, touch at the bottom"): the
+          // page keeps its title and the range's name at the top, as the first of two of these cards (data-up: no tabs, no
+          // arrows, nothing to float); the tabs and the arrows are the second (`part: 'bar'`, last on the page), a bar a
+          // gutter above the tab bar that sticks there as the page scrolls -- hkLayout.footDock sets its gutter and
+          // carries it down on a page shorter than the window. One glass plate, 56 px, the tabs across its width.
+          ':host([data-part=bar]:not([data-up])){display:none}',
+          ':host([data-up]:not([data-part=bar])){position:static}',
+          ':host([data-up]:not([data-part=bar])) .seg,:host([data-up]:not([data-part=bar])) .nav{display:none}',
+          ':host([data-part=bar]){top:auto;bottom:calc(var(--hk-tabbar-h, 0px) + var(--hk-foot-gap, 24px));pointer-events:none}',
+          ':host([data-part=bar]) hk-plate.ep.period{pointer-events:auto;box-sizing:border-box;min-height:56px;padding:5px;gap:8px;flex-wrap:nowrap;',
+          '  border-radius:28px;background:' + window.hkCards.v('float-plate') + ';',
+          '  -webkit-backdrop-filter:var(--hk-float-backdrop,blur(24px) saturate(1.6));backdrop-filter:var(--hk-float-backdrop,blur(24px) saturate(1.6));',
+          '  border-color:rgba(255,255,255,0.12);box-shadow:0 8px 24px rgba(0,0,0,0.28)}',
+          ':host([data-part=bar]) .pt,:host([data-part=bar]) .ps{display:none}',
+          ':host([data-part=bar]) .nav{display:contents}',
+          ':host([data-part=bar]) .nav[hidden]{display:none}',
+          ':host([data-part=bar]) .nav button[data-n="1"]{order:0}:host([data-part=bar]) .nav button[data-n="-1"]{order:2}',
+          ':host([data-part=bar]) .seg{order:1;flex:1 1 0;min-width:0}:host([data-part=bar]) .seg button{flex:1 1 0;min-width:0;padding:0 6px}'
         ].join('');
       }
       getCardSize() { return 1; }
       // NO PLATE, so nothing for the shared blur to frost behind it
-      setConfig(config) { super.setConfig(Object.assign({ glass: false }, config || {})); }
+      setConfig(config) {
+        super.setConfig(Object.assign({ glass: false }, config || {}));
+        if (this._config.part === 'bar') this.setAttribute('data-part', 'bar'); else this.removeAttribute('data-part');
+        this._upSync();
+      }
+      // HELD UPRIGHT, or not: the title and the bar are told on connecting and on every resize (hkCards.upright)
+      _upSync() {
+        var C = window.hkCards, up = !!(C && C.upright && C.upright()), bar = !!(this._config && this._config.part === 'bar');
+        if (up !== this._up) { this._up = up; this.toggleAttribute('data-up', up); }
+        var L = window.hkLayout;
+        if (bar && L && L.footDock && this.isConnected) L.footDock(this, up);
+      }
       // FLOATING OR IN ITS PLACE: watched on scroll (any scroller: the window
       // on a phone, the view elsewhere), at most once a frame
       connectedCallback() {
@@ -223,6 +252,7 @@
             if (self._scrollQ) return;
             self._scrollQ = requestAnimationFrame(function () {
               self._scrollQ = 0;
+              if (self._up) { self.removeAttribute('data-stuck'); return; }
               var top = parseFloat(getComputedStyle(self).top) || 0, r = self.getBoundingClientRect();
               var stuck = r.top <= top + 0.5 && (window.scrollY > 0 || r.top < self._homeTop - 1);
               if (self._homeTop == null || (!stuck && r.top > top + 0.5)) self._homeTop = r.top;
@@ -230,12 +260,18 @@
             });
           };
         }
+        if (!this._onSize) this._onSize = function () { self._upSync(); };
         window.addEventListener('scroll', this._onScroll, { passive: true, capture: true });
+        window.addEventListener('resize', this._onSize);
+        this._up = null;
+        this._upSync();
         this._onScroll();
       }
       disconnectedCallback() {
         super.disconnectedCallback();
         window.removeEventListener('scroll', this._onScroll, { capture: true });
+        window.removeEventListener('resize', this._onSize);
+        if (window.hkLayout && window.hkLayout.footDock) window.hkLayout.footDock(this, false);
       }
       _sigOf() { return period() + '|' + (EP.back || 0) + '|' + EP.ver + '|' + Math.floor(Date.now() / 60e3); }
       _render() {
