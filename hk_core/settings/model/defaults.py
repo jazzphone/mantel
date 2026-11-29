@@ -316,7 +316,13 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     # picked on its sheet (hk_frontend/calendar/color, open to every user:
     # a family member colors an event as they would edit it), by its series
     # ("uid:<uid>") or, with no uid, its title ("title:<lowercase title>").
-    "calendar": {"entities": [], "colors": {}, "keywords": [], "event_colors": {}},
+    # people (2026-11-29): [{id, name, color, keywords, person?, calendars?, chores?}] -- an event is a person's when its
+    # title has one of their words (or it is in a calendar of theirs): their color and picture; none is Everyone's.
+    # countdowns: the words that make an event count down, within `days`; meals: the calendar of each day's meals;
+    # view: what the Calendar page opens on; week_style: the upright week as columns or rows; hours: the timelines'.
+    "calendar": {"entities": [], "colors": {}, "keywords": [], "event_colors": {}, "people": [],
+                 "countdowns": {"words": ["Birthday", "Vacation", "Trip"], "days": 120}, "meals": "", "view": "month",
+                 "week_style": "columns", "hours": [7, 22], "event_marks": {}, "chores_done": []},
     # Browse Music: the categories its first page leaves out, and its
     # Discover rows in the order shown. Every
     # hk-library-card without its own `hide:` / `discover:` reads these.

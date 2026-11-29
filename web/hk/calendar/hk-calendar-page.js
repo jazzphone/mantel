@@ -26,8 +26,29 @@
     // ...and its sizes, to read across a room: a day's number's row, an all-day bar's lane, an event's line
     var UP = { top: 40, lane: 26, line: 25 };
     // ...the week's day rows (2026-11-29, the owner: "the week tab doesn't really scale well"): an event's line, the gap
-    // between two days, a row's padding; and the day's hours shown whole in the height (UP_HOURS from UP_FROM)
-    var UPW = { line: 38, gap: 8, pad: 14 }, UP_FROM = 6, UP_HOURS = 17;
+    // between two days, a row's padding (the day's hours are the house's, hoursOf)
+    var UPW = { line: 38, gap: 8, pad: 14 };
+    // THE VIEWS (2026-11-29, the owner's mockups "Mantel Calendar, Reimagined"): [key, its word]; People only once the house
+    // has people (Settings -> Calendar -> People). The switch's order: the shortest span first
+    var VIEWS = [['day', 'Day'], ['days', '4 Days'], ['people', 'People'], ['week', 'Week'], ['month', 'Month']];
+    // the timelines' hours (calendar.hours) and the house's people, each with its color as rgb
+    function hoursOf() { var v = window.hkSettings && window.hkSettings.get ? window.hkSettings.get('calendar.hours') : null;
+      return Array.isArray(v) && v.length === 2 && v[1] - v[0] >= 6 ? v : [7, 22]; }
+    function people() { var HS = window.hkSettings; return HS && HS.calendarPeople ? HS.calendarPeople() : []; }
+    function whoOf(e) { var HS = window.hkSettings; return HS && HS.eventPeople ? HS.eventPeople(e.cal, e.title) : []; }
+    // AN EVENT'S GLYPH (its own from its sheet, else its keyword's: hkSettings.eventMark), drawn before its title
+    function glyphOf(e, px) {
+      var HS = window.hkSettings, m = HS && HS.eventMark ? HS.eventMark(e.title, e.uid) : null;
+      return m && m.glyph ? '<hk-icon icon="' + esc(m.glyph) + '" style="--mdc-icon-size:' + px + 'px;width:' + px + 'px;height:' + px +
+        'px;flex:none;margin-right:5px;vertical-align:-3px"></hk-icon>' : '';
+    }
+    function pRgb(p) { var hue = (C.PALETTE && C.PALETTE.chart) || {}; return p.color === 'white' ? [235, 235, 240] : hue[p.color] || [255, 159, 10]; }
+    // A PERSON'S PICTURE: their Home Assistant person's photo, else their initial on their color (`ring`: overlapping the one before)
+    function avatar(p, px, h, ring) {
+      var HS = window.hkSettings, pic = HS && HS.personPic ? HS.personPic(p, h && h.states) : '';
+      return '<span class="av' + (ring ? ' rg' : '') + '" style="width:' + px + 'px;height:' + px + 'px;font-size:' + Math.round(px * 0.45) + 'px;background:' + rgba(pRgb(p), 1) +
+        '" aria-hidden="true">' + (pic ? '<img alt="" src="' + esc(pic) + '">' : esc(p.name.charAt(0).toUpperCase())) + '</span>';
+    }
     // the view switch's slide: a touch past and back, as a UIKit spring (the tab bar's)
     var SPRING = 'cubic-bezier(.34,1.24,.42,1)';
     // where a view button sits in its switch (left and width)
@@ -230,7 +251,61 @@
         '.upright .ev .t1{font-size:22px}', '.upright .ev .t2{font-size:17px}', '.upright .ev i{width:11px;height:11px;border-radius:50%;margin-top:9px}',
         '.upright .soon{height:30px;padding:0 12px;border-radius:' + C.R.capsule('30px') + ';font-size:15px}',
         // (the view switch its own width, not a phone's whole row: the controls together at the right)
-        '.upright .seg{flex:none}', '.upright .seg button{flex:none;width:84px}',
+        '.upright .seg{flex:none}', '.upright .seg button{flex:none;width:84px}', '.upright .bar .ttl{display:none}',
+        // (five views: the switch and New Event take what they need beside the right-hand column)
+        '.rgt{min-width:' + RCOL + 'px;width:auto}', '.wide .seg button{width:66px}',
+        // A PERSON'S PICTURE (avatar()): their photo in a circle, or their initial on their color
+        '.av{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;color:#fff;font-weight:700;text-shadow:none}',
+        '.av img{width:100%;height:100%;object-fit:cover;display:block}.av.rg{margin-left:-6px;box-shadow:0 0 0 2px ' + window.hkCards.OVER.solid + '}',
+        // THE UPRIGHT HEADER (2026-11-29, the mockups): the page's name and span, the time and the weather; under them a chip for
+        // each person -- a tap shows theirs alone -- and the nearest countdown
+        '.uhd{display:flex;flex-direction:column;gap:14px;margin:0 0 16px}',
+        '.uhd .r1{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}',
+        '.uhd .lb{' + C.labelCss('label') + '}.uhd .nm{font-size:34px;font-weight:700;letter-spacing:-0.6px;line-height:40px;white-space:nowrap}',
+        '.uhd .ck{font-size:44px;font-weight:600;letter-spacing:-1.5px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}',
+        '.uhd .ck span{font-size:17px;letter-spacing:0;margin-left:4px;color:' + window.hkCards.v('ink-2') + '}',
+        '.uhd .wx{display:flex;align-items:center;gap:6px;font-size:17px;font-weight:600;white-space:nowrap}.uhd .wx i{font-style:normal;font-weight:500;color:' + window.hkCards.v('ink-2') + '}',
+        '.uhd .wx svg{width:30px;height:30px}',
+        '.uhd .chs{display:flex;flex-wrap:wrap;gap:10px}',
+        '.uhd .ch{height:44px;border-radius:22px;border:' + M.border + ';' + M.glass + ';display:flex;align-items:center;gap:8px;padding:0 16px 0 6px;font-size:15px;font-weight:600}',
+        '.uhd .ch.all{padding:0 18px}.uhd .ch[aria-pressed="true"]{background:#fff;color:#1c1c1e;text-shadow:none;border-color:transparent}',
+        '.uhd .ch em{font-style:normal;font-weight:500;color:' + window.hkCards.v('ink-2') + '}.uhd .ch[aria-pressed="true"] em{color:#767678}',
+        '.uhd .cd{height:44px;border-radius:22px;display:flex;align-items:center;gap:8px;padding:0 16px;font-size:15px;font-weight:600;background:rgba(48,209,88,0.22)}',
+        '.uhd .cd em{font-style:normal;font-weight:500;color:' + window.hkCards.v('ink-2') + '}',
+        // THE WEEK IN COLUMNS (2026-11-29, the mockups' first): the week's days two rows of four, the eighth Next Week; each day its date
+        // (today red), how many, its events as cards in their person's color with their pictures, and Add
+        '.wcs{flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:12px}',
+        '.wcd{min-height:0;box-sizing:border-box;padding:16px 12px 12px;display:flex;flex-direction:column;gap:8px}',
+        '.wcd .dh2{display:flex;align-items:center;gap:10px;padding:0 4px;border:0;background:transparent;text-align:left}',
+        '.wcd .dn{display:inline-flex;align-items:center;justify-content:center;min-width:52px;height:52px;border-radius:26px;font-size:30px;font-weight:700;letter-spacing:-0.6px;' +
+          'font-variant-numeric:tabular-nums;flex:none}',
+        '.wcd.today .dn{background:#ff453a;color:#fff;text-shadow:none}',
+        '.wcd .dw{display:flex;flex-direction:column;gap:1px;min-width:0}.wcd .dw b{font-size:15px;font-weight:600;color:' + window.hkCards.v('ink-2') + '}.wcd.today .dw b{color:' +
+          window.hkCards.v('ink') + '}',
+        '.wcd .dw i{font-style:normal;font-size:13px;font-weight:500;color:' + window.hkCards.v('ink-2') + '}',
+        '.wce{display:flex;flex-direction:column;gap:3px;padding:10px 10px 10px 12px;border-radius:' + C.R.inner + 'px;border:0;text-align:left;min-width:0;flex:none}',
+        '.wce .t{display:flex;align-items:flex-start;gap:6px}.wce .t b{flex:1;min-width:0;font-size:17px;font-weight:600;line-height:21px;overflow:hidden;display:-webkit-box;' +
+          '-webkit-line-clamp:2;-webkit-box-orient:vertical}',
+        '.wce .t span{display:flex;flex:none}.wce i{font-style:normal;font-size:15px;font-weight:500;color:' + window.hkCards.v('ink-2') + '}.wce.past{opacity:0.5}',
+        '.wcd .mo{font-size:15px;font-weight:600;color:' + window.hkCards.v('ink-2') + ';padding:4px;border:0;background:transparent;text-align:left}',
+        '.wcd .ad2{margin-top:auto;height:44px;flex:none;border-radius:' + C.R.inner + 'px;border:1px dashed ' + window.hkCards.v('mark') + ';background:transparent;display:flex;align-items:center;' +
+          'justify-content:center;gap:6px;font-size:15px;font-weight:600;color:' + window.hkCards.v('ink-2') + '}',
+        '.wnx{min-height:0;box-sizing:border-box;padding:18px 16px;display:flex;flex-direction:column;gap:12px}',
+        '.wnx h3{margin:0;font-size:22px;font-weight:700;letter-spacing:-0.35px}.wnx .sub{font-size:13px;font-weight:500;color:' + window.hkCards.v('ink-2') + ';margin-top:-8px}',
+        '.wnx .it{display:flex;gap:10px;align-items:flex-start;border:0;background:transparent;text-align:left;padding:0}.wnx .it u{width:10px;height:10px;border-radius:50%;margin-top:7px;flex:none}',
+        '.wnx .it b{display:block;font-size:17px;font-weight:600}.wnx .it i{font-style:normal;font-size:13px;font-weight:500;color:' + window.hkCards.v('ink-2') + '}',
+        // THE PEOPLE VIEW (2026-11-29, the mockups' second): a day's timeline a column a person (Everyone's last), each column's head their
+        // picture, name and what they are doing; their all-day events under it
+        '.pvh{display:grid;gap:0 6px;flex:none;padding-bottom:12px}',
+        '.pvh .ph{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;border:0;background:transparent;padding:0}',
+        '.pvh .ph b{font-size:17px;font-weight:600}.pvh .ph i{font-style:normal;font-size:13px;font-weight:500;color:' + window.hkCards.v('ink-2') + ';white-space:nowrap;overflow:hidden;' +
+          'text-overflow:ellipsis;max-width:100%}',
+        '.pvh .ph[aria-pressed="false"]{opacity:0.45}',
+        '.pva{display:grid;gap:0 6px;flex:none;padding:8px 0;border-top:1px solid ' + window.hkCards.v('line') + ';min-height:30px}',
+        '.pva .lab{font-size:13px;font-weight:600;color:' + window.hkCards.v('ink-2') + ';align-self:center}',
+        '.pva .c{display:flex;flex-direction:column;gap:4px;min-width:0}',
+        '.pva .c button{height:30px;border-radius:' + C.R.small + 'px;border:0;padding:0 10px;font-size:15px;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;' +
+          'text-overflow:ellipsis;color:' + window.hkCards.v('ink') + '}',
         // THE UPRIGHT WEEK (2026-11-29): a wall planner -- seven day rows sharing the height, the weekday and a big date at
         // the left, the day's events in two columns at the upright list's sizes (22 / 17), "+N more" where a day is full
         '.wrows{flex:1;min-width:0;display:flex;flex-direction:column;gap:' + UPW.gap + 'px}',
@@ -256,6 +331,9 @@
         // THE UPRIGHT DAY: the hours fill the page (the phone's 620 px box left a tablet's page two-thirds bare), larger words
         '.upright .tg{height:auto;flex:1}',
         '.upright .hr span,.upright .nowl{font-size:13px;top:-9px}', '.upright .nowl{top:auto}',
+        '.upright .tg .blk .t1{font-size:17px}', '.upright .tg .blk .t2{font-size:15px}', '.upright .dh span{font-size:15px}', '.upright .dh b{font-size:22px}',
+        '.upright .dh.today b{width:36px;height:36px;line-height:36px;border-radius:50%;font-size:22px}',
+        '.blk .bav{position:absolute;right:6px;top:6px;display:flex}.blk .bav+.t1{padding-right:' + 30 + 'px}',
         '.upright .dayv .blk .t1{font-size:22px}', '.upright .dayv .blk .t2{font-size:15px}',
         '.upright .alld .lab{font-size:13px}',
         // (the week's list scrolls in a frame: the sheet's shadows, BASE_CSS .hk-edge)
@@ -292,7 +370,9 @@
       }
       setConfig(config) {
         var c = Object.assign({}, config || {});
-        if (c.view === 'week' || c.view === 'day') this._view = c.view;
+        // (the page's own `view`, else the house's Opens On, calendar.view)
+        var HS = window.hkSettings, v = c.view || (HS && HS.get ? HS.get('calendar.view') : '');
+        if (VIEWS.some(function (x) { return x[0] === v; })) this._view = v;
         super.setConfig(c);
       }
       getCardSize() { return 12; }
@@ -449,7 +529,9 @@
           var weeks = Math.ceil((Math.round((day0(last) - from) / DAY_MS) + 1) / 7);
           return { from: from, to: addDays(from, weeks * 7), weeks: weeks };
         }
-        if (this._view === 'week') { var w = weekStart(d); return { from: w, to: addDays(w, 7) }; }
+        // (the week and the next: the upright columns' Next Week)
+        if (this._view === 'week') { var w = weekStart(d); return { from: w, to: addDays(w, 14) }; }
+        if (this._view === 'days') return { from: day0(d), to: addDays(day0(d), 4) };
         // the day, and its month (the little month's dots)
         var m0 = weekStart(new Date(d.getFullYear(), d.getMonth(), 1));
         return { from: m0, to: addDays(m0, 42) };
@@ -462,6 +544,7 @@
         if (want === this._have) return;
         this._have = want;
         var self = this;
+        this._cdFetch(h, ids);
         load(h, ids, r.from, r.to).then(function (got) {
           if (self._have !== want) return;
           self._evs = got.evs;
@@ -476,6 +559,9 @@
         var ids = calIds(h), HS = window.hkSettings;
         var out = ids.map(function (id) { var s = h.states[id]; return id + '=' + (s ? s.last_updated : 'x'); }).join(';');
         var cols = ids.map(function (id) { return HS && HS.calendarColor ? HS.calendarColor(id, h.states) : ''; }).join(',') + colorSig();
+        var ppl = people().map(function (p) { var s = p.person && h.states[p.person]; return p.id + (s ? '=' + ((s.attributes || {}).entity_picture || '') : ''); }).join(',');
+        var wid = HS && HS.weatherId ? HS.weatherId(h.states) : null, ws = wid && h.states[wid];
+        out += '|' + ppl + '|' + (this._who || '') + '|' + (ws ? ws.state + (HS.nowTemp ? HS.nowTemp(h.states, wid) : '') : '') + '|' + (this._cdN || 0);
         return out + '|' + cols + '|' + this._n + '|' + this._view + '|' + (+this._day) + '|' + (this._sel || '') +
           '|' + (this._wide() ? 'W' : this._upright() ? 'U' : 'N') + '|' + Math.floor(Date.now() / 60000);
       }
@@ -489,7 +575,7 @@
       _step(n) {
         var d = this._day;
         if (this._view === 'month') this._go(null, addMonths(new Date(d.getFullYear(), d.getMonth(), 1), n));
-        else this._go(null, addDays(d, this._view === 'week' ? 7 * n : n));
+        else this._go(null, addDays(d, this._view === 'week' ? 7 * n : this._view === 'days' ? 4 * n : n));
       }
       _swipeStart(e) {
         if (e.pointerType === 'mouse') return;
@@ -516,6 +602,8 @@
         else if (a === 'view') this._go(v, this._day);
         else if (a === 'new') newAt(h, this._view === 'month' || this._view === 'day' ? this._day : new Date(), false);
         else if (a === 'addday') newAt(h, this._day, false);
+        else if (a === 'addon') newAt(h, parseYmd(v), false);
+        else if (a === 'who') { this._who = this._who === v || v === '' ? null : v; this.redraw(); }
         else if (a === 'day') {
           var d = parseYmd(v);
           // a second tap on the chosen day opens it
@@ -558,7 +646,13 @@
           ' Services → Add Integration → Local Calendar) and it shows here.</div></div>';
         else {
           if (this._failed.length) html += '<div class="warn">' + esc(failedLine(h, this._failed)) + '</div>';
-          html += this._view === 'week' ? this._week(h, wide) : this._view === 'day' ? this._dayView(h, wide) : this._month(h, wide);
+          // (a person chosen in the header: their events alone, everywhere the page draws; the rest kept for taps)
+          var all = this._evs, who = this._who;
+          if (who) this._evs = all.filter(function (e) { var ps = whoOf(e); return who === 'everyone' ? !ps.length : ps.some(function (p) { return p.id === who; }); });
+          if (!wide && this._upright()) html += this._head(h);
+          html += this._view === 'week' ? this._week(h, wide) : this._view === 'day' ? this._dayView(h, wide) : this._view === 'days' ? this._daysView(h, wide) :
+            this._view === 'people' && people().length ? this._peopleView(h, wide) : this._month(h, wide);
+          this._evs = all;
         }
         // THE BAR IS WRITTEN ONLY WHEN IT CHANGES (2026-10-10). The page is
         // drawn again when its events arrive -- at once when they were fetched
@@ -605,7 +699,9 @@
         // gutter, on some loads and not others. Measured again in the same
         // frame it comes or goes, so the panels' bottom edge stays put.
         var warned = this._failed.length > 0;
-        if (fresh || warned !== !!this._warned) { this._warned = warned; this._measure(); }
+        // (the upright header's height changes with its rows -- people's chips, a countdown -- and the panels under it with it)
+        var hdKey = up ? people().length + '|' + ((this._cd || []).length ? 1 : 0) : '';
+        if (fresh || warned !== !!this._warned || hdKey !== this._hdKey) { this._warned = warned; this._hdKey = hdKey; this._measure(); }
         var tl2 = this._root.querySelector && this._root.querySelector('.tl');
         if (tl2 && tl2.setAttribute) {
           tl2.setAttribute('data-k', this._view + (+this._day));
@@ -629,7 +725,8 @@
                      ' ' + d.getDate() + ' <span>' + d.getFullYear() + '</span>';
         var prevL = v === 'month' ? 'Previous month' : v === 'week' ? 'Previous week' : 'Previous day';
         var nextL = v === 'month' ? 'Next month' : v === 'week' ? 'Next week' : 'Next day';
-        var seg = [['day', 'Day'], ['week', 'Week'], ['month', 'Month']].map(function (o) {
+        var has = people().length > 0;
+        var seg = VIEWS.filter(function (o) { return o[0] !== 'people' || has; }).map(function (o) {
           return '<button role="tab" data-a="view" data-v="' + o[0] + '" aria-selected="' + (o[0] === v) + '">' + o[1] + '</button>';
         }).join('');
         var isToday = v === 'month' ? (d.getMonth() === new Date().getMonth() && d.getFullYear() === new Date().getFullYear())
@@ -726,16 +823,17 @@
       _grid(h, days, wide, isDay) {
         var PX = isDay ? 48 : 44, now = new Date(), self = this;
         this._px = PX;
-        var n = days.length, gutter = 56, evs = this._evs;
+        var n = days.length, gutter = 56, evs = this._evs, ppl = people().length > 0;
         var from = days[0], bs = bars(evs, from, n);
         var allH = Math.max(30, bs.lanes * 26 + 6);
-        // (upright, a day: an hour's height so UP_HOURS of them fill the panel -- the panel's height less its padding and all-day row)
-        var upDay = isDay && !wide && this._upright();
-        if (upDay) { PX = Math.max(48, Math.floor(((this._h || 1500) - 22 - allH) / UP_HOURS)); this._px = PX; }
+        // (upright, a day or four: an hour's height so the house's hours -- calendar.hours -- fill the panel: its height less its
+        // padding, the days' heads and the all-day row)
+        var upDay = (isDay || n <= 4) && !wide && this._upright(), HR = hoursOf();
+        if (upDay) { PX = Math.max(48, Math.floor(((this._h || 1500) - 22 - allH - (isDay ? 0 : 46)) / (HR[1] - HR[0]))); this._px = PX; }
         var heads = isDay ? '' : '<div class="cols" style="grid-template-columns:' + gutter + 'px repeat(' + n + ',minmax(0,1fr))"><div></div>' +
           days.map(function (d) {
             return '<button class="dh' + (sameDay(d, now) ? ' today' : '') + '" data-a="day" data-v="' + ymd(d) + '" aria-label="' +
-              DOW_LONG[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate() + '"><span>' + (wide ? DOW[d.getDay()] : DOW[d.getDay()].charAt(0)) +
+              DOW_LONG[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate() + '"><span>' + (wide || (n <= 4 && self._upright()) ? DOW[d.getDay()] : DOW[d.getDay()].charAt(0)) +
               '</span><b>' + d.getDate() + '</b></button>';
           }).join('') + '</div>';
         var alld = '<div class="alld" style="height:' + allH + 'px"><span class="lab">all-day</span>' + bs.list.map(function (b) {
@@ -765,7 +863,9 @@
             var rgb = evRgb(it.ev, h), past = it.ev.end <= now, w = 100 / it.cols;
             return '<button class="blk' + (past ? ' past' : '') + (self._sel === it.ev.key ? ' sel' : '') + '" data-a="ev" data-v="' + esc(it.ev.key) + '" style="top:' + (top + 1) +
               'px;height:' + ht + 'px;left:calc(' + (it.col * w) + '% + 3px);width:calc(' + w + '% - 6px);' + eventStyle(rgb, past ? 0.28 : 0.5) + edge(rgb) + '">' +
-              '<div class="t1 ell">' + esc(it.ev.title) + '</div>' + (ht > 30 ? '<div class="t2 ell">' + esc(span(it.ev) + (isDay && it.ev.loc ? ' · ' + it.ev.loc : '')) + '</div>' : '') +
+              (ppl ? '<span class="bav">' + whoOf(it.ev).slice(0, 3).map(function (p, i) { return avatar(p, 22, h, i > 0); }).join('') + '</span>' : '') +
+              '<div class="t1 ell">' + glyphOf(it.ev, 15) + esc(it.ev.title) + '</div>' + (ht > 30 ? '<div class="t2 ell">' + esc(span(it.ev) + (isDay && it.ev.loc ? ' · ' + it.ev.loc : '')) +
+              '</div>' : '') +
                 '</button>';
           }).join('');
           return '<div class="dcol' + (today && !isDay ? ' today' : '') + '">' + slots + blocks + '</div>';
@@ -776,7 +876,7 @@
         var nowLine = nowIdx < 0 ? '' : '<div class="now" style="top:' + nowTop + 'px;left:calc(' + gutter + 'px + ' + nowIdx + ' * (100% - ' + gutter + 'px) / ' + n +
           ');width:calc((100% - ' + gutter + 'px) / ' + n + ')"></div><div class="nowl" style="top:' + (nowTop - 8) + 'px">' + time(now).replace(' AM', '').replace(' PM', '') + '</div>';
         // first look: the hour before now (today shown) or before the first event, else 7 AM
-        this._scrollTo = upDay ? Math.max(0, Math.min(UP_FROM, first < 24 ? Math.floor(first) : UP_FROM))
+        this._scrollTo = upDay ? Math.max(0, Math.min(HR[0], first < 24 ? Math.floor(first) : HR[0]))
           : Math.max(0, Math.floor(nowIdx >= 0 ? (now - day0(now)) / 3600000 - 2 : first < 24 ? first - 1 : 7));
         // (the hours are a grid under their heading's rule, as iPad Calendar's:
         // no fades at its ends -- the user, 2026-10-17)
@@ -786,7 +886,10 @@
       _week(h, wide) {
         var a = weekStart(this._day), days = [];
         for (var i = 0; i < 7; i++) days.push(addDays(a, i));
-        if (!wide && this._upright()) return '<div class="body">' + this._weekRows(h, days) + '</div>';
+        if (!wide && this._upright()) {
+          var HS = window.hkSettings, style = HS && HS.get ? HS.get('calendar.week_style') : 'columns';
+          return '<div class="body">' + (style === 'rows' ? this._weekRows(h, days) : this._weekCols(h, days)) + '</div>';
+        }
         if (!wide) return '<div class="body">' + this._weekList(h, days) + '</div>';
         return '<div class="body"><div class="panel tg">' + this._grid(h, days, wide, false) + '</div></div>';
       }
@@ -831,6 +934,141 @@
             d.getDate() + '</b></button><div class="wev" style="grid-template-rows:repeat(' + lines + ',' + UPW.line + 'px)">' +
             (items || '<span class="wnone">Nothing scheduled</span>') + '</div></div>';
         }).join('') + '</div>';
+      }
+      // THE UPRIGHT HEADER (2026-11-29, the mockups): what the page shows and its span, the time and the weather (the house's:
+      // hkSettings.weatherId / nowTemp, the header's glyph); a chip for each person -- a tap shows theirs alone, again all -- and
+      // the nearest countdown
+      _head(h) {
+        var HS = window.hkSettings, HH = window.hkHeader, now = new Date(), v = this._view, d = this._day, self = this, nm, lab;
+        if (v === 'month') { nm = MON[d.getMonth()] + ' ' + d.getFullYear(); lab = d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear() ? 'THIS MONTH' : 'MONTH'; }
+        else if (v === 'week' || v === 'days') {
+          var a = v === 'week' ? weekStart(d) : day0(d), b = addDays(a, v === 'week' ? 6 : 3);
+          nm = MON3[a.getMonth()] + ' ' + a.getDate() + ' – ' + (a.getMonth() === b.getMonth() ? '' : MON3[b.getMonth()] + ' ') + b.getDate();
+          lab = v === 'days' ? (sameDay(a, now) ? 'NEXT FOUR DAYS' : 'FOUR DAYS') : sameDay(a, weekStart(now)) ? 'THIS WEEK' : 'WEEK';
+        } else { nm = DOW_LONG[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate(); lab = sameDay(d, now) ? 'TODAY' : sameDay(d, addDays(day0(now), 1)) ? 'TOMORROW' : 'DAY'; }
+        var t = time(now).split(' '), wid = HS && HS.weatherId ? HS.weatherId(h.states) : null, w = wid && h.states[wid], wx = '';
+        if (w) {
+          var tmp = HS.nowTemp ? HS.nowTemp(h.states, wid) : null, night = !!(HH && HH.isNight && HH.isNight(h.states));
+          wx = '<div class="wx">' + (HH && HH.wxSvg ? HH.wxSvg(w.state, 30, { night: night }) : '') + (tmp != null ? '<span>' + Math.round(tmp) + '°</span>' : '') +
+            '<i>' + esc(HH && HH.conditionName ? HH.conditionName(w.state) : w.state) + '</i></div>';
+        }
+        var ps = people(), r = this._range(), chips = '';
+        if (ps.length) {
+          var inRange = this._evs.filter(function (e) { return e.end > r.from && e.start < r.to; });
+          chips = '<button class="ch all" data-a="who" data-v="" aria-pressed="' + !this._who + '">Everyone</button>' + ps.map(function (p) {
+            var n = inRange.filter(function (e) { return whoOf(e).some(function (q) { return q.id === p.id; }); }).length;
+            return '<button class="ch" data-a="who" data-v="' + esc(p.id) + '" aria-pressed="' + (self._who === p.id) + '">' + avatar(p, 32, h) + esc(p.name) + '<em>' + n + '</em></button>';
+          }).join('');
+        }
+        var cd = (this._cd || [])[0];
+        if (cd) chips += '<div class="cd">' + esc(cd.title) + '<em>' + (cd.days === 0 ? 'Today' : cd.days === 1 ? 'Tomorrow' : cd.days + ' days') + '</em></div>';
+        return '<div class="uhd"><div class="r1"><div><div class="lb">' + lab + '</div><div class="nm">' + esc(nm) + '</div></div>' +
+          '<div style="display:flex;align-items:center;gap:20px"><div class="ck">' + esc(t[0]) + (t[1] ? '<span>' + esc(t[1]) + '</span>' : '') + '</div>' + wx + '</div></div>' +
+          (chips ? '<div class="chs">' + chips + '</div>' : '') + '</div>';
+      }
+      // THE COUNTDOWNS (calendar.countdowns): events up to `days` ahead whose titles have one of its words, nearest first -- read
+      // with the page's events, again once an hour
+      _cdFetch(h, ids) {
+        var HS = window.hkSettings, cfg = HS && HS.get ? HS.get('calendar.countdowns') : null, words = (cfg && cfg.words) || [], self = this;
+        var key = ids.join(',') + '|' + JSON.stringify(cfg) + '|' + Math.floor(Date.now() / 3600000) + '|' + store.ver;
+        // (read only where it is shown: the upright header)
+        if (!words.length || key === this._cdKey || this._wide() || !this._upright()) return;
+        this._cdKey = key;
+        var t0 = day0(new Date());
+        load(h, ids, t0, addDays(t0, (cfg && cfg.days) || 120)).then(function (got) {
+          if (self._cdKey !== key) return;
+          var seen = {};
+          self._cd = got.evs.filter(function (e) {
+            var t = String(e.title || '').toLowerCase();
+            return words.some(function (w) { var x = String(w).toLowerCase(); return x && t.indexOf(x) >= 0; });
+          }).filter(function (e) { var k = e.uid || e.title; if (seen[k]) return false; seen[k] = 1; return true; })
+            .map(function (e) { return { title: e.title, days: Math.round((day0(e.start) - t0) / DAY_MS), ev: e }; })
+            .filter(function (c) { return c.days >= 0; }).sort(function (a, b) { return a.days - b.days; });
+          self._cdN = (self._cdN || 0) + 1;
+          self.redraw();
+        });
+      }
+      // THE WEEK IN COLUMNS (the CSS's .wcs): the days two rows of four, the eighth Next Week; as many cards as a day's column holds,
+      // the rest counted ("+2 more", which opens the day)
+      _weekCols(h, days) {
+        var now = new Date(), self = this, rowH = ((this._h || 1500) - 12) / 2, cap = Math.max(1, Math.floor((rowH - 28 - 52 - 8 - 52 - 8) / 80));
+        var cells = days.map(function (d) {
+          var evs = onDay(self._evs, d), today = sameDay(d, now), a = day0(d), b = addDays(a, 1), n = evs.length > cap ? cap - 1 : evs.length;
+          var cards = evs.slice(0, n).map(function (e) {
+            var who = whoOf(e), rgb = evRgb(e, h), whole = e.allDay || (e.start <= a && e.end >= b);
+            return '<button class="wce' + (e.end <= now ? ' past' : '') + '" data-a="ev" data-v="' + esc(e.key) + '" style="background:' + rgba(rgb, 0.30) + '"><span class="t"><b>' + glyphOf(e, 17) +
+              esc(e.title) + '</b><span>' + who.slice(0, 3).map(function (p, i) { return avatar(p, 26, h, i > 0); }).join('') + '</span></span><i>' +
+              esc(whole ? 'All day' : e.start < a ? 'Until ' + time(e.end) : span(e)) + '</i></button>';
+          }).join('');
+          var lbl = DOW_LONG[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate();
+          return '<div class="panel wcd' + (today ? ' today' : '') + '"><button class="dh2" data-a="day" data-v="' + ymd(d) + '" aria-label="' + esc(lbl) + '"><span class="dn">' + d.getDate() +
+            '</span><span class="dw"><b>' + DOW[d.getDay()] + '</b><i>' + (evs.length ? evs.length + (evs.length === 1 ? ' event' : ' events') : 'Nothing yet') + '</i></span></button>' + cards +
+            (evs.length > n ? '<button class="mo" data-a="day" data-v="' + ymd(d) + '">+' + (evs.length - n) + ' more</button>' : '') +
+            (writable(h).length ? '<button class="ad2" data-a="addon" data-v="' + ymd(d) + '" aria-label="Add an event on ' + esc(lbl) + '">' + IC.plus + ' Add</button>' : '') + '</div>';
+        }).join('');
+        // the week after: its first events, each with its day
+        var nx = addDays(days[0], 7), nxEnd = addDays(nx, 7), later = this._evs.filter(function (e) { return e.start >= nx && e.start < nxEnd; })
+          .sort(function (x, y) { return x.start - y.start; });
+        var items = later.slice(0, 6).map(function (e) {
+          return '<button class="it" data-a="ev" data-v="' + esc(e.key) + '"><u style="background:' + rgba(evRgb(e, h), 1) + '"></u><span><b>' + esc(e.title) + '</b><i>' +
+            esc(DOW_LONG[e.start.getDay()].slice(0, 3) + ' ' + e.start.getDate() + ' · ' + (e.allDay ? 'All day' : time(e.start))) + '</i></span></button>';
+        }).join('');
+        var b2 = addDays(nx, 6);
+        return '<div class="wcs">' + cells + '<div class="panel wnx"><h3>Next Week</h3><div class="sub">' + esc(MON3[nx.getMonth()] + ' ' + nx.getDate() + ' – ' +
+          (nx.getMonth() === b2.getMonth() ? '' : MON3[b2.getMonth()] + ' ') + b2.getDate() + ' · ' + later.length + (later.length === 1 ? ' event' : ' events')) + '</div>' +
+          (items || '<div class="empty" style="padding:0">Nothing yet.</div>') + '</div></div>';
+      }
+      // FOUR DAYS (2026-11-29, the mockups' third): the time grid from the chosen day on, four columns
+      _daysView(h, wide) {
+        var days = [];
+        for (var i = 0; i < 4; i++) days.push(addDays(this._day, i));
+        return '<div class="body"><div class="panel tg">' + this._grid(h, days, wide, false) + '</div></div>';
+      }
+      // THE PEOPLE VIEW (the CSS's .pvh): the chosen day, a column a person and Everyone's last; the hours the house's (hoursOf),
+      // filling the page upright
+      _peopleView(h, wide) {
+        var d = this._day, a = day0(d), b = addDays(a, 1), now = new Date(), self = this, HR = hoursOf();
+        var cols = people().map(function (p) { return { p: p, keep: function (e) { return whoOf(e).some(function (q) { return q.id === p.id; }); } }; });
+        cols.push({ p: { id: 'everyone', name: 'Everyone' }, keep: function (e) { return !whoOf(e).length; } });
+        var tpl = 'grid-template-columns:56px repeat(' + cols.length + ',minmax(0,1fr))', mine = onDay(this._evs, d);
+        var whole = function (e) { return e.allDay || (e.start <= a && e.end >= b) || (e.end - e.start) >= DAY_MS; };
+        var heads = cols.map(function (c) {
+          var evs = mine.filter(c.keep).filter(function (e) { return !whole(e); }), cur = evs.filter(function (e) { return e.start <= now && e.end > now; })[0];
+          var nxt = evs.filter(function (e) { return e.start > now; })[0], mins = nxt ? Math.round((nxt.start - now) / 60000) : 0, st;
+          if (!sameDay(d, now)) st = evs.length ? evs.length + (evs.length === 1 ? ' event' : ' events') : 'Free';
+          else st = cur ? cur.title + ' now' : nxt ? (mins < 60 ? nxt.title + ' in ' + mins + ' min' : nxt.title + ' at ' + time(nxt.start)) : 'Free the rest of today';
+          var pic = c.p.id === 'everyone' ? '<span class="av" style="width:72px;height:72px;background:' + window.hkCards.v('key-strong') + '" aria-hidden="true">' + IC.home + '</span>'
+            : avatar(c.p, 72, h);
+          return '<button class="ph" data-a="who" data-v="' + esc(c.p.id) + '" aria-pressed="' + (!self._who || self._who === c.p.id) + '">' + pic + '<b>' + esc(c.p.name) + '</b><i>' +
+            esc(st) + '</i></button>';
+        }).join('');
+        var alls = cols.map(function (c) {
+          return '<div class="c">' + mine.filter(c.keep).filter(whole).map(function (e) {
+            return '<button data-a="ev" data-v="' + esc(e.key) + '" style="' + eventStyle(evRgb(e, h), 0.55) + '">' + esc(e.title) + '</button>';
+          }).join('') + '</div>';
+        }).join('');
+        var headH = 120, allH = 46, PX = !wide && this._upright() ? Math.max(48, Math.floor(((this._h || 1500) - 22 - headH - allH) / (HR[1] - HR[0]))) : 52;
+        this._px = PX;
+        var hrs = '', nowAt = sameDay(d, now) ? (now - a) / 3600000 * PX : -99;
+        for (var hr = 1; hr < 24; hr++) hrs += '<div class="hr" style="top:' + (hr * PX) + 'px">' + (Math.abs(hr * PX - nowAt) < 14 ? '' : '<span>' + hourLabel(hr) + '</span>') + '</div>';
+        var first = 24;
+        var body = cols.map(function (c) {
+          var items = mine.filter(c.keep).filter(function (e) { return !whole(e); }).map(function (e) { return { ev: e, s: e.start < a ? a : e.start, e: e.end > b ? b : e.end }; });
+          return '<div class="dcol">' + lanes(items).map(function (it) {
+            var top = (it.s - a) / 3600000 * PX, ht = Math.max(18, (it.e - it.s) / 3600000 * PX - 3), rgb = evRgb(it.ev, h), past = it.ev.end <= now, w = 100 / it.cols;
+            first = Math.min(first, (it.s - a) / 3600000);
+            return '<button class="blk' + (past ? ' past' : '') + '" data-a="ev" data-v="' + esc(it.ev.key) + '" style="top:' + (top + 1) + 'px;height:' + ht + 'px;left:calc(' + (it.col * w) +
+              '% + 3px);width:calc(' + w + '% - 6px);' + eventStyle(rgb, past ? 0.28 : 0.5) + edge(rgb) + '"><div class="t1 ell">' + glyphOf(it.ev, 15) + esc(it.ev.title) + '</div>' +
+              (ht > 30 ? '<div class="t2 ell">' + esc(span(it.ev)) + '</div>' : '') + '</button>';
+          }).join('') + '</div>';
+        }).join('');
+        this._scrollTo = Math.max(0, Math.min(HR[0], first < 24 ? Math.floor(first) : HR[0]));
+        var nowLine = nowAt < 0 ? '' : '<div class="now" style="top:' + nowAt + 'px;left:56px;right:0"></div><div class="nowl" style="top:' + (nowAt - 8) + 'px">' +
+          time(now).replace(' AM', '').replace(' PM', '') + '</div>';
+        return '<div class="body"><div class="panel tg dayv pv"><div class="pvh" style="' + tpl + '"><div></div>' + heads + '</div><div class="pva" style="' + tpl + '">' +
+          '<span class="lab">all-day</span>' +
+          alls + '</div><div class="tl"><div class="hrs" style="height:' + (24 * PX) + 'px">' + hrs + '<div class="days" style="left:56px;grid-template-columns:repeat(' + cols.length +
+          ',minmax(0,1fr))">' + body + '</div>' + nowLine + '</div></div></div></div>';
       }
       _dayView(h, wide) {
         var d = this._day;

@@ -258,7 +258,7 @@
           }
           if (kind === 'calendar_show') {
             var cv = opts.show || (opts.month ? 'month' : 'auto');
-            rows.push(K.seg({ label: 'Show', value: cv, options: [['auto', 'Automatic'], ['next', 'Up Next'], ['month', 'Month'], ['week', 'Week']],
+            rows.push(K.seg({ label: 'Show', value: cv, options: [['auto', 'Automatic'], ['next', 'Up Next'], ['month', 'Month'], ['week', 'Week'], ['people', 'People']],
               onChange: (v) => { var out = copy(opts); delete out.month; if (v === 'auto') delete out.show; else out.show = v; save(out); } }));
             return;
           }

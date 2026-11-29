@@ -18,6 +18,10 @@
     // docked menu and the Side Pane blur in the looks whose cards don't share Pre-rendered's picture (hk-glass.js
     // PINNABLE: Clear Glass, and Blurred or Bright drawn Each Card)
     var BARS_BLUR = [['live', 'Live'], ['pre', 'Pre-rendered']];
+    // A KEYWORD'S GLYPHS (the event sheet's, hk-calendar.js GLYPHS): the house's chores first, then what a family's calendar holds
+    var CAL_GLYPHS = ['mdi:broom', 'mdi:dishwasher', 'mdi:washing-machine', 'mdi:trash-can', 'mdi:vacuum', 'mdi:bed', 'mdi:sprout', 'mdi:dog',
+                      'mdi:silverware-fork-knife', 'mdi:cart', 'mdi:toothbrush', 'mdi:book-open-variant', 'mdi:school', 'mdi:soccer', 'mdi:basketball',
+                      'mdi:music', 'mdi:car', 'mdi:stethoscope', 'mdi:cake-variant', 'mdi:airplane'];
     var BARS_LOOKS = { clear: 1, blur_each: 1, bright_each: 1 };
     var BARS_FOOT = 'Bars & Side Pane: Live blurs what’s behind them as it moves. Pre-rendered wears a picture of the ' +
       'background, blurred once and painted again as it changes: lighter on a wall tablet, though rain, snow and passing ' +
@@ -165,7 +169,131 @@
                 .map(function (id) { return { value: id, label: self.name(id), sub: id }; }); },
               onPick: function (id) { if (id) set(mine.concat(id)); } }));
           } }));
+        this.h_calendarPeople(c);
         this.h_calendarKeywords(c);
+        this.h_calendarFamily(c);
+      }
+      // THE FAMILY'S PEOPLE (2026-11-29, the owner: "add people via keyword and assign a color ... pull the people from HA for the
+      // avatars"): each a page of their own; a new one named here, its words its name, linked to the Home Assistant person of
+      // that first name; and the keywords that are people's names made people, the ones ticked (Doctor stays a keyword)
+      h_calendarPeople(c) {
+        var self = this, list = (this.hs('calendar.people') || []).slice(), kws = this.hs('calendar.keywords') || [];
+        var rows = list.map(function (p) {
+          return K.nav({ label: p.name, sub: (p.keywords || []).join(', ') || 'No words yet', value: M.colorLabel(p.color), href: '#/page/calendar/person/' + p.id,
+                         sk: 'calendar.people' });
+        });
+        rows.push(K.text({ label: 'Add a Person', sk: 'calendar.people', fk: 'ppl:add', value: '', placeholder: 'Name', error: this.err('calendar.people'),
+          onCommit: function (t) {
+            var name = String(t || '').trim();
+            if (!name || list.some(function (p) { return p.name.toLowerCase() === name.toLowerCase(); })) return;
+            self.setH({ 'calendar.people': list.concat([self.newPerson(name, list)]) });
+          } }));
+        if (kws.length) rows.push(K.nav({ label: 'Make People from Keywords…', href: '#/page/calendar/from-keywords', sk: 'calendar.people' }));
+        c.appendChild(K.group({ header: 'People', footer: 'An event is a person’s when its name has one of their words, or it is in a calendar of theirs: their color, and ' +
+          'their picture from Home Assistant. The Calendar page shows each person’s events, and the People view and blocks a column each.' }, rows));
+      }
+      // a new person: an id from their name, the next unused color, their name their word, the Home Assistant person of that first name
+      newPerson(name, list) {
+        var st = (this.client && this.client.states) || {}, base = name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 20) || 'person', id = base, n = 2;
+        while (list.some(function (p) { return p.id === id; })) id = base + '_' + n++;
+        var used = list.map(function (p) { return p.color; });
+        var color = M.PILL_COLORS.filter(function (k) { return k !== 'white' && used.indexOf(k) < 0; })[0] || 'blue';
+        var first = name.toLowerCase().split(/\s+/)[0];
+        var ha = Object.keys(st).filter(function (k) { return k.indexOf('person.') === 0; }).filter(function (k) {
+          var fn = String((st[k].attributes || {}).friendly_name || k.slice(7)).toLowerCase().split(/\s+/)[0];
+          return fn === first;
+        })[0];
+        return Object.assign({ id: id, name: name, color: color, keywords: [name] }, ha ? { person: ha } : {});
+      }
+      h_calendarFromKeywords(c) {
+        var self = this, kws = (this.hs('calendar.keywords') || []).slice(), pick = this._kwPick || (this._kwPick = {});
+        var rows = kws.map(function (k, i) {
+          return K.check({ label: k.word, sub: M.colorLabel(k.color), multi: true, on: !!pick[i], onClick: function (on) { pick[i] = on; self.render(); } });
+        });
+        c.appendChild(K.group({ header: 'Keywords', footer: 'Tick the keywords that are people’s names. Each becomes a person with its color and word; the rest -- Doctor, ' +
+          'Dentist -- stay keywords.' }, rows));
+        var n = Object.keys(pick).filter(function (i) { return pick[i]; }).length;
+        c.appendChild(K.group({}, [K.button({ label: n ? 'Make ' + n + (n === 1 ? ' Person' : ' People') : 'Make People', sk: 'calendar.people', disabled: !n, onClick: function () {
+          var list = (self.hs('calendar.people') || []).slice(), left = [];
+          kws.forEach(function (k, i) {
+            if (!pick[i]) { left.push(k); return; }
+            var name = k.word.charAt(0).toUpperCase() + k.word.slice(1), p = self.newPerson(name, list);
+            p.color = k.color; p.keywords = [k.word];
+            list.push(p);
+          });
+          self._kwPick = {};
+          self.setH({ 'calendar.people': list, 'calendar.keywords': left });
+          self.go('#/page/calendar');
+        } })]));
+      }
+      // ONE PERSON: their name, color, Home Assistant person (their picture), words, whole calendars and chores list
+      h_calendarPerson(c, id) {
+        var self = this, list = (this.hs('calendar.people') || []).slice(), i = list.findIndex(function (p) { return p.id === id; }), p = list[i];
+        if (!p) { c.appendChild(K.group({}, [K.info({ label: 'This person was removed.' })])); return; }
+        var save = function (patch) {
+          var next = list.slice(), q = Object.assign({}, p, patch);
+          Object.keys(q).forEach(function (k) { if (q[k] == null || (Array.isArray(q[k]) && !q[k].length && k !== 'keywords')) delete q[k]; });
+          next[i] = q; self.setH({ 'calendar.people': next });
+        };
+        c.appendChild(K.group({}, [
+          K.text({ label: 'Name', sk: 'calendar.people', fk: 'ppl:name', value: p.name, onCommit: function (t) { var v = String(t || '').trim(); if (v) save({ name: v }); } }),
+          K.select({ label: 'Color', sk: 'calendar.people', value: p.color, options: M.PILL_COLORS.map(function (k) { return [k, M.colorLabel(k)]; }),
+                     onChange: function (v) { save({ color: v }); } }),
+          this.entityRow({ label: 'Home Assistant Person', sk: 'calendar.people', value: p.person || '', none: 'None', filter: { domains: ['person'] },
+                           onPick: function (v) { save({ person: v || null }); } })]));
+        var words = (p.keywords || []).map(function (w, j) {
+          return K.button({ label: 'Remove “' + w + '”', sk: 'calendar.people', onClick: function () { var k2 = p.keywords.slice(); k2.splice(j, 1); save({ keywords: k2 }); } });
+        });
+        words.push(K.text({ label: 'Add a Word', sk: 'calendar.people', fk: 'ppl:word', value: '', placeholder: p.name,
+          onCommit: function (t) {
+            var w = String(t || '').trim();
+            if (w && (p.keywords || []).every(function (x) { return x.toLowerCase() !== w.toLowerCase(); })) save({ keywords: (p.keywords || []).concat([w]) });
+          } }));
+        c.appendChild(K.group({ header: 'Words', footer: 'An event with one of these words in its name is ' + p.name + '’s: “' + ((p.keywords || [])[0] || p.name) +
+          '’s Dentist”, “Soccer – ' + p.name + '”. Whole words, any case.' }, words));
+        var cals = this.calIds().map(function (cid) {
+          return K.check({ label: self.name(cid), sub: cid, multi: true, on: (p.calendars || []).indexOf(cid) >= 0, onClick: function (on) {
+            var k2 = (p.calendars || []).filter(function (x) { return x !== cid; }); if (on) k2.push(cid); save({ calendars: k2 }); } });
+        });
+        if (cals.length) c.appendChild(K.group({ header: 'Whole Calendars', footer: 'Every event in a calendar ticked here is ' + p.name + '’s, whatever its name.' }, cals));
+        c.appendChild(K.group({ header: 'Chores', footer: 'A to-do list of ' + p.name + '’s chores, counted on the Chores block beside the events marked Chore.' }, [
+          this.entityRow({ label: 'Chores List', sk: 'calendar.people', value: p.chores || '', none: 'None', filter: { domains: ['todo'] },
+                           onPick: function (v) { save({ chores: v || null }); } })]));
+        c.appendChild(K.group({}, [K.button({ label: 'Remove ' + p.name, destructive: true, sk: 'calendar.people', onClick: function () {
+          var next = list.slice(); next.splice(i, 1); self.setH({ 'calendar.people': next }); self.go('#/page/calendar');
+        } })]));
+      }
+      // COUNTDOWNS, MEALS AND THE PAGE ITSELF
+      h_calendarFamily(c) {
+        var self = this, cd = Object.assign({ words: [], days: 120 }, this.hs('calendar.countdowns') || {});
+        var saveCd = function (patch) { self.setH({ 'calendar.countdowns': Object.assign({}, cd, patch) }); };
+        var rows = (cd.words || []).map(function (w, j) {
+          return K.button({ label: 'Remove “' + w + '”', sk: 'calendar.countdowns', onClick: function () { var k2 = cd.words.slice(); k2.splice(j, 1); saveCd({ words: k2 }); } });
+        });
+        rows.push(K.text({ label: 'Add a Word', sk: 'calendar.countdowns', fk: 'cd:add', value: '', placeholder: 'Vacation', error: this.err('calendar.countdowns'),
+          onCommit: function (t) {
+            var w = String(t || '').trim();
+            if (w && cd.words.every(function (x) { return x.toLowerCase() !== w.toLowerCase(); })) saveCd({ words: cd.words.concat([w]) });
+          } }));
+        var ahead = [[30, '1 Month'], [60, '2 Months'], [120, '4 Months'], [183, '6 Months'], [366, 'A Year']];
+        rows.push(K.select({ label: 'Looks Ahead', sk: 'calendar.countdowns', value: String(cd.days), options: ahead.map(function (x) { return [String(x[0]), x[1]]; }),
+                             onChange: function (v) { saveCd({ days: +v }); } }));
+        c.appendChild(K.group({ header: 'Countdowns', footer: 'An event with one of these words in its name counts down: on the Calendar page’s header and the Countdowns block.' }, rows));
+        c.appendChild(K.group({ header: 'Meals', footer: 'Its events are the meals -- “Dinner: Tacos”, or just “Tacos” -- on the Meals block, today first.' }, [
+          this.entityRow({ label: 'Meals Calendar', sk: 'calendar.meals', value: this.hs('calendar.meals') || '', none: 'None', filter: { domains: ['calendar'] },
+                           onPick: function (v) { self.setH({ 'calendar.meals': v || '' }); } })]));
+        var hrs = this.hs('calendar.hours') || [7, 22], hl = function (n) { return n === 0 || n === 24 ? 'Midnight' : n === 12 ? 'Noon' : (n % 12) + (n < 12 ? ' AM' : ' PM'); };
+        var hourOpts = function (from, to) { var o = []; for (var n = from; n <= to; n++) o.push([String(n), hl(n)]); return o; };
+        c.appendChild(K.group({ header: 'The Calendar Page', footer: 'Week Shows: the days as columns, two rows of four, or as rows. The hours are the day’s, the four days’ ' +
+          'and the People view’s on an upright screen.' }, [
+          K.select({ label: 'Opens On', sk: 'calendar.view', value: this.hs('calendar.view') || 'month',
+                     options: [['day', 'Day'], ['days', '4 Days'], ['people', 'People'], ['week', 'Week'], ['month', 'Month']], onChange: function (v) { self.setH({ 'calendar.view': v }); } }),
+          K.seg({ label: 'Week Shows', sk: 'calendar.week_style', value: this.hs('calendar.week_style') || 'columns', options: [['columns', 'Columns'], ['rows', 'Rows']],
+                  onChange: function (v) { self.setH({ 'calendar.week_style': v }); } }),
+          K.select({ label: 'Day Starts', sk: 'calendar.hours', value: String(hrs[0]), options: hourOpts(0, hrs[1] - 6),
+                     onChange: function (v) { self.setH({ 'calendar.hours': [+v, hrs[1]] }); } }),
+          K.select({ label: 'Day Ends', sk: 'calendar.hours', value: String(hrs[1]), options: hourOpts(hrs[0] + 6, 24),
+                     onChange: function (v) { self.setH({ 'calendar.hours': [hrs[0], +v] }); } })]));
       }
       // COLORS BY KEYWORD (2026-10-16): an event whose title has the word
       // ("Doctor", "Emma") takes its color, the first that matches; an
@@ -174,13 +302,9 @@
         var self = this, list = (this.hs('calendar.keywords') || []).slice();
         var save = function (next) { self.setH({ 'calendar.keywords': next }); };
         var opts = M.PILL_COLORS.map(function (k) { return [k, M.colorLabel(k)]; }).concat([['__remove', 'Remove']]);
+        void opts;
         var rows = list.map(function (k, i) {
-          return K.select({ label: k.word, sk: 'calendar.keywords', fk: 'kw:' + i, value: k.color, options: opts,
-            onChange: function (v) {
-              var next = list.slice();
-              if (v === '__remove') next.splice(i, 1); else next[i] = { word: k.word, color: v };
-              save(next);
-            } });
+          return K.nav({ label: k.word, sub: k.glyph ? 'With a glyph' : '', value: M.colorLabel(k.color), href: '#/page/calendar/keyword/' + i, sk: 'calendar.keywords' });
         });
         rows.push(K.text({ label: 'Add a Keyword', sk: 'calendar.keywords', fk: 'kw:add', value: '', placeholder: 'Doctor',
           error: this.err('calendar.keywords'),
@@ -193,6 +317,26 @@
           } }));
         c.appendChild(K.group({ header: 'Colors by Keyword', footer: 'An event with one of these words in its name takes its color — the first that matches, in any case. ' +
             'Tap an event on the Calendar page to give it a color of its own.' }, rows));
+      }
+      // ONE KEYWORD (2026-11-29): its color and glyph (an event with the word wears both), made a person, or removed
+      h_calendarKeyword(c, i) {
+        var self = this, list = (this.hs('calendar.keywords') || []).slice(), k = list[i];
+        if (!k) { c.appendChild(K.group({}, [K.info({ label: 'This keyword was removed.' })])); return; }
+        var save = function (patch) { var next = list.slice(), q = Object.assign({}, k, patch); if (!q.glyph) delete q.glyph; next[i] = q; self.setH({ 'calendar.keywords': next }); };
+        c.appendChild(K.group({}, [K.select({ label: 'Color', sk: 'calendar.keywords', value: k.color, options: M.PILL_COLORS.map(function (x) { return [x, M.colorLabel(x)]; }),
+                                              onChange: function (v) { save({ color: v }); } }),
+          K.select({ label: 'Glyph', sk: 'calendar.keywords', value: k.glyph || '', options: [['', 'None']].concat(CAL_GLYPHS.map(function (g) {
+            return [g, g.split(':')[1].replace(/-/g, ' ').replace(/^./, function (x) { return x.toUpperCase(); })]; })), onChange: function (v) { save({ glyph: v || null }); } })]));
+        c.appendChild(K.group({ footer: 'A person’s word is theirs: their color and picture, and the People view’s column.' }, [
+          K.button({ label: 'Make ' + k.word + ' a Person', sk: 'calendar.people', onClick: function () {
+            var ppl = (self.hs('calendar.people') || []).slice(), p = self.newPerson(k.word.charAt(0).toUpperCase() + k.word.slice(1), ppl);
+            p.color = k.color; p.keywords = [k.word];
+            var next = list.slice(); next.splice(i, 1);
+            self.setH({ 'calendar.people': ppl.concat([p]), 'calendar.keywords': next }); self.go('#/page/calendar/person/' + p.id);
+          } }),
+          K.button({ label: 'Remove “' + k.word + '”', destructive: true, sk: 'calendar.keywords', onClick: function () {
+            var next = list.slice(); next.splice(i, 1); self.setH({ 'calendar.keywords': next }); self.go('#/page/calendar');
+          } })]));
       }
       h_calendarOne(c, id) {
         var self = this, mine = this.hs('calendar.entities') || [], shown = mine.length ? mine : this.calIds();

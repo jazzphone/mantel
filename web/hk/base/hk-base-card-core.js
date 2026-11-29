@@ -207,9 +207,16 @@
       if (t === 'off') return a.flat ? Object.assign({}, a, { flat: false, blur: true, liveSky: true, autoplay: true }) : a;
       return t ? Object.assign({}, a, { flat: true, theme: t, motion: a.flat ? a.motion : false }) : a;
     }
+    // A BOX HIDDEN (2026-11-29, the owner: a Home Grid block without its box kept Flat Light's dark words over a dark landscape): its
+    // words are for what it stands on -- the ground Flat measured (hkSky.ground: 'light' or 'dark') -- not for a card's plate.
+    // A block's card is the cell's child (hk-layout-home-grid.js .cell[data-bare]); no style is read to know it
+    function bareGround(el) {
+      var p = el && el.parentNode, g = window.hkSky && window.hkSky.ground ? window.hkSky.ground() : null;
+      return g && p && p.hasAttribute && p.hasAttribute('data-bare') ? g : null;
+    }
     function flatTone(el) {
       var a = renderingAt(el);
-      var key = a.flat ? (el._hkFlatKind === 'music' ? 'dark' : a.theme) : '';
+      var key = a.flat ? (el._hkFlatKind === 'music' ? 'dark' : bareGround(el) || a.theme) : '';
       var own = !!key && (!el._hkNested || !!el._hkFlatKind);
       // (still: Motion off -- or a policy that doesn't say, a stand-in's, where Flat is still as it always was)
       var still = a.motion === false || (a.motion === undefined && !!a.flat);

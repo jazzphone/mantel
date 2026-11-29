@@ -256,3 +256,30 @@ async def test_calendar_color_ws(hass, hass_ws_client) -> None:
     await ws.send_json({"id": 2, "type": "hk_frontend/calendar/color", "key": "uid:abc", "color": None})
     r = await ws.receive_json()
     assert r["success"] and S.merged(entry.options)["calendar"]["event_colors"] == {}
+
+
+async def test_calendar_mark_ws(hass, hass_ws_client) -> None:
+    """hk_frontend/calendar/mark (2026-11-29): an event a chore with a glyph, a day's chore ticked off -- any user."""
+    from datetime import date
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from homeassistant.setup import async_setup_component
+    from custom_components.hk_frontend.const import DOMAIN
+    from custom_components.hk_frontend import settings as S
+    assert await async_setup_component(hass, "http", {})
+    entry = MockConfigEntry(domain=DOMAIN, data={}, options={})
+    entry.add_to_hass(hass)
+    from custom_components.hk_frontend import panel
+    from homeassistant.components import websocket_api
+    websocket_api.async_register_command(hass, panel.ws_calendar_mark)
+    ws = await hass_ws_client(hass)
+    await ws.send_json({"id": 1, "type": "hk_frontend/calendar/mark", "key": "uid:dishes", "chore": True, "glyph": "mdi:dishwasher"})
+    r = await ws.receive_json()
+    assert r["success"], r
+    assert S.merged(entry.options)["calendar"]["event_marks"] == {"uid:dishes": {"chore": True, "glyph": "mdi:dishwasher"}}
+    today = date.today().isoformat()
+    await ws.send_json({"id": 2, "type": "hk_frontend/calendar/mark", "key": "uid:dishes", "day": today, "done": True})
+    r = await ws.receive_json()
+    assert r["success"] and S.merged(entry.options)["calendar"]["chores_done"] == ["uid:dishes@" + today]
+    await ws.send_json({"id": 3, "type": "hk_frontend/calendar/mark", "key": "uid:dishes", "glyph": "not a glyph"})
+    r = await ws.receive_json()
+    assert not r["success"]

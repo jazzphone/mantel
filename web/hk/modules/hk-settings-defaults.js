@@ -189,7 +189,8 @@
     // The Calendar page and the screensaver's calendar pane (All Screens ->
     // Calendar): the calendars shown, in order (empty: every calendar), and
     // each one's colour (a page pill colour)
-    calendar: { entities: [], colors: {}, keywords: [], event_colors: {} },
+    calendar: { entities: [], colors: {}, keywords: [], event_colors: {}, people: [], countdowns: { words: ['Birthday', 'Vacation', 'Trip'], days: 120 },
+                meals: '', view: 'month', week_style: 'columns', hours: [7, 22], event_marks: {}, chores_done: [] },
     // NOW PLAYING's place (All Screens -> Now Playing; a screen's np_* keys
     // over it): a side pane or the bar on tablets & computers, the bar's
     // place there and on phones (hk-base.js nowPlaying)

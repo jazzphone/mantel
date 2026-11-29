@@ -129,6 +129,15 @@
           if (sub[1] === 'yaml') return mk('Weather Radar Card Options', function (c) { self.h_radarLegacy(c); }, ['Radar Map', base + '/radar']);
           return mk('Radar Map', function (c) { self.h_radar(c); });
         }
+        if (key === 'calendar' && s0 === 'person') {
+          var pp = (this.hs('calendar.people') || []).filter(function (p) { return p.id === sub[1]; })[0];
+          return mk(pp ? pp.name : 'Person', function (c) { self.h_calendarPerson(c, sub[1]); });
+        }
+        if (key === 'calendar' && s0 === 'keyword') {
+          var kw = (this.hs('calendar.keywords') || [])[+sub[1]];
+          return mk(kw ? kw.word : 'Keyword', function (c) { self.h_calendarKeyword(c, +sub[1]); });
+        }
+        if (key === 'calendar' && s0 === 'from-keywords') return mk('Make People', function (c) { self.h_calendarFromKeywords(c); });
         if (key === 'calendar' && s0) return mk(self.name(s0), function (c) { self.h_calendarOne(c, s0); });
         if (s0) return this.p_page(key, []);
         // (a section page with its own icon; reached from Pages, which it goes back to, unless the sidebar lists it)

@@ -9,6 +9,17 @@
   (window.hkLayoutParts = window.hkLayoutParts || {})['hk-layout-home-grid'] = function (K) {
     var C = K.C, cellInset = K.cellInset, cellRadius = K.cellRadius, cellShape = K.cellShape, GRID = K.GRID,
         gridNight = K.gridNight, gridNightNow = K.gridNightNow, SAFE_PAD_L = K.SAFE_PAD_L, SAFE_PAD_R = K.SAFE_PAD_R;
+    // A BOXLESS BLOCK'S INK on a light or a dark ground: Flat's two themes' text and surface values (hkCards.FLAT), the glow
+    // on a dark one
+    var GROUND_KEYS = ['--hk-ink', '--hk-ink-2', '--hk-ink-3', '--hk-glyph', '--hk-key', '--hk-key-strong', '--hk-line', '--hk-line-strong', '--hk-mark',
+                       '--hk-track-fill', '--hk-wx-w', '--hk-wx-c'];
+    function groundCss() {
+      var F = C && C.FLAT, T = (C && C.T) || {};
+      if (!F) return '';
+      var one = function (map, extra) { return GROUND_KEYS.filter(function (k) { return map[k]; }).map(function (k) { return k + ':' + map[k]; }).join(';') + extra; };
+      return '#root[data-ground=light] .cell[data-bare]{' + one(F.light, ';--hk-glow:none') + '}' +
+        '#root[data-ground=dark] .cell[data-bare]{' + one(F.dark, ';--hk-glow:' + (T.glow || '0 1px 2px rgba(0,0,0,0.35)')) + '}';
+    }
 
     class HkHomeGridView extends HTMLElement {
       setConfig(config) {
@@ -83,6 +94,10 @@
           // HIDE BOX (2026-10-24): the block's boxes (card and panel plates, hkCards.plate) clear, no edge, no shadow and
           // no frost behind them -- its tiles keep theirs; the clock reads --hk-bare
           '.cell[data-bare]{--hk-bare:1;--hk-block-plate:transparent;--hk-block-edge:transparent;--hk-block-shadow:none;--hk-block-glass:0;--hk-block-backdrop:none}' +
+          // ...ITS WORDS FOR WHAT IT STANDS ON (2026-11-29, the owner: in Flat Light a block without its box kept the ivory card's dark
+          // words over a dark landscape): Flat's ground measured (hkSky.ground, `hk-ground`) -- light ground, Flat Light's ink;
+          // dark, Flat Dark's and the glow back. Outside Flat no ground is told: the looks' own words, drawn for the sky
+          groundCss() +
           // a card that only listens (a pop-up, the docked bar) takes no room
           '.aside{position:absolute;left:0;top:0;width:0;height:0;overflow:visible}' +
           // VIEWS (2026-10-24, StandBy's): a screen's views share the grid, each
@@ -373,6 +388,11 @@
 
       connectedCallback() {
         if (super.connectedCallback) super.connectedCallback();
+        // (the ground under its boxless blocks: told when it changes, set on its own root -- never on <html>)
+        var gself = this;
+        if (!this._onGround) this._onGround = function () { gself._ground(); };
+        window.addEventListener('hk-ground', this._onGround);
+        this._ground();
         if (!this._ro && typeof ResizeObserver !== 'undefined') {
           var me = this;
           this._ro = new ResizeObserver(function () { me._measure(); });
@@ -386,10 +406,16 @@
       }
       disconnectedCallback() {
         if (super.disconnectedCallback) super.disconnectedCallback();
+        if (this._onGround) window.removeEventListener('hk-ground', this._onGround);
         if (this._ro) this._ro.disconnect();
         this._announced = false;
         if (this._nightT) { clearInterval(this._nightT); this._nightT = null; }
         gridNight(false);
+      }
+      _ground() {
+        var g = window.hkSky && window.hkSky.ground ? window.hkSky.ground() : null, r = this._root;
+        if (!r || (r.getAttribute('data-ground') || null) === g) return;
+        if (g) r.setAttribute('data-ground', g); else r.removeAttribute('data-ground');
       }
       // NIGHT MODE (2026-10-24, StandBy's and the screensaver's clock's): while
       // the screen's night lasts -- between From and Until, across midnight,

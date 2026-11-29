@@ -116,7 +116,7 @@ def rbac_may_configure(policy: Any = None, *, rbac_store: Any = None,
 # disabled, and this store never sends anything to HA). "not_yet": HK data Mantel does not hold yet.
 SETTINGS_SAVES = frozenset({
     "hk_frontend/settings/set", "hk_frontend/board/set", "hk_frontend/tablet/set", "hk_frontend/setup/done",
-    "hk_frontend/calendar/color", "hk_frontend/chip/save", "hk_frontend/chip/remove",
+    "hk_frontend/calendar/color", "hk_frontend/calendar/mark", "hk_frontend/chip/save", "hk_frontend/chip/remove",
     # accessories, favorites and Hidden Accessories (accessories.py, hidden.py): Mantel's since HK Frontend can go
     "hk_frontend/accessory/into", "hk_frontend/accessory/order", "hk_frontend/accessory/page_order",
     "hk_frontend/accessory/room_scenes", "hk_frontend/accessory/set", "hk_frontend/board/favorite",
@@ -173,6 +173,7 @@ WRITE_KEYS = {  # what each save may carry besides "type" (and the page's "id"),
     "hk_frontend/tablet/set": ({"tablet", "changes"}, set()),
     "hk_frontend/setup/done": ({"done"}, set()),
     "hk_frontend/calendar/color": ({"key"}, {"color"}),
+    "hk_frontend/calendar/mark": ({"key"}, {"chore", "glyph", "day", "done"}),
     "hk_frontend/chip/save": ({"name", "card"}, {"key", "after"}),
     "hk_frontend/chip/remove": ({"key"}, set()),
     "mantel/settings/user/set": ({"changes"}, {"user_id"}),

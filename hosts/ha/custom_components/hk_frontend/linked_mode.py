@@ -136,7 +136,7 @@ FORWARDED = ("music_play", "music_transfer", "music_stop", "music_transport", "m
 # Mantel's tests keep the two lists the same). While the settings are Mantel's, each goes to Mantel.
 SAVES = frozenset({
     "hk_frontend/settings/set", "hk_frontend/board/set", "hk_frontend/tablet/set", "hk_frontend/setup/done",
-    "hk_frontend/calendar/color", "hk_frontend/chip/save", "hk_frontend/chip/remove",
+    "hk_frontend/calendar/color", "hk_frontend/calendar/mark", "hk_frontend/chip/save", "hk_frontend/chip/remove",
     "hk_frontend/accessory/set", "hk_frontend/accessory/order", "hk_frontend/accessory/into",
     "hk_frontend/accessory/page_order", "hk_frontend/accessory/room_scenes", "hk_frontend/board/favorite",
     "hk_frontend/hidden/also", "hk_frontend/hidden/set", "hk_frontend/tablet/add", "hk_frontend/tablet/remove",

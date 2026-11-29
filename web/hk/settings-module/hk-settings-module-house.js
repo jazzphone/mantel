@@ -160,20 +160,47 @@
     function eventKey(title, uid) {
       return uid ? 'uid:' + uid : 'title:' + String(title || '').trim().toLowerCase();
     }
+    // a whole word (Doctor, not "doctorate"), any case
+    function hasWord(t, word) {
+      var w = String(word || '').trim().toLowerCase();
+      if (!w) return false;
+      return new RegExp('(^|[^a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z0-9])').test(t);
+    }
     function keywordColor(title) {
       var t = String(title || '').toLowerCase();
-      var hit = (get('calendar.keywords') || []).filter(function (k) {
-        var w = String(k.word || '').trim().toLowerCase();
-        if (!w) return false;
-        // a whole word (Doctor, not "doctorate"), any case
-        var re = new RegExp('(^|[^a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z0-9])');
-        return re.test(t);
-      })[0];
+      var hit = (get('calendar.keywords') || []).filter(function (k) { return hasWord(t, k.word); })[0];
       return hit ? hit.color : null;
     }
+    // THE FAMILY'S PEOPLE (2026-11-29, the owner: "add people via keyword and assign a color ... pull the people from HA
+    // for the avatars"): calendar.people, each { id, name, color, keywords, person?, calendars?, chores? }. An event is
+    // the people's whose words are in its title or whose calendar it is in -- in their order; none: Everyone's
+    function calendarPeople() { return (get('calendar.people') || []).filter(function (p) { return p && p.id && p.name; }); }
+    function eventPeople(cal, title) {
+      var t = String(title || '').toLowerCase();
+      return calendarPeople().filter(function (p) {
+        return (p.calendars || []).indexOf(cal) >= 0 || (p.keywords || []).some(function (w) { return hasWord(t, w); });
+      });
+    }
+    // a person's picture: their Home Assistant person's, else none (their initial is drawn)
+    function personPic(p, states) {
+      var s = p && p.person && states ? states[p.person] : null;
+      return (s && s.attributes && s.attributes.entity_picture) || '';
+    }
+    // AN EVENT'S MARKS (2026-11-29, the owner: "mark them as chores...add glyphs"): { chore, glyph } -- its own from its sheet
+    // (calendar.event_marks, by its series' key), the glyph else the first keyword in its title that has one
+    function eventMark(title, uid) {
+      var own = (get('calendar.event_marks') || {})[eventKey(title, uid)] || {}, t = String(title || '').toLowerCase();
+      var kw = own.glyph ? null : (get('calendar.keywords') || []).filter(function (k) { return k.glyph && hasWord(t, k.word); })[0];
+      return { chore: own.chore === true, glyph: own.glyph || (kw && kw.glyph) || '' };
+    }
+    // a chore done on a day (calendar.chores_done: "<key>@YYYY-MM-DD")
+    function choreDone(title, uid, ymd) { return (get('calendar.chores_done') || []).indexOf(eventKey(title, uid) + '@' + ymd) >= 0; }
+    // AN EVENT'S COLOR: its own, then its person's (the first), then a keyword's, then its calendar's
     function eventColor(cal, title, uid, states) {
       var own = (get('calendar.event_colors') || {})[eventKey(title, uid)];
-      return own || keywordColor(title) || calendarColor(cal, states);
+      if (own) return own;
+      var ps = eventPeople(cal, title);
+      return (ps[0] && ps[0].color) || keywordColor(title) || calendarColor(cal, states);
     }
 
     function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -318,7 +345,8 @@
 
     // what the shell and the later parts use of this one
     K.calendarColor = calendarColor; K.calendarIds = calendarIds; K.clock = clock; K.eventColor = eventColor;
-    K.eventKey = eventKey; K.keywordColor = keywordColor; K.moon = moon; K.nowRead = nowRead; K.nowTemp = nowTemp;
+    K.eventKey = eventKey; K.keywordColor = keywordColor;
+    K.calendarPeople = calendarPeople; K.eventPeople = eventPeople; K.personPic = personPic; K.eventMark = eventMark; K.choreDone = choreDone; K.moon = moon; K.nowRead = nowRead; K.nowTemp = nowTemp;
     K.often = often; K.pagesScreen = pagesScreen; K.radarNative = radarNative; K.radarPlan = radarPlan;
     K.seasonalOn = seasonalOn; K.seasonName = seasonName; K.skyWindow = skyWindow; K.themeOn = themeOn; K.unit = unit;
     K.weatherId = weatherId; K.weatherPage = weatherPage;

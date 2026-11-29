@@ -18,7 +18,7 @@
   // and nothing reaches Home Assistant. Exactly settings_store.SETTINGS_SAVES (a test pins the two
   // lists together); every other write still goes to the gateway, or is refused when commands are off.
   var SETTINGS_SAVES = ['hk_frontend/settings/set', 'hk_frontend/board/set', 'hk_frontend/tablet/set',
-                        'hk_frontend/setup/done', 'hk_frontend/calendar/color', 'hk_frontend/chip/save',
+                        'hk_frontend/setup/done', 'hk_frontend/calendar/color', 'hk_frontend/calendar/mark', 'hk_frontend/chip/save',
                         'hk_frontend/chip/remove',
                         // accessories, favorites and Hidden Accessories: the store too (accessories.py, hidden.py)
                         'hk_frontend/accessory/into', 'hk_frontend/accessory/order', 'hk_frontend/accessory/page_order',

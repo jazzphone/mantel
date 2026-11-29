@@ -523,6 +523,40 @@ async def ws_calendar_color(hass: HomeAssistant, connection: websocket_api.Activ
 
 
 @websocket_api.websocket_command({
+    vol.Required("type"): "hk_frontend/calendar/mark",
+    vol.Required("key"): vol.All(str, vol.Length(min=5, max=240)),
+    vol.Optional("chore"): bool,
+    vol.Optional("glyph"): vol.Any(None, str),
+    vol.Optional("day"): str,
+    vol.Optional("done"): bool,
+})
+@websocket_api.async_response
+async def ws_calendar_mark(hass: HomeAssistant, connection: websocket_api.ActiveConnection,
+                           msg: dict[str, Any]) -> None:
+    """AN EVENT MARKED A CHORE OR GIVEN A GLYPH, or a day's chore ticked off (2026-11-29): open to every user, as
+    an event's color is -- calendar.event_marks and calendar.chores_done and nothing else (hk_core calendar_mark)."""
+    from datetime import date
+    from .hk_core.settings import changes as CH
+    entry = _entry(hass)
+    if entry is None:
+        connection.send_error(msg["id"], "not_set_up", "HK Frontend is not set up")
+        return
+    cal = S.merged(entry.options).get("calendar") or {}
+    try:
+        change = CH.calendar_mark(cal, {k: v for k, v in msg.items() if k not in ("id", "type")}, date.today().isoformat())
+    except CH.Invalid as e:
+        _refused(connection, msg["id"], {"key": str(e)})
+        return
+    options, errors = settings_api.apply_house(entry.options, change)
+    if errors:
+        _refused(connection, msg["id"], errors)
+        return
+    hass.config_entries.async_update_entry(entry, options=options)
+    cal = S.merged(options).get("calendar") or {}
+    connection.send_result(msg["id"], {"event_marks": cal.get("event_marks") or {}, "chores_done": cal.get("chores_done") or []})
+
+
+@websocket_api.websocket_command({
     vol.Required("type"): "hk_frontend/board/set",
     vol.Required("dashboard"): vol.All(str, vol.Match(r"^[a-z0-9_-]+$")),
     vol.Required("changes"): dict,
@@ -830,6 +864,7 @@ async def ws_grid_starter(hass: HomeAssistant, connection: websocket_api.ActiveC
 def register_commands(hass: HomeAssistant) -> None:
     for cmd in (ws_tablet_set, ws_tablet_add, ws_tablet_remove, ws_tablet_act, ws_tablet_seen):
         websocket_api.async_register_command(hass, cmd)
-    for cmd in (ws_panel_get, ws_grid_starter, ws_setup_done, ws_settings_set, ws_calendar_color, ws_board_set, ws_setup_check,
+    for cmd in (ws_panel_get, ws_grid_starter, ws_setup_done, ws_settings_set, ws_calendar_color, ws_calendar_mark, ws_board_set,
+                ws_setup_check,
                 ws_chip_save, ws_chip_remove, ws_dashboard_titled):
         websocket_api.async_register_command(hass, cmd)

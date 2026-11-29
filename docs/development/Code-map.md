@@ -40,6 +40,7 @@ Mantel's pages and the code both hosts share: HK's cards, modules, panels and th
     - `hk-calendar-page.js` — the Calendar page card and its CSS
     - `hk-calendar-pane.js` — the screensaver's calendar pane card and its CSS
     - `hk-calendar-todo.js` — the To-do block card and its CSS
+    - `hk-calendar-family.js` — the family blocks: Countdowns, Meals and Chores
   - `hk-cameras.js` — the camera strip mosaic and its editor *(a shell: its parts are in `web/hk/cameras/`, `tools/split_manifests/cameras.json`)*
     - `hk-cameras-helpers.js` — what the camera cards share: the black-frame check, the video finders, releasing a video, the focus and rest watchers
     - `hk-cameras-mosaic.js` — the camera mosaic

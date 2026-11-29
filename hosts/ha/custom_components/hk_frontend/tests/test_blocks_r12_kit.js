@@ -317,5 +317,23 @@ H.run('KIT: CALENDAR AND DOORS & LOCKS', [
     }).then(function (r) {
       H.ok('Small with nothing on: said so', html(r.card).indexOf('Nothing scheduled') > 0);
     });
+  },
+  function () {
+    // A BOX HIDDEN (2026-11-29, the owner: Flat Light's dark words on a dark landscape): its words follow the ground Flat
+    // measured (hkSky.ground), not the theme; a block with its box keeps the theme's
+    H.section('A Home Grid block without its box: its words for the ground');
+    var S = window.hkSettings, was = S.rendering, sky = window.hkSky, card = H.make('hk-calendar-pane-card'), bare = true, g = 'dark';
+    S.rendering = function () { return { flat: true, theme: 'light', motion: true }; };
+    window.hkSky = { ground: function () { return g; } };
+    card.parentNode = { hasAttribute: function (k) { return k === 'data-bare' && bare; } };
+    try {
+      window.hkCards.flatSurface(card);
+      H.ok('on a dark ground: Flat Dark\'s words', card.getAttribute('hk-flat') === 'dark' && card.style.getPropertyValue('--hk-ink') === window.hkCards.FLAT.dark['--hk-ink']);
+      g = 'light'; window.hkCards.flatSurface(card);
+      H.ok('...on a light ground: Flat Light\'s', card.getAttribute('hk-flat') === 'light');
+      g = 'dark'; bare = false; window.hkCards.flatSurface(card);
+      H.ok('...with its box: the theme\'s, whatever the ground', card.getAttribute('hk-flat') === 'light');
+    } finally { S.rendering = was; window.hkSky = sky; }
+    return Promise.resolve();
   }
 ]);
