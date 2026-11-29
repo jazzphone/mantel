@@ -157,6 +157,6 @@ changed, and where each piece lives:
   the corner and the foot, and a band under it is no pane beside it (`pdown`, not `band`, which is the forecast's strip).
 - **A drawn face is never wider than its room** (`min(72cqh, 88cqw)`): in a portrait room 72 % of the height is wider than the room.
 
-What is left: with the Clock design on its own (no layout), Flip and Nixie Tubes are drawn from `cqw` units for a room wider than
-tall and run over the sides of a portrait screen, and Words and Poster stand small in it. With a layout (the owner's) every face
-is sized by the layout's Size, and Flip fits.
+What is left: the Clock design on its own, with no layout, was not judged. In the twin Flip and Nixie Tubes run over the sides of
+a landscape screen too, and Words and Poster stand small, so it is not the upright shape alone. With a layout (the owner's) every
+face is sized by the layout's Size, and Flip fits.
