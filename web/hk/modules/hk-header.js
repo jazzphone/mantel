@@ -913,6 +913,7 @@
   window.hkHeader = {
     fitWeather: fitWeather, FIT_CSS: FIT_CSS,
     clockShift: clockShift,
+    firstInk: function (el) { try { return firstInk(el); } catch (e) { return 0; } },   // never throws (as clockShift)
     titleCase: titleCase,
     wxSvg: wxSvg, wxMotionCss: wxMotionCss, wxSymbol: wxSymbol, wxReady: wxReady, conditionName: conditionName, isNight: isNight,
     nightAt: nightAt,

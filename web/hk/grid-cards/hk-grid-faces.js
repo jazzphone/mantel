@@ -432,12 +432,28 @@
       // resizes and once the face's fonts are in.
       // (Analog Numbers bare fills its block to the edge of its disc, as HomeView's does)
       _fillWatch(box, bare, style, split, fr) {
+        // the room between a text's box and its ink at the side it is aligned to, in the face's px (0 when it can't be measured): the
+        // time's first stroke at the left (hkHeader.firstInk, the header clock's measure), the AM's last letter at the right
+        var inkGap = function (face, side) {
+          try {
+            var el = face.querySelector(side === 'left' ? '.tm' : '.ap') || face.querySelector('.tm'), t = el && el.textContent;
+            if (!t) return 0;
+            var cs = getComputedStyle(el), cv = document.createElement('canvas').getContext('2d');
+            cv.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+            // the time's first stroke: the header's measure (canvas ink + the tabular cell), right in both engines
+            if (side === 'left') return Math.max(0, (window.hkHeader && window.hkHeader.firstInk(el)) || 0);
+            var mr = cv.measureText(t);
+            return Math.max(0, mr.width - mr.actualBoundingBoxRight);
+          } catch (e) { return 0; }
+        };
         var root = box.querySelector('.ckroot'), self = this;
         if (!root) return;
         var fill = function () {
           root.style.transform = '';
           var b = box.getBoundingClientRect(), face = root.querySelector('.face'), l = Infinity, t = Infinity, r = -Infinity, btm = -Infinity;
           if (!face || !b.width || !b.height) return;
+          // (unscaled: the ink is measured before the face is scaled, firstInk's spans read their width from the page)
+          var ink = fr && fr.align !== 'center' && style === 'digital' ? inkGap(face, fr.align) : 0;
           face.querySelectorAll('*').forEach(function (e) {
             var q = e.getBoundingClientRect();
             if (!q.width || !q.height || q.width >= b.width * 0.999 && q.height >= b.height * 0.999) return;
@@ -462,7 +478,21 @@
               if (!q.width || !q.height || q.width >= b.width * 0.999 && q.height >= b.height * 0.999) return;
               l2 = Math.min(l2, q.left); t2 = Math.min(t2, q.top); r2 = Math.max(r2, q.right); b2 = Math.max(b2, q.bottom);
             });
-            if (r2 > l2 && b2 > t2) { fx += gx - (l2 + r2) / 2; fy += (b.top + b.height / 2) - (t2 + b2) / 2; put(); }
+            // (a page's px are not the face's: a Home Grid fitted to its screen scales the whole block -- `zs`, its px per page px)
+            var zs = box.offsetWidth ? box.offsetWidth / b.width : 1;
+            if (r2 > l2 && b2 > t2) { fx += (gx - (l2 + r2) / 2) * zs; fy += ((b.top + b.height / 2) - (t2 + b2) / 2) * zs; put(); }
+            // BY ITS INK (2026-11-29, the owner: "the time ... is more to the right than the date. It should aligned together"): a
+            // text's box is not its ink -- a tabular "1" sits mid-cell, 9 px in at 44 px -- so Digital's time is moved by where its
+            // first digit's ink starts (Left) or where AM's ends (Right), measured in the face's own font
+            // (where the time itself landed: the face's leftmost box is not always the time's)
+            var te = ink && face.querySelector(fr.align === 'left' ? '.tm' : '.ap');
+            if (te) {
+              var tq = te.getBoundingClientRect(), dt = box.parentNode && box.parentNode.querySelector('.ci .dt');
+              var want = fr.align === 'left' ? b.left + (dt && window.hkHeader ? window.hkHeader.firstInk(dt) || 0 : 0) : b.right;
+              var ks = te.offsetWidth ? tq.width / te.offsetWidth : k;       // its scale on the page (the face scales inside too)
+              fx += (fr.align === 'left' ? want - (tq.left + ink * ks) : want - (tq.right - ink * ks)) * zs;
+              put();
+            }
             return;
           }
           // centred on the drawing's own middle, not the block's

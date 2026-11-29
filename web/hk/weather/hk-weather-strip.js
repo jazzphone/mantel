@@ -132,8 +132,11 @@
                ':host([size]){overflow:hidden}' +
                ':host([size]) hk-plate.clock{' + window.hkCards.plate('card') + ';box-sizing:border-box;height:100%;' +
                'padding:' + window.hkCards.blockPad(window.hkCards.CARD.pad) + ';display:flex;flex-direction:column;justify-content:center;overflow:hidden}' +
-               ':host([size]) [data-hk-clock=clock]{min-width:0!important;width:100%}:host([size]) [data-hk-clock=clock],:host([size]) [data-hk-clock=clock] *{justify-content:center!important;' +
-                 'align-items:center!important;text-align:center!important}' + /* centered on its block, StandBy's clock: equal margins all round (2026-11-07, the review) */
+               // centered on its block, StandBy's clock: equal margins all round (2026-11-07, the review) -- as ONE
+               // group: the time and date share a left edge (their first strokes, clockShift), the pair centered
+               // (2026-11-29, the owner: each line centered on its own put the time right of the date)
+               ':host([size]) [data-hk-clock=clock]{min-width:0!important;width:max-content;max-width:100%;' +
+                 'align-self:center;text-align:left}' +
                ':host([size]) [data-hk-clock=date]{font-weight:500!important;letter-spacing:0!important}' +
                // BARE (the Clock block's Hide Box): the time on the wallpaper,
                // with the header's glow (`shadow`) to read on it

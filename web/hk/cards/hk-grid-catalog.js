@@ -273,7 +273,10 @@
     // Settings -> Calendar says -- the countdown words, the meals calendar, the people's chores
     countdowns: { sizes: ['S', 'W', 'T', 'L', 'XL'], sources: [], opts: { tap: 'tap_target' }, card: function () { return { type: 'custom:hk-family-card', kind: 'countdowns' }; } },
     meals: { sizes: ['W', 'T', 'L', 'XL'], sources: [], opts: { tap: 'tap_target' }, card: function () { return { type: 'custom:hk-family-card', kind: 'meals' }; } },
-    chores: { sizes: ['W', 'L', 'XL', 'XXL'], sources: [], opts: {}, card: function () { return { type: 'custom:hk-family-card', kind: 'chores' }; } },
+    // (`person`, 2026-11-29, the owner: "a list of chores for a person selected...so in my case, my daughter...she could tap them"):
+    // one person's chores as a list to tick off, else everyone's
+    chores: { sizes: ['S', 'W', 'T', 'L', 'XL', 'XXL'], sources: [], opts: { person: 'chore_person' }, card: function (s, o) {
+      return Object.assign({ type: 'custom:hk-family-card', kind: 'chores' }, o.person ? { person: o.person } : {}); } },
     // Small's figures (2026-11-12, the owner: "an option to always show the data, not just on tap"): On Tap (the default) or Always
     energy_rings: { sizes: ['S', 'W', 'T', 'L', 'XL'], sources: [], opts: { period: 'period', figures: 'rings_figures', tap: 'tap_target' }, card: function (s, o) {
       return Object.assign({ type: 'custom:hk-energy-rings-card', period: o.period || 'day' }, o.figures === 'always' ? { figures: 'always' } : {}); } },

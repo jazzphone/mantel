@@ -256,6 +256,13 @@
               onChange: (v) => set(key, v === 'fill' ? null : v) }));
             return;
           }
+          // THE CHORES BLOCK'S PERSON: everyone's, or one person's list to tick off (Settings -> Calendar -> People)
+          if (kind === 'chore_person') {
+            var HSp = window.hkSettings, ppl = HSp && HSp.calendarPeople ? HSp.calendarPeople() : [];
+            rows.push(K.select({ label: 'Person', value: opts[key] || '', options: [['', 'Everyone, by Person']].concat(ppl.map(function (p) { return [p.id, p.name]; }))
+              .concat([['everyone', 'Everyone’s (No One in Particular)']]), onChange: (v) => set(key, v || null) }));
+            return;
+          }
           if (kind === 'calendar_show') {
             var cv = opts.show || (opts.month ? 'month' : 'auto');
             rows.push(K.seg({ label: 'Show', value: cv, options: [['auto', 'Automatic'], ['next', 'Up Next'], ['month', 'Month'], ['week', 'Week'], ['people', 'People']],

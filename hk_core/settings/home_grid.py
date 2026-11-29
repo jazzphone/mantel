@@ -151,7 +151,7 @@ CATALOG: dict[str, dict[str, Any]] = {
     # the family blocks (2026-11-29; hk-calendar-family.js): Settings -> Calendar's countdowns, meals and people's chores
     "countdowns": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"tap": "tap_target"}},
     "meals": {"sizes": ("W", "T", "L", "XL"), "sources": (), "opts": {"tap": "tap_target"}},
-    "chores": {"sizes": ("W", "L", "XL", "XXL"), "sources": (), "opts": {}},
+    "chores": {"sizes": ("S", "W", "T", "L", "XL", "XXL"), "sources": (), "opts": {"person": "chore_person"}},
     "energy_rings": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"period": "period", "figures": "rings_figures", "tap": "tap_target"}},
     # THE INTERCOM (2026-11-03, docs/phase17/INTERCOM.md): a button that opens its sheet; Wide also shows the last rooms
     # picked. Always the sheet, so no When Tapped
@@ -425,6 +425,13 @@ TIMELINE_SHOWS = ("auto", "latest", "digest")
 CALENDAR_SHOWS = ("next", "month", "week", "people")
 
 
+def _chore_person(v: Any) -> str:
+    """the Chores block's one person: a calendar person's id (Settings -> Calendar -> People), or "everyone" (no one's)."""
+    if not isinstance(v, str) or not re.fullmatch(r"[a-z0-9_]{1,24}", v):
+        raise GridInvalid("grid_option")
+    return v
+
+
 def _calendar_show(v: Any) -> str:
     if v not in CALENDAR_SHOWS:
         raise GridInvalid("grid_option")
@@ -650,6 +657,7 @@ OPTION_KINDS = {
     "music_show": _music_show,
     "timeline_show": _timeline_show,
     "calendar_show": _calendar_show,
+    "chore_person": _chore_person,
     "clock_align": _clock_align,
     "clock_size": _clock_size,
     "music_playlist": _music_playlist,

@@ -48,3 +48,13 @@ def test_a_chore_is_marked_ticked_and_kept_a_fortnight():
     assert done == {"calendar.chores_done": ["uid:b@2026-11-20", "uid:trash@2026-11-29"]}
     with pytest.raises(C.Invalid):
         C.calendar_mark({}, {"key": "uid:trash", "glyph": "a broom"}, "2026-11-29")
+
+
+def test_a_chores_block_may_be_one_persons_list():
+    # (2026-11-29, the owner: "a list of chores for a person selected...so in my case, my daughter...she could tap them")
+    from hk_core.settings import home_grid as HG
+    item = {"id": "c1", "card": "chores", "size": "T", "at": [0, 0], "opts": {"person": "emma"}}
+    g = HG.check({"v": 1, "cols": 4, "rows": 6, "frame": [1080, 1920], "band": False, "items": [item]})
+    assert g["items"][0]["opts"] == {"person": "emma"}
+    with pytest.raises(HG.GridInvalid):
+        HG.check({"v": 1, "cols": 4, "rows": 6, "frame": [1080, 1920], "band": False, "items": [dict(item, opts={"person": "Emma Two"})]})

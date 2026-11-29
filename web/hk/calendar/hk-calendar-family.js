@@ -72,7 +72,8 @@
         var kind = this._kind(), ppl = people(), extra = '';
         if (kind === 'chores') extra = ppl.map(function (p) { var s = p.chores && h.states[p.chores]; return p.id + '=' + (s ? s.state + '/' + s.last_updated : '') +
           (p.person && h.states[p.person] ? '/' + ((h.states[p.person].attributes || {}).entity_picture || '') : ''); }).join(',');
-        return kind + '|' + this._cellSize() + '|' + this._n + '|' + extra + '|' + JSON.stringify([setting('calendar.countdowns', null), setting('calendar.meals', ''),
+        return kind + '|' + this._cellSize() + '|' + this._n + '|' + (this._who == null ? '-' : this._who) +
+          '|' + extra + '|' + JSON.stringify([setting('calendar.countdowns', null), setting('calendar.meals', ''),
           kind === 'chores' ? [setting('calendar.event_marks', {}), setting('calendar.chores_done', []), setting('calendar.people', [])] : 0]) +
           '|' + new Date().toDateString();
       }
@@ -89,6 +90,17 @@
             b.addEventListener('click', function () { var e = (self._shown || [])[+b.getAttribute('data-ev')]; if (e) show(self.client, e); });
           });
           root.querySelectorAll('[data-chore]').forEach(function (/** @type {any} */ b) { b.addEventListener('click', function () { self._tick(+b.getAttribute('data-chore')); }); });
+          // (a person's row opens their list; All goes back)
+          root.querySelectorAll('[data-who]').forEach(function (/** @type {any} */ b) {
+            b.addEventListener('click', function () { var v = b.getAttribute('data-who'); self._who = v || ((self._config || {}).person ? '' : null); self.redraw(); });
+          });
+          // (a to-do list's item ticked off on its list: todo.update_item through the page's action port, hkSidePane.todo)
+          root.querySelectorAll('[data-todo]').forEach(function (/** @type {any} */ b) {
+            b.addEventListener('click', function () {
+              var T = TD();
+              if (T && T.check) Promise.resolve(T.check(self.client, b.getAttribute('data-list'), b.getAttribute('data-todo'))).then(function () { self.redraw(); });
+            });
+          });
         });
       }
       _head(Kit, k, sub, more) {
@@ -166,32 +178,120 @@
           all += n; done += dn;
           return { p: p, mine: mine, n: n, dn: dn, left: got.filter(function (it) { return !it.done; }) };
         }).filter(function (r) { return r.n > 0 || (r.p.id && r.p.chores); });
-        var RH = 72, y0 = 70, fit = Math.max(1, Math.floor((k.h - k.E - y0) / RH)), o = '', ink2 = Kit.v('ink-2', 'rgba(255,255,255,0.68)');
-        rows.slice(0, fit).forEach(function (r, j) {
-          // (Everyone's keys a neutral gray: its white would vanish on a light card)
-          var y = y0 + j * RH, c = r.p.id ? pRgb(r.p) : [142, 142, 147], keys = r.mine.slice(0, Math.max(0, Math.floor((k.w - k.X - 200) / 44)));
-          var pic = r.p.id ? face(r.p, h, 44) : '<span style="display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:' +
-            Kit.v('key-strong', 'rgba(255,255,255,.24)') + '">' + Kit.glyph('mdi:home', 24, '#fff', true) + '</span>';
-          o += Kit.box(k.X, y + (RH - 44) / 2, 44, 44, '', 'pointer-events:none', pic);
-          o += Kit.tx(k.X + 56, y + 12, k.w - k.X - 56 - keys.length * 44 - 12, 'kt', esc(r.p.name), 'pointer-events:none');
-          o += Kit.tx(k.X + 56, y + 36, k.w - k.X - 56 - keys.length * 44 - 12, 'kb', esc(r.n ? r.dn + ' of ' + r.n + ' done' + (r.left.length ? ' · ' + r.left[0].summary : '') : 'Nothing today'),
-            'pointer-events:none');
-          keys.forEach(function (e, i) {
-            var m = HS.eventMark(e.title, e.uid), isDone = HS.choreDone(e.title, e.uid, today), x = k.w - k.X - (keys.length - i) * 44 + 4;
-            o += '<button type="button" class="hit" data-notap data-chore="' + chores.indexOf(e) + '" aria-pressed="' + isDone + '" aria-label="' + esc(e.title + (isDone ? ', done' : '')) +
-              '" style="' + Kit.st(x, y + (RH - 40) / 2, 40, 40) + 'border-radius:12px;display:flex;align-items:center;justify-content:center;background:' +
-              (isDone ? 'rgb(' + c.join(',') + ')' : 'rgba(' + c.join(',') + ',0.18)') + ';color:#fff">' +
-              // (to do: the glyph in the person's color on its tint; done: white on the color -- each reads on a light card and on glass)
-              (m.glyph ? Kit.glyph(m.glyph, 22, isDone ? '#fff' : 'rgb(' + c.join(',') + ')', true)
-                : '<span class="kb" style="font-weight:700;color:' + (isDone ? '#fff' : 'rgb(' + c.join(',') + ')') + '">' + esc(e.title.charAt(0)) + '</span>') +
-              (isDone ? '<span style="position:absolute;right:-3px;top:-3px;width:16px;height:16px;border-radius:50%;background:#fff;display:flex">' +
-                Kit.glyph('mdi:check', 16, 'rgb(' + c.join(',') + ')', true) + '</span>' : '') + '</button>';
+        var o = '', ink2 = Kit.v('ink-2', 'rgba(255,255,255,0.68)'), shown = 0, sz = this._cellSize();
+        // a chore's key (40 px, a finger's with the 8 between): to do, its glyph in the person's color on a tint; done, white on the
+        // color with a check -- each reads on a light card and on glass. Everyone's color a neutral gray (its white would vanish)
+        var key = function (e, c, x, y) {
+          var m = HS.eventMark(e.title, e.uid), isDone = HS.choreDone(e.title, e.uid, today), fg = isDone ? '#fff' : 'rgb(' + c.join(',') + ')';
+          return '<button type="button" class="hit" data-notap data-chore="' + chores.indexOf(e) + '" aria-pressed="' + isDone + '" aria-label="' + esc(e.title + (isDone ? ', done' : '')) +
+            '" style="' + Kit.st(x, y, 40, 40) + 'border-radius:12px;display:flex;align-items:center;justify-content:center;background:' +
+            (isDone ? 'rgb(' + c.join(',') + ')' : 'rgba(' + c.join(',') + ',0.18)') + '">' +
+            (m.glyph ? Kit.glyph(m.glyph, 22, fg, true) : '<span class="kb" style="font-weight:700;color:' + fg + '">' + esc(e.title.charAt(0)) + '</span>') +
+            (isDone ? '<span style="position:absolute;right:-3px;top:-3px;width:16px;height:16px;border-radius:50%;background:#fff;display:flex">' +
+              Kit.glyph('mdi:check', 16, 'rgb(' + c.join(',') + ')', true) + '</span>' : '') + '</button>';
+        };
+        var pic = function (r, px) {
+          return r.p.id ? face(r.p, h, px) : '<span style="display:flex;align-items:center;justify-content:center;width:' + px + 'px;height:' + px + 'px;border-radius:50%;background:' +
+            Kit.v('key-strong', 'rgba(255,255,255,.24)') + '">' + Kit.glyph('mdi:home', Math.round(px * 0.55), '#fff', true) + '</span>';
+        };
+        var colorOf = function (r) { return r.p.id ? pRgb(r.p) : [142, 142, 147]; };
+        // ONE PERSON'S LIST (2026-11-29, the owner: "how do i know what the chores are? ... a list of chores for a person selected...so
+        // in my case, my daughter...she could tap them for completion"): the block's Person, or a person tapped on everyone's view (All
+        // goes back) -- their chores by name, each a row to tap done (again: not done), their to-do list's under them
+        var cfgWho = (this._config || {}).person || '', who = this._who != null ? this._who : cfgWho;
+        if (who) {
+          var r0 = rows.filter(function (r) { return (r.p.id || 'everyone') === who; })[0];
+          if (!r0) {
+            var pw = ppl.filter(function (p) { return (p.id || 'everyone') === who; })[0];
+            r0 = { p: pw || { id: '', name: 'Everyone', color: 'white' }, mine: [], n: 0, dn: 0, left: [] };
+          }
+          return this._choreList(Kit, k, h, r0, colorOf(r0), today, chores, !!this._who && this._who !== cfgWho, sz);
+        }
+        // SMALL (2026-11-29): today's count, as HomeView's tile -- the done of the day's chores, and who has the most left
+        if (sz === 'S') {
+          var most = rows.slice().sort(function (a, b) { return (b.n - b.dn) - (a.n - a.dn); })[0];
+          return Kit.box(0, 0, k.w, k.h, '', 'pointer-events:none', Kit.tile(k, '<span class="kh num" style="font-size:' + (k.h >= 180 ? 56 : 44) + 'px;color:#64d2ff">' + done + '/' + all +
+            '</span>', 'Chores', !all ? 'Nothing today' : done === all ? 'All done' : most && most.n > most.dn ? most.p.name + ': ' + (most.n - most.dn) + ' left' : 'done today'));
+        }
+        if (k.w < 300) {
+          // TALL (2026-11-29, the owner: "There is no tall chores card?"): a person a block -- their picture, name and count on one
+          // line, their chores' keys under it, as many to a row as the column holds
+          var per = Math.max(1, Math.floor((k.w - 2 * k.X + 8) / 48)), y = 70;
+          rows.forEach(function (r) {
+            var lines = Math.max(1, Math.ceil(r.mine.length / per)), bh = 40 + (r.mine.length ? lines * 48 : 0) + 10;
+            if (y + Math.min(bh, 40 + 48) > k.h - k.E) return;
+            var c = colorOf(r);
+            o += '<button type="button" class="hit" data-notap data-who="' + esc(r.p.id || 'everyone') + '" aria-label="' + esc(r.p.name + '’s chores') + '" style="' +
+              Kit.st(k.X - 6, y - 2, k.w - 2 * k.X + 12, 40) + 'border-radius:12px"></button>';
+            o += Kit.box(k.X, y + 2, 32, 32, '', 'pointer-events:none', pic(r, 32));
+            o += Kit.tx(k.X + 40, y + 7, k.w - 2 * k.X - 40 - 34, 'kt', esc(r.p.name), 'font-size:17px;pointer-events:none');
+            o += Kit.tx(k.w - k.X - 34, y + 7, 34, 'kb', r.n ? r.dn + '/' + r.n : '', 'text-align:right;font-size:15px;pointer-events:none');
+            r.mine.forEach(function (e, i) {
+              var ky = y + 40 + Math.floor(i / per) * 48;
+              if (ky + 40 <= k.h - k.E) o += key(e, c, k.X + (i % per) * 48, ky);
+            });
+            y += bh; shown++;
           });
-          if (j < Math.min(rows.length, fit) - 1) o += Kit.box(k.X + 56, y + RH - 0.5, k.w - 2 * k.X - 56, 1, 'sep', 'pointer-events:none');
-        });
+        } else {
+          // (Wide: 54 px rows, two under its heading -- 72 left room for one)
+          var RH = sz === 'W' ? 54 : 72, AV = sz === 'W' ? 36 : 44, TY = sz === 'W' ? 4 : 12, y0 = 70, fit = Math.max(1, Math.floor((k.h - k.E - y0) / RH));
+          rows.slice(0, fit).forEach(function (r, j) {
+            var y1 = y0 + j * RH, c = colorOf(r), keys = r.mine.slice(0, Math.max(0, Math.floor((k.w - k.X - 200) / 44)));
+            o += '<button type="button" class="hit" data-notap data-who="' + esc(r.p.id || 'everyone') + '" aria-label="' + esc(r.p.name + '’s chores') + '" style="' +
+              Kit.st(k.X - 6, y1 + 2, k.w - 2 * k.X - keys.length * 44, RH - 4) + 'border-radius:12px"></button>';
+            o += Kit.box(k.X, y1 + (RH - AV) / 2, AV, AV, '', 'pointer-events:none', pic(r, AV));
+            o += Kit.tx(k.X + AV + 12, y1 + TY, k.w - k.X - AV - 12 - keys.length * 44 - 12, 'kt', esc(r.p.name), 'pointer-events:none');
+            o += Kit.tx(k.X + AV + 12, y1 + TY + 24, k.w - k.X - AV - 12 - keys.length * 44 - 12, 'kb',
+              esc(r.n ? r.dn + ' of ' + r.n + ' done' + (r.left.length ? ' · ' + r.left[0].summary : '') : 'Nothing today'), 'pointer-events:none');
+            keys.forEach(function (e, i) { o += key(e, c, k.w - k.X - (keys.length - i) * 44 + 4, y1 + (RH - 40) / 2); });
+            if (j < Math.min(rows.length, fit) - 1) o += Kit.box(k.X + AV + 12, y1 + RH - 0.5, k.w - 2 * k.X - AV - 12, 1, 'sep', 'pointer-events:none');
+            shown++;
+          });
+        }
         var none = rows.length ? '' : Kit.tx(k.X, 76, k.w - 2 * k.X, 'kb', 'Mark an event as a Chore on its sheet, or give someone a chores list in Settings → Calendar.',
           'white-space:normal;color:' + ink2);
-        return this._head(Kit, k, all ? done + ' of ' + all + ' done today' : '', Math.max(0, rows.length - fit)) + o + none;
+        return this._head(Kit, k, all ? done + ' of ' + all + ' done today' : '', Math.max(0, rows.length - shown)) + o + none;
+      }
+      // ONE PERSON'S CHORES AS A LIST: their picture, name and count at the top (All, when tapped open from everyone's); a row a chore --
+      // its circle (filled in their color with a check when done), its glyph and its name without the chore word ("Chore: Trash" is
+      // Trash) -- the ones to do first; then their to-do list's (ticked off on the list itself)
+      _choreList(Kit, k, h, r, c, today, chores, back, sz) {
+        var HS = window.hkSettings, words = setting('calendar.chore_words', []) || [], o = '', col = 'rgb(' + c.join(',') + ')';
+        var name = function (t) {
+          var out = String(t || '');
+          words.forEach(function (w) { var m = new RegExp('^\\s*' + String(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[:\\-–—]\\s*(.+)$', 'i').exec(out); if (m) out = m[1]; });
+          return out;
+        };
+        var items = r.mine.map(function (e) { return { e: e, t: name(e.title), done: HS.choreDone(e.title, e.uid, today), g: HS.eventMark(e.title, e.uid).glyph }; })
+          .concat(r.left.map(function (it) { return { it: it, t: it.summary, done: false, g: '' }; }))
+          .sort(function (a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0); });
+        var dn = items.filter(function (x) { return x.done; }).length;
+        if (sz === 'S') {
+          return Kit.box(0, 0, k.w, k.h, '', 'pointer-events:none', Kit.tile(k, '<span class="kh num" style="font-size:' + (k.h >= 180 ? 56 : 44) + 'px;color:' + col + '">' + dn + '/' +
+            items.length + '</span>', r.p.name, !items.length ? 'Nothing today' : dn === items.length ? 'All done' : (items.length - dn) + ' to do'));
+        }
+        var pic = r.p.id ? face(r.p, h, 40) : '<span style="display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:' +
+          Kit.v('key-strong', 'rgba(255,255,255,.24)') + '">' + Kit.glyph('mdi:home', 22, '#fff', true) + '</span>';
+        o += Kit.box(k.X, 16, 40, 40, '', 'pointer-events:none', pic);
+        o += Kit.tx(k.X + 50, 16, k.w - 2 * k.X - 50 - (back ? 60 : 0), 'kt', esc(r.p.name), 'pointer-events:none');
+        o += Kit.tx(k.X + 50, 40, k.w - 2 * k.X - 50 - (back ? 60 : 0), 'kb', esc(items.length ? dn + ' of ' + items.length + ' done' : 'Nothing today'), 'font-size:15px;pointer-events:none');
+        if (back) o += '<button type="button" class="hit" data-notap data-who="" aria-label="Everyone’s chores" style="' + Kit.st(k.w - k.X - 56, 14, 60, 44) +
+          'border-radius:12px;display:flex;align-items:center;justify-content:flex-end"><span class="kb" style="color:' + Kit.v('ink', 'rgba(255,255,255,0.94)') + '">All</span></button>';
+        var RH = 52, y0 = 70, fit = Math.max(1, Math.floor((k.h - k.E - y0) / RH)), cut = items.length > fit ? fit - 1 : items.length;
+        items.slice(0, cut).forEach(function (x, j) {
+          var y = y0 + j * RH, data = x.e ? 'data-chore="' + chores.indexOf(x.e) + '"' : x.done ? '' : 'data-todo="' + esc(x.it.uid) + '" data-list="' + esc(r.p.chores || '') + '"';
+          o += '<button type="button" class="hit" data-notap ' + data + ' aria-pressed="' + x.done + '" aria-label="' + esc(x.t + (x.done ? ', done' : '')) + '" style="' +
+            Kit.st(k.X - 6, y + 2, k.w - 2 * k.X + 12, RH - 4) + 'border-radius:12px"></button>';
+          o += Kit.box(k.X, y + (RH - 26) / 2, 26, 26, 'fc', 'pointer-events:none;border-radius:50%;box-sizing:border-box;' +
+            (x.done ? 'background:' + col : 'border:2px solid ' + col), x.done ? Kit.glyph('mdi:check', 18, '#fff', true) : '');
+          var tx = k.X + 38;
+          if (x.g) { o += Kit.box(tx, y + (RH - 22) / 2, 22, 22, 'fc', 'pointer-events:none', Kit.glyph(x.g, 22, col, true)); tx += 30; }
+          o += Kit.tx(tx, y + (RH - 24) / 2, k.w - k.X - tx, 'kt', esc(x.t), 'pointer-events:none;' + (x.done ? 'opacity:.5;text-decoration:line-through' : ''));
+          if (j < cut - 1) o += Kit.box(k.X + 38, y + RH - 0.5, k.w - 2 * k.X - 38, 1, 'sep', 'pointer-events:none');
+        });
+        if (items.length > cut) o += Kit.tx(k.X + 38, y0 + cut * RH + 14, k.w - 2 * k.X - 38, 'kb', '+' + (items.length - cut) + ' more', 'pointer-events:none');
+        if (!items.length) o += Kit.tx(k.X, y0 + 6, k.w - 2 * k.X, 'kb', 'Nothing to do today.', 'pointer-events:none');
+        return o;
       }
       // a chore ticked off, or back on, for today
       _tick(i) {
