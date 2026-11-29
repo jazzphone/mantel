@@ -711,7 +711,7 @@
       page_view: 'The page must be YAML keys and values, such as cards: […].',
       // Home Grid (hk_core/settings/home_grid.py)
       grid: 'That layout couldn’t be read.', grid_cols: 'A Home Grid is 6, 3 or 2 columns wide.',
-      grid_rows: 'A Home Grid has 2 to 6 rows.', grid_frame: 'The frame must be a screen size, such as 1280 × 800.',
+      grid_rows: 'A Home Grid has 2 to 7 rows.', grid_frame: 'The frame must be a screen size, such as 1280 × 800.',
       grid_items: 'A Home Grid holds at most 24 blocks.', grid_item: 'A block in that layout couldn’t be read.',
       grid_card: 'That card can’t go on a Home Grid.', grid_size: 'That card doesn’t come in that size.',
       grid_fit: 'That size is bigger than the grid.', grid_place: 'A block is past the edge of the grid.',

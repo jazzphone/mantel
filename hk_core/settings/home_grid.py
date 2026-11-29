@@ -1,7 +1,7 @@
 """HOME GRID (docs/phase11/HOME-GRID.md): a screen's Home laid out on a grid of size classes, that never scrolls.
 
 A screen's `home_style` is "generated" (Home as every screen builds it) or "grid", and its `home_grid` is the
-layout: columns (6, 3 or 2) by rows (2-6), the frame the desktop editor draws it at, the top band, and the
+layout: columns (6, 3 or 2) by rows (2-7), the frame the desktop editor draws it at, the top band, and the
 blocks -- each a card from the Home Grid catalog, at a size that card has, at a cell, perhaps with pages that
 swipe. The catalog is web/hk/cards/hk-grid-catalog.js; CATALOG here is its mirror (keys, sizes, page sources),
 kept equal by a test, so a saved layout can't name a card HK doesn't have, a size it can't draw or a source it
@@ -23,7 +23,7 @@ HOME_STYLES = ("generated", "grid", "launcher")
 VERSION = 1
 # (4 and 5 since 2026-10-30, the owner: "I could easily do 4" -- square cells beside the Side Pane, mostly)
 COLS = (6, 5, 4, 3, 2)
-ROWS = (2, 6)                      # the fewest and the most
+ROWS = (2, 7)                      # the fewest and the most (7: an upright 1080 x 1920 screen with no Side Pane)
 ROWS_DEFAULT = 4
 # The frame is the editor's preview viewport. Fixed 196 x 150 tile units fit
 # uniformly into the real viewport, centered with spare room around them.

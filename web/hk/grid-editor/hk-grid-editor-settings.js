@@ -58,7 +58,7 @@
           K.seg({ label: 'Cell Shape', value: this.grid.cell === 'square' ? 'square' : 'tile', options: [['tile', 'Tile'], ['square', 'Square']],
             onChange: (v) => this.cellShape(v) }),
           K.seg({ label: 'Columns', value: this.grid.cols, options: COLS.slice().reverse().map((n) => [n, String(n)]), onChange: (n) => this.columns(Number(n)) }),
-          K.select({ label: 'Rows', value: this.grid.rows, options: [2, 3, 4, 5, 6].map((n) => [n, String(n)]), onChange: (n) => config('rows', Number(n)) }),
+          K.select({ label: 'Rows', value: this.grid.rows, options: [2, 3, 4, 5, 6, 7].map((n) => [n, String(n)]), onChange: (n) => config('rows', Number(n)) }),
           K.toggle({ label: 'Show Boxes', sub: 'Off: every block straight on the background, as on a nightstand.', on: this.grid.boxes !== false, onChange: (on) => config('boxes', on) }),
           K.toggle({ label: 'Fill the Screen', sub: 'Lets the grid grow past its own size on a screen bigger than it.', on: this.grid.grow === true, onChange: (on) => config('grow', on) }),
           K.select({ label: 'Grid Scale', value: this.grid.scale || 100, options: [100, 90, 80, 70, 60, 50].map((n) => [n, n === 100 ? 'Automatic Fit' : n + '% of Fit']),

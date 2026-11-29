@@ -32,7 +32,7 @@ A **Calendar** block has **Days** (1 to 7, Today and Tomorrow by default); its e
 
 A camera block can **Follow Motion or a Selector**: motion turns to the camera in the room whose motion, occupancy or presence sensor last turned on (15-minute window); a selector turns to the camera an input select names. Large and Extra Large **Security** blocks are the alarm keypad; Large and Extra Large **Vacuum** blocks are the vacuum's controls, with Clean Areas below them when that feature is added.
 
-With no block selected, the screen's settings control the columns (6, 3 or 2), rows (2–6), grid scale and top band. **Preview Size** scales only the desktop preview. The tablet always fills its own display. The 2- and 3-column variants are supported by the layout model, but their card designs are not yet polished for nightstand displays.
+With no block selected, the screen's settings control the columns (6, 5, 4, 3 or 2), rows (2–7: a seventh for an upright tablet with no Side Pane), grid scale and top band. **Preview Size** scales only the desktop preview. The tablet always fills its own display. The 2- and 3-column variants are supported by the layout model, but their card designs are not yet polished for nightstand displays.
 
 The top band shows a compact clock, weather and status chips. On a narrow thermostat block, tap its name for the full thermostat controls. Swipe a block with pages anywhere, including on its dots, or tap a dot.
 

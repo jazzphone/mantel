@@ -74,6 +74,12 @@ def test_six_to_two_columns(cols):
     assert errors == {} and b["home_grid"]["cols"] == cols
 
 
+def test_seven_rows_for_an_upright_screen_with_no_side_pane():
+    # (the owner, 2026-11-29: a 1080 x 1920 tablet with no band below its 4 x 6 has a seventh row's room)
+    b, errors = write(grid(block("a1", "scene", "W", [0, 6]), cols=4, rows=7))
+    assert errors == {} and b["home_grid"]["rows"] == 7
+
+
 def test_a_scene_block_takes_a_button_counted_as_a_scene():
     """Accessories -> Scenes may count an input_button that runs a routine as a scene (2026-11-09): the
     scene block, a Scenes block and Suggested Scene's windows take one; a light still isn't one."""
@@ -90,7 +96,7 @@ def test_a_scene_block_takes_a_button_counted_as_a_scene():
     (grid(cols=7), "grid_cols"),
     (grid(cols=True), "grid_cols"),
     (grid(rows=1), "grid_rows"),
-    (grid(rows=7), "grid_rows"),
+    (grid(rows=8), "grid_rows"),
     (grid(frame=[100, 800]), "grid_frame"),
     (grid(frame=[1280]), "grid_frame"),
     (grid(band="yes"), "grid"),

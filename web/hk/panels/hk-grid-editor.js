@@ -128,7 +128,7 @@
       item.at[0] + z[0] <= grid.cols && item.at[1] + z[1] <= grid.rows;
   }
   function valid(grid) {
-    return COLS.indexOf(grid.cols) >= 0 && Number.isInteger(grid.rows) && grid.rows >= 2 && grid.rows <= 6 &&
+    return COLS.indexOf(grid.cols) >= 0 && Number.isInteger(grid.rows) && grid.rows >= 2 && grid.rows <= 7 &&
       grid.frame.length === 2 && Number.isInteger(grid.frame[0]) && Number.isInteger(grid.frame[1]) &&
       grid.frame[0] >= 320 && grid.frame[0] <= 3840 && grid.frame[1] >= 320 && grid.frame[1] <= 2160 &&
       grid.items.length <= 24 && grid.items.every(function (it, i) {

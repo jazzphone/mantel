@@ -1,7 +1,7 @@
 """Screens and Home Grid: list, read, add, rename, move, remove a screen; the Home Grid catalog, a starter, a
 whole layout, one block placed or removed. Screens go through screens.py's own functions (the REST routes'), a
 layout through the screen's board/set save, so hk_core checks every block (no overlap, inside the grid, a size the
-card has, cols 6/5/4/3/2, rows 2-6) and a bad one comes back with its code.
+card has, cols 6/5/4/3/2, rows 2-7) and a bad one comes back with its code.
 
 An assistant's screens are Mantel's own (``where: mantel``): making one in Home Assistant, or removing Home
 Assistant's, reaches Home Assistant outside the gateway, so those stay Mantel Settings' (screens.py's REST)."""
