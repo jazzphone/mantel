@@ -44,7 +44,7 @@ async def test_add_and_remove_a_tablet(make_env):
     got = await save(ws, 3, {"type": "hk_frontend/tablet/add", "tablet": "nope"})
     assert got["error"]["code"] == "invalid_format"
     got = await save(ws, 4, {"type": "hk_frontend/tablet/remove", "tablet": "living_room_2"})
-    assert got["result"] == {"removed": "living_room_2"} and store.get("tablet", "living_room_2") is None
+    assert got["result"] == {"removed": "living_room_2", "devices_revoked": 0} and store.get("tablet", "living_room_2") is None
     hist = store.history("tablet", "living_room_2", 10, False)
     assert [(h["action"], h["message"]) for h in hist] == [("set", "hk_frontend/tablet/remove"),
                                                            ("set", "hk_frontend/tablet/add")], \
