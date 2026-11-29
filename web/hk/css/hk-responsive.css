@@ -320,6 +320,15 @@
 }
 
 
+/* SECURITY, HELD UPRIGHT (2026-11-29, the owner: "read at the top, touch at the bottom"): the keypad leaves the top of the
+   page for a box above the tab bar (hk-security.js `dock`), so the house and its activity take the whole row. Wider than a
+   phone and taller than 1.15 x its width: hkCards.upright's own test (20 / 23 is 1 / 1.15). */
+@media (min-width: 640.02px) and (max-aspect-ratio: 20/23) {
+  :root:not([data-hk-zoomed]) {
+    --hk-sec-over: 1 / -1;
+  }
+}
+
 /* A TABLET HELD UPRIGHT WITH A WALL TABLET'S WIDTH (1,080 x 1,920; `data-hk-tall`, hk-menu-drawer.js: taller than 1.15 x
  * its width, a page 1,024 to 1,400 px wide). Its pill stays the wall tablet's (196: five across fill the width, where the
  * iPad's 170 would leave a hand's width unused), but its page is as tall as an iPad's held upright, so the pages that

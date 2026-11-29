@@ -181,7 +181,8 @@
   function fit(n, top, width, button, extra, most, size, phone, phoneMost) {
     var ph = phone !== undefined ? !!phone : width < PHONE_W;
     var gs = gapsOf(barH(width, size, ph)), pad = gs.pad, tg = gs.tab;
-    var avail = Math.max(0, width - 2 * GUTTER - (button ? barH(width, size, ph) + GAP : 0) - 2 * pad);
+    // (`button`: the round buttons beside the pill -- Rooms, and Back on an upright screen -- a count, or true for one)
+    var avail = Math.max(0, width - 2 * GUTTER - (+button || 0) * (barH(width, size, ph) + GAP) - 2 * pad);
     var snug = ph && phoneMost > PHONE_PAGES ? PHONE_SNUG : 0;
     var minW = TAB_MIN_W - snug + step(size) * 3 / 4, maxW = TAB_MAX_W + step(size);
     var cap = Math.min(MAX_TABS, (most || PAGES_DEFAULT) + 2);
@@ -526,7 +527,7 @@
       '.bright .tab.here::before,.bright .it.here,:is(.blur,.surface,.clearg) .tab.here::before{background:rgba(255,255,255,0.92)}',
       '.bright .tab.here,.bright .cur,.bright .roomsbtn.here,.bright .it.here span,.bright .it.here hk-icon,:is(.blur,.surface,.clearg) :is(.tab.here,.cur,.roomsbtn.here){color:color-mix(in srgb,' +
         window.hkCards.v('accent') + ' 64%,#000)}',
-      '.bright .tab,.bright .roomsbtn,:is(.blur,.surface,.clearg) :is(.tab,.roomsbtn){text-shadow:0 1px 2px rgba(0,0,0,0.30)}',
+      '.bright .tab,.bright .roomsbtn,.bright .backbtn,:is(.blur,.surface,.clearg) :is(.tab,.roomsbtn,.backbtn){text-shadow:0 1px 2px rgba(0,0,0,0.30)}',
       '.bright .tab.here,:is(.blur,.surface,.clearg) .tab.here{text-shadow:none}',
       // THE PILL
       // TAB_GAP between tabs: two highlights side by side (the page you are
@@ -565,7 +566,7 @@
       '.cur + .tab.here::before{left:0}',
       '.tab.here:last-child::before{right:0}',
       '.root.tight .tab.here::before{display:none}',
-      '.tab:focus-visible,.roomsbtn:focus-visible,.cur:focus-visible,.it:focus-visible{outline:2px solid rgba(255,255,255,0.7);outline-offset:-2px}',
+      '.tab:focus-visible,.roomsbtn:focus-visible,.backbtn:focus-visible,.cur:focus-visible,.it:focus-visible{outline:2px solid rgba(255,255,255,0.7);outline-offset:-2px}',
       // FOLDED (shrink): one round button with the current page's icon
       '.cur{position:relative;display:none;flex:1;align-items:center;justify-content:center;border:0;padding:0;margin:0;background:none;',
       '  color:' + window.hkCards.v('accent') + ';cursor:pointer;border-radius:50%;transition:color .2s ease}',
@@ -581,7 +582,16 @@
       '.roomsbtn hk-icon{position:relative;--mdc-icon-size:var(--ci);width:var(--ci);height:var(--ci);display:flex}',
       '.roomsbtn.here,.roomsbtn[aria-expanded="true"]{color:' + window.hkCards.v('accent') + '}',
       '.root.small .roomsbtn{width:calc(var(--bh) - 6px);height:calc(var(--bh) - 6px)}',
-      '.tab:active,.roomsbtn:active,.cur:active{filter:brightness(1.25)}',
+      // THE BACK BUTTON, HELD UPRIGHT (2026-11-29, the owner's mockup: "read at the top, touch at the bottom"): the page's
+      // Back at the bar's left end, as the Rooms button is at its right; kept (unseen) on Home, so the bar never shifts
+      '.backbtn{position:relative;flex:none;width:var(--bh);height:var(--bh);border-radius:50%;display:none;align-items:center;',
+      '  justify-content:center;padding:0;margin:0;color:rgba(255,255,255,0.94);cursor:pointer;',
+      '  transition:width .34s ' + EASE + ',height .34s ' + EASE + '}',
+      '.root.hasback .backbtn{display:flex}',
+      '.backbtn.home{visibility:hidden}',
+      '.backbtn svg{width:calc(var(--ci) - 2px);height:calc(var(--ci) - 2px);fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}',
+      '.root.small .backbtn{width:calc(var(--bh) - 6px);height:calc(var(--bh) - 6px)}',
+      '.tab:active,.roomsbtn:active,.backbtn:active,.cur:active{filter:brightness(1.25)}',
       // THE SHEETS (More, Rooms): above the bar, the page still showing
       '.scrim{position:fixed;inset:0;display:none;pointer-events:auto}',
       '.root.sheeted .scrim{display:block}',
@@ -744,7 +754,7 @@
       ':host([data-pos="left"]) .tab.here::before,:host([data-pos="right"]) .tab.here::before{left:-2px;right:-2px;top:calc(var(--g) * -2);bottom:calc(var(--g) * -2);border-radius:38px}',
       ':host([data-pos="left"]) .cur + .tab.here::before,:host([data-pos="right"]) .cur + .tab.here::before{top:calc(var(--g) * -1.5)}',
       ':host([data-pos="left"]) .tab.here:last-child::before,:host([data-pos="right"]) .tab.here:last-child::before{bottom:calc(var(--g) * -1.5)}',
-      ':host([data-pos="left"]) .roomsbtn,:host([data-pos="right"]) .roomsbtn{display:none}',
+      ':host([data-pos="left"]) .roomsbtn,:host([data-pos="right"]) .roomsbtn,:host([data-pos="left"]) .backbtn,:host([data-pos="right"]) .backbtn{display:none}',
       // (More, beside the rail, ends where the rail does: above the docked bar)
       ':host([data-pos="left"]) .sheet,:host([data-pos="right"]) .sheet{top:' + GUTTER + 'px;bottom:calc(' + GUTTER + 'px + var(--hk-dock-h, 0px));max-height:none;',
       '  width:var(--sheet-w,640px);max-width:none;margin:0;border-bottom:1px solid rgba(255,255,255,0.14);transform:none}',
@@ -792,7 +802,7 @@
       ':host([data-strip="right"]) .sheet{right:calc(var(--strip-w,84px) + 8px);left:auto;transform:translateX(16px)}',
       ':host([data-strip="left"]) .sheet{left:calc(var(--strip-w,84px) + 8px);right:auto;transform:translateX(-16px)}',
       ':host([data-strip]) .sheet.open{transform:none}',
-      '@media (prefers-reduced-motion:reduce){.row,.pill,.roomsbtn,.sheet,.tab,.cur,.tab.here::before{transition:none}}',
+      '@media (prefers-reduced-motion:reduce){.row,.pill,.roomsbtn,.backbtn,.sheet,.tab,.cur,.tab.here::before{transition:none}}',
       // ICONS ONLY: no names, on the bar and the rail alike
       ':host([data-icons]) .tab span{display:none}'
     ].join('\n');
@@ -836,7 +846,7 @@
       C.flatSurface(S.host, 'navigation');
       sr.innerHTML = '<style>' + CSS + EDIT_CSS + C.flatCss() + (C.edgeCss ? C.edgeCss() : '') +
         ':host([hk-flat]) .g{background:var(--hk-flat-elevated)!important;box-shadow:var(--hk-flat-elevated-shadow);border-color:var(--hk-line)}' +
-        ':host([hk-flat]) .tab,:host([hk-flat]) .roomsbtn,:host([hk-flat]) .it{color:var(--hk-ink-2)}' +
+        ':host([hk-flat]) .tab,:host([hk-flat]) .roomsbtn,:host([hk-flat]) .backbtn,:host([hk-flat]) .it{color:var(--hk-ink-2)}' +
         ':host([hk-flat]) .tab.here,:host([hk-flat]) .roomsbtn.here{color:var(--hk-accent)}' +
         ':host([hk-flat]) .tab.here::before{background:color-mix(in srgb,var(--hk-accent) 12%,var(--hk-flat-elevated));transform:none}' +
         '</style>' +
@@ -851,6 +861,7 @@
           '<section class="sheet g" data-sheet="rooms" aria-label="Rooms"><h2>Rooms</h2><div class="hk-edge"><div class="body">' +
             '<div class="grid roomgrid"></div></div></div></section>' +
           '<div class="row">' +
+            '<button class="backbtn g" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 L7.5 12 L15 19.5"/></svg></button>' +
             '<nav class="pill g" aria-label="Tab Bar"><button class="cur" aria-label="Show the tab bar"><hk-icon></hk-icon></button></nav>' +
             '<button class="roomsbtn g" aria-label="Rooms" aria-expanded="false"><hk-icon icon="' + icon(ROOMS_ICON) + '"></hk-icon></button>' +
           '</div>' +
@@ -860,6 +871,7 @@
       S.pill = sr.querySelector('.pill'); S.tabHtml = null;
       S.cur = sr.querySelector('.cur');
       S.roomsBtn = sr.querySelector('.roomsbtn');
+      S.backBtn = sr.querySelector('.backbtn');
       S.sheets = { more: sr.querySelector('[data-sheet="more"]'), rooms: sr.querySelector('[data-sheet="rooms"]') };
       // a sheet slid, the bar hid or the pill grew: pinned glass cut again
       S.root.addEventListener('transitionend', function (e) {
@@ -868,6 +880,10 @@
       sr.querySelector('.scrim').addEventListener('click', function () { closeSheet(); });
       S.cur.addEventListener('click', function (e) { e.stopPropagation(); setMode('full'); });
       S.roomsBtn.addEventListener('click', function (e) { e.stopPropagation(); toggleSheet('rooms'); });
+      S.backBtn.addEventListener('click', function (e) {
+        e.stopPropagation(); closeSheet();
+        if (window.hkCards.goBack) window.hkCards.goBack(S.backBtn);
+      });
       S.pill.addEventListener('click', onTab);
       Object.keys(S.sheets).forEach(function (k) { S.sheets[k].addEventListener('click', onSheet); });
       r.appendChild(S.host);
@@ -894,8 +910,8 @@
       if (!G || !G.pin) return;
       S.host.toggleAttribute('data-pre-blur', mode === 'blur');
       var bar = mode === 'bright' ? BRIGHT_TINT : mode === 'blur' ? BAR_TINT : null, sheet = mode === 'blur' ? SHEET_TINT : null;
-      [[S.pill, bar], [S.roomsBtn, bar], [S.sheets && S.sheets.more, sheet], [S.sheets && S.sheets.rooms, sheet]].forEach(function (p, i) {
-        if (p[0]) { if (p[1]) G.pin(p[0], p[1], mode === 'blur' && i < 2); else G.unpin(p[0]); }
+      [[S.pill, bar], [S.roomsBtn, bar], [S.backBtn, bar], [S.sheets && S.sheets.more, sheet], [S.sheets && S.sheets.rooms, sheet]].forEach(function (p, i) {
+        if (p[0]) { if (p[1]) G.pin(p[0], p[1], mode === 'blur' && i < 3); else G.unpin(p[0]); }
       });
     }
 
@@ -962,7 +978,8 @@
     }
     function listKey(width) {
       var h = C.client(), side = H.sidebarSource(), b = M.board();
-      return [M.dash(), cfgId(M.config()), width, railH(), JSON.stringify(stripNow(b)), b.ha_place, b.tab_bar_pos, b.tab_bar_rooms, b.tab_bar_rooms_phone, phoneAt(), phoneSet(), b.tab_bar_more,
+      return [M.dash(), cfgId(M.config()), width, railH(),
+              C.upright && C.upright() ? 'up' : '', JSON.stringify(stripNow(b)), b.ha_place, b.tab_bar_pos, b.tab_bar_rooms, b.tab_bar_rooms_phone, phoneAt(), phoneSet(), b.tab_bar_more,
         b.tab_bar_more_phone, b.tab_bar_size, b.tab_bar_labels, b.tab_bar_tabs, b.tab_bar_tabs_rail, b.tab_bar_tabs_phone, b.ha_row, JSON.stringify(S.haPrefs || null),
               h && h.user && h.user.is_admin, H.hostItems().map(function (x) { return x.title + x.href; }).join(','),
               H.editKey ? H.editKey(h) : '', arranging() ? 'ed' : '', !!(window.hkEdit && window.hkEdit.editAny && window.hkEdit.editAny(h)), side && side.panels ? Object.keys(side.panels).join(',') :
@@ -984,6 +1001,9 @@
       var rm = m.rooms.length ? roomsOf(b) : 'off';
       if (rail && rm === 'button') rm = 'more';      // a rail has no room for a second button
       var roomsOn = rm === 'button';
+      // BACK IN THE BAR on a screen held upright (hkCards.upright), never on a phone, a rail or a strip -- room for it on
+      // every page, Home too, so the tabs fit the same everywhere
+      var backOn = !rail && !ph && !!(C.upright && C.upright());
       // THE HOME ASSISTANT SECTION, between the pages and the rooms (the
       // screen's Menu -> Home Assistant
       // Section), the side menu's own list (hkMenu._.haItems) as it shows
@@ -1005,7 +1025,7 @@
       var sz = b.tab_bar_size;
       var more0 = rm === 'more' || S.ha.length > 0 || S.hostRows.length > 0 || mayEdit;
       var f = rail ? railFit(tabs.length, m.top.length, railH(), more0, b.tab_bar_tabs_rail, sz)
-                   : fit(tabs.length, m.top.length, width, roomsOn, more0, b.tab_bar_tabs, sz, ph, b.tab_bar_tabs_phone);
+                   : fit(tabs.length, m.top.length, width, (roomsOn ? 1 : 0) + (backOn ? 1 : 0), more0, b.tab_bar_tabs, sz, ph, b.tab_bar_tabs_phone);
       // IN A SIDE STRIP (stripFit): the tabs the bar would show here, or
       // fewer, down a rail in the strip -- the bar's own place where it
       // can't hold Home and More
@@ -1017,7 +1037,7 @@
       if (sf) {
         pos = st.side; rail = true;
         if (rm === 'button') rm = 'more';
-        roomsOn = false;
+        roomsOn = false; backOn = false;
         f = sf;
       }
       S.strip = sf ? { side: st.side, inset: st.inset, width: sf.width, tab: sf.tab, top: sf.top, foot: sf.foot, x: sf.x } : null;
@@ -1058,7 +1078,8 @@
       var list = moreOf(b) === 'list', big = !list && Math.min(width, IH() || width) >= SHEET_TABLET;
       var sheetW = list ? 420 : big ? Math.min(SHEET_BIG, width - 2 * SHEET_OUT) : 860;
       S.big = big;
-      var joinW = Math.min(Math.max(0, width - 2 * GUTTER), Math.max(f.width, sheetW));
+      // (less the Back button's room, beside it: More grows from the pill, never under Back)
+      var joinW = Math.min(Math.max(0, width - 2 * GUTTER - (backOn ? barH(width, sz, ph) + GAP : 0)), Math.max(f.width, sheetW));
       // a rail's More slides out beside it: 380 px as a list, 640 as icons
       if (rail) joinW = Math.min(Math.max(0, width - 2 * GUTTER - railW(sz) - 16), list ? 380 : 640);
       // (beside a strip: the page's width, the strip already out of it)
@@ -1079,6 +1100,8 @@
       S.host.style.setProperty('--rail-gap', railGap + 'px');
       S.host.style.setProperty('--bar-gap', barGap + 'px');
       S.root.classList.toggle('hasrooms', roomsOn);
+      S.backOn = backOn;
+      S.root.classList.toggle('hasback', backOn);
       S.tight = !f.plate;
       // the pages: one grid, or -- the Home Assistant section placed above
       // Categories -- the top pages, then the section, then the rest
@@ -1283,6 +1306,11 @@
       if (box && S.hereBox) slide(hereEl, S.hereBox, box);
       S.hereBox = box;
       var inRoom = S.rooms.some(function (it) { return H.isHere(it, path); });
+      // (Back, held upright: unseen where it would go nowhere -- Home)
+      if (S.backBtn) {
+        var home = (S.tabs[0] && H.isHere(S.tabs[0], path)) || !C.backPath || C.backPath(null, path) === path.replace(/\/$/, '');
+        S.backBtn.classList.toggle('home', !!home);
+      }
       S.roomsBtn.classList.toggle('here', inRoom && S.roomsMode === 'button');
       Object.keys(S.sheets).forEach(function (k) {
         S.sheets[k].querySelectorAll('.it').forEach(function (el) {
@@ -1719,6 +1747,7 @@
       if (S.host.getAttribute('data-size') !== size) S.host.setAttribute('data-size', size);
       var cls = ['root', 'on', mat];
       if (S.roomsMode === 'button' && S.rooms.length) cls.push('hasrooms');
+      if (S.backOn) cls.push('hasback');
       if (S.tight) cls.push('tight');
       if (S.big) cls.push('bigsheet');
       if (S.mode === 'small') cls.push('small');
@@ -1882,8 +1911,10 @@
     // glass keeps the slice of its place meanwhile (hk-glass.js pinAll, `_hkCarry`), cut again where it has landed.
     // (A layer of its own while it moves -- will-change -- was tried on the Kitchen's tablet, 2026-11-14: no frame
     // was drawn sooner for it, and the layer was made in the swipe's first frame.)
+    // BACK IS IN THE BAR (held upright): the page's own chevron stands down (hk-layout-small.js barBack)
+    window.hkTabBar.backShown = function () { return !!(S.root && S.on && S.backOn); };
     window.hkTabBar.shift = function (px) {
-      var row = S.root && S.root.querySelector('.row'), parts = [S.pill, S.roomsBtn];
+      var row = S.root && S.root.querySelector('.row'), parts = [S.pill, S.roomsBtn, S.backBtn];
       if (!row) return;
       if (px === null || px === undefined) {
         row.style.removeProperty('translate');

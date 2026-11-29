@@ -569,4 +569,18 @@ ok('...all of it when nothing was left', M.pickSaid('Song', PICK.rooms, { ok: tr
   ok('the unrelated receiver has no attributed sender', M.whereFrom(h.states, e('kids_room')), 'AirPlay');
 })();
 
+// WHAT PLAYED LAST (2026-11-29): one record for the Side Pane's Now Playing and the Music page, kept in storage
+(function () {
+  print('=== what played last ===');
+  M.keepLast({ key: e('loft'), members: [e('loft')], title: 'Blue in Green', artist: 'Miles Davis', pic: '/cover.jpg' });
+  var l = M.lastPlayed();
+  ok('kept as it plays', l && l.key + '|' + l.title + '|' + l.artist, e('loft') + '|Blue in Green|Miles Davis');
+  ok('...in storage, under the Side Pane\'s key (a tablet\'s record carries over)',
+     JSON.parse(localStorage.getItem('hk-sidepane-last-music')).title, 'Blue in Green');
+  M.keepLast({ key: e('loft'), title: '' });
+  ok('a song with no title keeps the last one', M.lastPlayed().title, 'Blue in Green');
+  l.title = 'changed';
+  ok('a copy, never the record itself', M.lastPlayed().title, 'Blue in Green');
+})();
+
 print('\n' + (fail ? 'FAILURES: ' + fail : 'ALL ' + pass + ' MUSIC MODEL TESTS PASS'));

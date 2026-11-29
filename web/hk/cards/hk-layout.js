@@ -230,6 +230,68 @@
       var side = parseFloat(getComputedStyle(v).getPropertyValue('--hk-side')) || 0.02;
       return PAGE_EDGE + v.getBoundingClientRect().width * side;
     };
+    // A CARD DOCKED AT THE PAGE'S FOOT (`data-hk-dock`, set by footDock below; 2026-11-29): it sticks to the window's
+    // foot while the page scrolls, so its box is shifted off the place it holds in the page -- the page's end reads
+    // the place it holds: the parent's foot, less the parent's padding and the card's own margin.
+    function dockPlace(k) {
+      var r = k.getBoundingClientRect(), par = k.parentElement;
+      if (!par) return r;
+      var pr = par.getBoundingClientRect(), pc = getComputedStyle(par), kc = getComputedStyle(k);
+      var nb = pr.bottom - (parseFloat(pc.paddingBottom) || 0) - (parseFloat(pc.borderBottomWidth) || 0) - (parseFloat(kc.marginBottom) || 0);
+      return { top: nb - r.height, bottom: nb, left: r.left, right: r.right, width: r.width, height: r.height };
+    }
+    // DOCKING A CARD AT THE FOOT (2026-11-29, the owner, of the 1080 x 1920 wall tablet: "read at the top, touch at the
+    // bottom"): `footDock(card, true)` is for the card that is the LAST in its parent, a bar the page's controls sit in. The
+    // card's own CSS sticks it a gutter above the tab bar (`:host([data-hk-dock]){position:sticky;bottom:calc(var(--hk-tabbar-h,
+    // 0px) + var(--hk-foot-gap))}`), so it is part of its page -- it swipes, fades and scrolls with it, nothing fixed. This
+    // sets the gutter (--hk-foot-gap) and, on a page shorter than the window, the card's padding above its plate that
+    // carries the plate down to that foot, where a sticky box would have stayed at the page's end. Read before written, a
+    // frame after the parent resizes or the window does; the page's end reads the card where it stands (dockPlace).
+    var DOCKS = new WeakMap();
+    function footDock(host, on) {
+      var d = DOCKS.get(host);
+      if (!on) {
+        if (!d) return;
+        d.ro.disconnect();
+        window.removeEventListener('resize', d.run);
+        DOCKS.delete(host);
+        host.removeAttribute('data-hk-dock');
+        host.style.removeProperty('padding-top');
+        host.style.removeProperty('--hk-foot-gap');
+        return;
+      }
+      if (d) { d.run(); return; }
+      if (!host.parentElement) return;
+      d = { q: 0, gap: null, pad: 0 };
+      d.run = function () {
+        if (d.q) return;
+        d.q = requestAnimationFrame(function () {
+          d.q = 0;
+          var par = host.parentElement;
+          if (!host.isConnected || !par) return;
+          var gap = HkGridView.gutter(host);
+          gap = gap == null ? 24 : Math.round(gap * 10) / 10;
+          if (d.gap !== gap) { d.gap = gap; host.style.setProperty('--hk-foot-gap', gap + 'px'); }
+          var hc = getComputedStyle(host), pc = getComputedStyle(par), sb = parseFloat(hc.bottom);
+          if (isNaN(sb)) return;
+          // (the page scrolled: its place as at the top)
+          var scroll = 0, n = par;
+          for (var i = 0; n && i < 60; i++) { scroll += n.scrollTop || 0; n = n.parentNode && n.parentNode.nodeType === 11 ? n.parentNode.host : n.parentNode; }
+          var nat = par.getBoundingClientRect().bottom + scroll - d.pad - (parseFloat(pc.paddingBottom) || 0) -
+            (parseFloat(pc.borderBottomWidth) || 0) - (parseFloat(hc.marginBottom) || 0);
+          var pad = Math.max(0, Math.floor((C.winSize().h - sb - nat) * 10) / 10);
+          if (Math.abs(pad - d.pad) < 0.5) return;
+          d.pad = pad;
+          if (pad) host.style.setProperty('padding-top', pad + 'px'); else host.style.removeProperty('padding-top');
+        });
+      };
+      d.ro = new ResizeObserver(d.run);
+      DOCKS.set(host, d);
+      host.setAttribute('data-hk-dock', '');
+      d.ro.observe(host.parentElement);
+      window.addEventListener('resize', d.run);
+      d.run();
+    }
     HkGridView.plateEdge = function (node, side, gutter) {
       var best = null, n0 = 0, low = side === 'bottom';
       // (a box inside a scroller counts only as far as the scroller shows it:
@@ -250,7 +312,9 @@
             i--;
           }
         }
-        var boxes = kids.map(function (k) { return [k, k.getBoundingClientRect ? k.getBoundingClientRect() : null]; })
+        var boxes = kids.map(function (k) {
+          return [k, !k.getBoundingClientRect ? null : k.hasAttribute && k.hasAttribute('data-hk-dock') ? dockPlace(k) : k.getBoundingClientRect()];
+        })
           .filter(function (x) { return x[1] && x[1].height > 0 && x[1].width > 0 && x[1].top < clip; });
         if (!boxes.length) return;
         var at = function (r) { return low ? Math.min(r.bottom, clip) : -r.left; };
@@ -258,6 +322,11 @@
         boxes.forEach(function (x) {
           if (at(x[1]) < max - REACH) return;
           var k = x[0], foot = low ? footOf(k) : null;
+          // (a docked card is a plate as it stands in the page, whatever it draws: nothing in it is searched)
+          if (k.hasAttribute && k.hasAttribute('data-hk-dock')) {
+            if (best === null || at(x[1]) > best) best = at(x[1]);
+            return;
+          }
           if (foot != null) {
             var e = at(x[1]) + foot - (gutter || 0);
             if (best === null || e > best) best = e;
@@ -329,6 +398,7 @@
 
     window.hkLayout = { version: '1.0.0', pageHeaderMode: pageHeaderMode,
                         gutter: function (el) { return HkGridView.gutter(el); },
+                        footDock: footDock,
                         // the pager's decisions, for its tests
                         gridNightNow: gridNightNow,
                         pager: { start: pagerStart, doorbell: pagerDoorbell, follow: pagerFollow, claims: pagerClaims,

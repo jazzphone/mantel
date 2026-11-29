@@ -222,6 +222,7 @@
       ['Music Browse Categories', 'features/music/categories', 'browse.hide', 'artists albums songs playlists radio podcasts audiobooks'],
       ['Discover Rows', 'features/music/discover', 'browse.discover', 'recently played favorites most played'],
       ['Browse Page', 'page/music', 'look.browse_view', 'music browse view'],
+      ['Music Player', 'page/music', 'look.music_player', 'music player compact full upright portrait'],
       ['Back to Home After (All Tablets)', 'house/tablets/all', 'tablets.idle_time', 'wall tablet idle seconds return to home when idle timeout never'],
       ['All Tablets', 'house/tablets', 'tablets:all', 'wall tablet every all tablets defaults idle alerts restart reload'],
       ['Add Tablet', 'house/tablets/add', 'tablet:add', 'wall tablet add new kiosk satellite fully kiosk wallpanel browser'],

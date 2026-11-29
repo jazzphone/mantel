@@ -849,6 +849,7 @@ HOUSE: dict[str, Callable[[Any], Any]] = {
     "look.photos": _photos,
     "look.saver": _saver_options,
     "look.browse_view": _browse_view,
+    "look.music_player": _choice(("full", "compact")),
     "look.page_pills": _page_pills,
     "look.page_accents": _page_accents,
     "look.flat_colors": lambda v: {**S.FLAT_COLORS_DEFAULT, **_flat_colors(v)},

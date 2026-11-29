@@ -516,6 +516,25 @@
         }, 200);
       })();
 
+      // WHAT PLAYED LAST (2026-11-28, the owner: "not playing should [show] the last played if possible ... so at least it
+      // wasn't blank"; 2026-11-29, the Music page's too: "show the last played song when nothing is playing"): the song, its
+      // player, rooms and cover, kept as it plays -- in this browser's storage too, so a reload keeps it (a convenience: none
+      // there is no harm). One record for the Side Pane's Now Playing and the Music page, so the two never disagree. (Its
+      // key is the Side Pane's, which kept it first: a tablet's record carries over.)
+      var LAST_KEY = 'hk-sidepane-last-music', lastRec;
+      function keepLast(m) {
+        if (!m || !m.key || !m.title) return;
+        var was = lastPlayed(), now = { key: m.key, members: Array.isArray(m.members) ? m.members.slice() : [m.key],
+                                        title: m.title, artist: m.artist || '', pic: m.pic || '' };
+        lastRec = now;
+        if (was && was.key === now.key && was.title === now.title && was.pic === now.pic) return;
+        try { localStorage.setItem(LAST_KEY, JSON.stringify(now)); } catch (e) { /* kept for this page */ }
+      }
+      function lastPlayed() {
+        if (lastRec === undefined) { try { lastRec = JSON.parse(localStorage.getItem(LAST_KEY) || 'null'); } catch (e) { lastRec = null; } }
+        return lastRec && lastRec.key && lastRec.title ? Object.assign({}, lastRec) : null;
+      }
+
       function onChange(fn) {
         listeners.push(fn);
         return function () {
@@ -528,7 +547,7 @@
         speakers: function () { return ST.MUSIC.speakers.slice(); },
         rooms: rooms, presets: presets, known: known, isGroup: isGroup, fold: fold, together: together,
         nameOf: nameOf, leader: leader, home: home, ignored: ignored, active: active, contexts: contexts, streams: streams, resolve: resolve,
-        outside: outside, origin: origin, whereFrom: whereFrom, speakerName: speakerName,
+        outside: outside, origin: origin, whereFrom: whereFrom, speakerName: speakerName, keepLast: keepLast, lastPlayed: lastPlayed,
         player: function (client) { return resolve(client).player; },
         label: label, setFocus: setFocus, release: release, attach: attach,
         settle: settle, pickSaid: pickSaid, claim: claim, stale: stale, outcome: outcomeOf, when: when,

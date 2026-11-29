@@ -260,10 +260,11 @@
         grid.cards.push(c);
       });
       // NOTHING TO DRAW YET (no meter, no device): where to start, below
-      var T = P.total || {};
+      var T = P.total || {}, withTabs = false;
       if (T.stat || T.power || (P.sections || []).length) {
         body.push({ type: 'custom:hk-energy-period-card' });
         body.push(grid);
+        withTabs = true;
       }
       // TRACKING: the meters and runtimes a house chose to follow (HK Settings
       // -> Energy -> Tracking; the plan's own daily bars), one card of rows that
@@ -322,6 +323,9 @@
         body.push({ type: 'custom:hk-frame-card', card: { type: 'energy-devices-detail-graph' }, margin: '0px 0px 12px 0px' });
         body.push({ type: 'custom:hk-frame-card', card: { type: 'energy-devices-graph' } });
       }
+      // THE TABS AGAIN, LAST (2026-11-29, the owner: "read at the top, touch at the bottom"): on a screen held upright they are
+      // this second card, a bar above the tab bar; on any other it draws nothing (hk-energy-page.js)
+      if (withTabs) body.push({ type: 'custom:hk-energy-period-card', part: 'bar' });
       if (!body.length) {
         body.push({ type: 'markdown', content: 'Nothing to show yet: add devices in Home Assistant’s Energy settings, ' +
           'or on ' + window.hkShell.settingsPlace('Pages → Energy') + '.' });

@@ -318,12 +318,45 @@
       if (m && menu().chipShown) menu().chipShown(card);
     }
 
+    // THE WAY BACK, SHARED (2026-11-29): the back card's chevron, and on an upright screen the tab bar's own (hk-tabbar.js
+    // backbtn, the owner's mockup: "read at the top, touch at the bottom"). The parents every back card was given are one
+    // dashboard's map (the title bar's: Browse Music's up is Play Music), kept here as each card draws.
+    var PARENTS = {};
+    // where Back goes from this page: its parent, else Home by its own path (a screen that opens on its Pages screen: that
+    // is its Home -- hk-view-host.js land()). By its own path: the bare dashboard address made Home Assistant put Home's
+    // path on it with a second page change, and every page-change listener ran twice on every way back (seen on the
+    // tablet: security -> /<dashboard> -> home)
+    // (`at`: a page's path other than the address's -- the tab bar's, while a swipe lands)
+    function backPath(parents, at) {
+      var seg = String(at || location.pathname).split('/');
+      var up = (parents || PARENTS)[seg[2] || ''];
+      if (!up) {
+        var cfg = menu().config ? menu().config() : null, vs = (cfg && cfg.views) || [], v0 = vs[0];
+        for (var i = 1; i < vs.length && !up; i++) if (vs[i] && vs[i].opens && vs[i].path) up = vs[i].path;
+        if (!up && v0 && v0.path) up = v0.path;
+      }
+      return '/' + seg[1] + (up ? '/' + up : '');
+    }
+    // A PAGE WITH DEPTH OF ITS OWN GETS FIRST REFUSAL (the back card's _up says why); `from` dims for the tap's frame
+    function goBack(from, parents) {
+      var ev = new CustomEvent('hk-back', { cancelable: true, detail: {
+        path: String(location.pathname) } });
+      window.dispatchEvent(ev);
+      if (ev.defaultPrevented) return;
+      window.hkCards.navigate(backPath(parents), from);
+    }
+    window.hkCards.backPath = backPath;
+    window.hkCards.goBack = goBack;
+    // ...and the tab bar carries it (upright, with a bar): this page's own chevron stands down
+    function barBack() { var T = window.hkTabBar; return !!(T && T.backShown && T.backShown()); }
+
     class HkBackCard extends HkBase {
       static get CSS() { return ROUND_CSS; }
       getCardSize() { return 1; }
       // Depends on the URL and the menu's state, not on the client: the menu button
       // beside the chevron comes and goes with the menu's settings.
-      _sigOf() { return 'menu=' + menu().sig(); }
+      // (and on whether the tab bar holds Back: an upright screen's)
+      _sigOf() { return 'menu=' + menu().sig() + (barBack() ? '|bar' : ''); }
       connectedCallback() { super.connectedCallback(); chipBack(this); }
       disconnectedCallback() { super.disconnectedCallback(); if (menu().chipGone) menu().chipGone(this); }
       _render() {
@@ -332,7 +365,11 @@
         // menu is always one tap away, in the same place as the Home page's
         // chip. With the edge tab, or no menu, the chevron is alone -- exactly
         // as on a dashboard without the menu.
+        if (this._config && this._config.parents) Object.assign(PARENTS, this._config.parents);
+        // (Back in the tab bar, upright: no second chevron up here -- unless the round menu button rides with it)
         var withMenu = menu().round ? menu().round('page') : menu().style() === 'chip';
+        var hide = barBack() && !withMenu;
+        if (this.style.display !== (hide ? 'none' : '')) this.style.display = hide ? 'none' : '';
         var icon = withMenu ? menu().icon() : '';
         if (this._built && this._menuWas === withMenu && this._iconWas === icon) return;
         this._menuWas = withMenu;
@@ -367,28 +404,7 @@
       // somewhere to go internally calls preventDefault() and handles it; every
       // other page is untouched and still backs out to its parent.
       // One control, two meanings, and the page that knows decides.
-      _up() {
-        var ev = new CustomEvent('hk-back', { cancelable: true, detail: {
-          path: String(location.pathname) } });
-        window.dispatchEvent(ev);
-        if (ev.defaultPrevented) return;
-        var parents = this._config.parents || {};
-        var seg = String(location.pathname).split('/');
-        var up = parents[seg[2] || ''];
-        // Home by its own path: the bare dashboard address made Home Assistant
-        // put Home's path on it with a second page change, and every
-        // page-change listener ran twice on every way back (seen on the tablet:
-        // security -> /<dashboard> -> home)
-        // (a screen that opens on its Pages screen: that is its Home -- hk-view-host.js land())
-        if (!up) {
-          var cfg = menu().config ? menu().config() : null, vs = (cfg && cfg.views) || [], v0 = vs[0];
-          for (var i = 1; i < vs.length && !up; i++) if (vs[i] && vs[i].opens && vs[i].path) up = vs[i].path;
-          if (!up && v0 && v0.path) up = v0.path;
-        }
-        var path = '/' + seg[1] + (up ? '/' + up : '');
-        // dimmed for a drawn frame first: the tap answered before the page is
-        window.hkCards.navigate(path, this._root && this._root.querySelector('hk-plate.back'));
-      }
+      _up() { goBack(this._root && this._root.querySelector('hk-plate.back'), this._config.parents || {}); }
     }
 
     // ------------------------------------------------------------- hk-menu-button

@@ -157,6 +157,8 @@
       tile_icons: 'auto',
       // CARD DESIGN (docs/phase34/PLAN.md): the Home Grid's cards as they are, or drawn from the kit (hk-kit.js)
       thermostat_style: 'dial', bright_pages: 'home', bars_blur: 'live', text_glow: true, details: true, browse_view: 'music-browse', sky_switch: null,
+      // THE MUSIC PAGE'S PLAYER, HELD UPRIGHT (2026-11-29, hk-music.js _upMode): full (A or B by the queue) or compact
+      music_player: 'full',
             photos: 'media-source://media_source/local/photos', page_pills: {}, page_accents: {}, look_undo: null,
             // FLAT COLORS (settings.py flat_colors; resolveFlatColors)
             flat_colors: { accent: 'auto', off_tint: 'auto', pages: 'accent' }, flat_page_colors: {},

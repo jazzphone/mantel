@@ -721,7 +721,8 @@
     // THE CAMERA STRIP: its measured structure and numbers
     // (one live tile, the rest stills, in a mosaic that scrolls), inside the
     // per-dashboard wrapper that sets the nesting depth the rows align by.
-    function cameraStrip(client, opts, b, page) {
+    // (`stills`: no live tile -- the upright Security page's row, under its keypad, 2026-11-29)
+    function cameraStrip(client, opts, b, page, stills) {
       if (b.camera_strip === false) return null;
       var ids = listOf(b, 'cameras').length ? listOf(b, 'cameras').filter(function (id) { return client.states[id]; })
                                             : houseCameras(client, opts);
@@ -737,7 +738,7 @@
           cards: [{ type: 'custom:hk-row-card', card_width: 'fit-content', pad_top: '14px', pad_bottom: '30px',
                     pad_left: '22px', pad_right: '22px', cards: [{
                       type: 'custom:hk-camera-mosaic-card', height: 195, seam: 2, snapshot_cap: '480x270',
-                      max_upscale: 1.2, show_age: true,
+                      max_upscale: 1.2, show_age: true, stills_only: !!stills,
                       cameras: ids.map(function (id) { return { entity: id, name: fullName(client, id) }; }) }] }] },
           // ...and the strip's closing 22 px: 30 px to the scenes with the gap.
           { type: 'custom:hk-spacer-card', height: '22px' }] }] };
@@ -835,7 +836,7 @@
 
     // what the shell and the later parts use of this one
     K.boardOf = boardOf; K.cameraStrip = cameraStrip; K.categoryPages = categoryPages; K.catPlace = catPlace;
-    K.climateMembers = climateMembers; K.contactGlyphs = contactGlyphs; K.favorites = favorites;
+    K.climateMembers = climateMembers; K.contactGlyphs = contactGlyphs; K.contactTile = contactTile; K.favorites = favorites;
     K.gridReady = gridReady; K.guarded = guarded; K.HEADER_H = HEADER_H; K.headerGrid = headerGrid;
     K.headerOn = headerOn; K.headerOpts = headerOpts; K.homeGridView = homeGridView; K.inventory = inventory;
     K.musicConfigured = musicConfigured; K.ownOrder = ownOrder; K.pageMembers = pageMembers; K.pageRow = pageRow;
