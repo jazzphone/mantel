@@ -310,7 +310,7 @@
         '.tvh hk-icon{--mdc-icon-size:30px;width:30px;height:30px}.tvh.lit{color:' + v('ink') + '}',
         '.tvh img{width:100%;height:100%;object-fit:cover;display:block}.tvh.ico,.tvh.art{box-shadow:0 2px 8px rgba(0,0,0,.3)}',
         '.sec[data-k="tv"]:not([data-size="less"]) .tvh{width:72px;height:72px}',
-        '.tvr .tx{display:grid;gap:2px}.tvr .tx>b{font:600 19px/1.25 var(--hk-font-body,inherit);overflow:hidden;text-overflow:ellipsis}',
+        '.tvr .tx{display:grid;gap:2px}.tvr .tx>b{font:600 17px/1.25 var(--hk-font-body,inherit);overflow:hidden;text-overflow:ellipsis}',
         '.tvr .tx>i{font:500 13px/1.3 var(--hk-font-body,inherit);font-style:normal;color:' + v('ink-2') + ';overflow:hidden;text-overflow:ellipsis}',
         '.tvr .pp.tvpw{color:' + v('ink-2') + '}.tvr .pp.tvpw.on{color:' + v('ink') + '}',
         '.tvk{display:flex;justify-content:space-between;gap:8px}',  // 8 px clear between hit areas
