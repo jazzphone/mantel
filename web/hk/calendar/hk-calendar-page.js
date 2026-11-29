@@ -252,6 +252,12 @@
         '.upright .soon{height:30px;padding:0 12px;border-radius:' + C.R.capsule('30px') + ';font-size:15px}',
         // (the view switch its own width, not a phone's whole row: the controls together at the right)
         '.upright .seg{flex:none}', '.upright .seg button{flex:none;width:84px}', '.upright .bar .ttl{display:none}',
+        // (one row, New Event on it: the switch's buttons share what the arrows, Today and + leave, up to 84 each -- on the
+        // wall tablet's ~720 px the + had wrapped to a row of its own under the arrows, 2026-11-29, the owner)
+        '.upright .bar{flex-wrap:nowrap}', '.upright .rgt{flex:1 1 auto;min-width:0;justify-content:flex-end}',
+        '.upright .seg{flex:1 1 auto;min-width:0;max-width:' + (5 * 84 + 8) + 'px;margin-left:auto}', '.upright .seg button{flex:1 1 0;width:auto;min-width:0}',
+        '.upright .arrows{margin-left:0}',
+        '.upright .new{flex:none}',
         // (five views: the switch and New Event take what they need beside the right-hand column)
         '.rgt{min-width:' + RCOL + 'px;width:auto}', '.wide .seg button{width:66px}',
         // A PERSON'S PICTURE (avatar()): their photo in a circle, or their initial on their color
