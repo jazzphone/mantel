@@ -160,6 +160,8 @@
     '.wx[narrow] .wxin .fg.mo .its>div:nth-child(n+3){display:none}',
     // TALL (a portrait screen): the temperature above the readings
     '.wx[tall] .wxin .wxbody{flex-direction:column;gap:40px;top:170px}',
+    // (the readings on the foot's own margins -- the corner's 44 -- so the slide's left edge is one line from the time down)
+    '.wx[tall] .wxin .read{width:calc(100% - 88px)}',
     '.wx[tall] .wxin .foot{flex-direction:column;gap:18px}',
     '.wx[tall] .wxin .fg.mo{margin-left:0;padding-left:0;border-left:0}',
     // An overlay in the clock's header band. Alert presence never changes
@@ -540,7 +542,7 @@
     // to even them (the user, 2026-10-14)
     function balance() {
       var hin = inn.querySelector('.hin'), tp = inn.querySelector('.tp'), rd = inn.querySelector('.read');
-      if (!hin || !tp || !rd || el.hasAttribute('tall')) { if (hin) hin.style.transform = ''; return; }
+      if (!hin || !tp || !rd) { if (hin) hin.style.transform = ''; return; }
       hin.style.transform = '';
       var box = inn.getBoundingClientRect(), k = box.width / Math.max(1, inn.offsetWidth), L = 1e9;
       if (!k || !box.width) return;
@@ -549,14 +551,17 @@
       if (bd) bd.classList.add('calm');
       inn.querySelectorAll('.bd svg path').forEach(function (p) { var b = p.getBoundingClientRect(); if (b.width) L = Math.min(L, b.left); });
       if (bd) bd.classList.remove('calm');
+      // (a symbol drawn inside an icon's own shadow, no paths to measure: its box)
+      if (L === 1e9 && bd && el.hasAttribute('tall')) L = bd.getBoundingClientRect().left;
       if (L === 1e9) return;
       var cs = getComputedStyle(tp), cv = document.createElement('canvas').getContext('2d');
       cv.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
       if ('letterSpacing' in cv) cv.letterSpacing = cs.letterSpacing;
       var m = cv.measureText(tp.textContent), R = tp.getBoundingClientRect().left + m.actualBoundingBoxRight * k;
       var narrow = el.hasAttribute('narrow'), hero = inn.querySelector('.hero').getBoundingClientRect();
-      var left = (L - (narrow ? hero.left : box.left)) / k;
-      var right = ((narrow ? hero.right : rd.getBoundingClientRect().left) - R) / k;
+      var left = (L - (narrow && !el.hasAttribute('tall') ? hero.left : box.left)) / k;
+      // (tall: the readings are under it, so the room is the slide's, side to side)
+      var tall = el.hasAttribute('tall'), right = ((tall ? box.right : narrow ? hero.right : rd.getBoundingClientRect().left) - R) / k;
       hin.style.transform = 'translateX(' + ((right - left) / 2).toFixed(1) + 'px)';
     }
     // the time's and the date's first ink on one line (Home Energy's)
