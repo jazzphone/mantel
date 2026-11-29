@@ -216,6 +216,8 @@
       ['Vacuums Header', 'page/vacuums', 'headers.vacuums', 'header cleaning by day last runs mission counters successful failed canceled'],
       ['Vacuums Status Row', 'page/vacuums/status', 'status_rows.vacuums', 'vacuums cleaning docked battery'],
       ['Timers Status Row', 'page/timers/status', 'status_rows.timers', 'timers running'],
+      ['Laundry Header', 'page/laundry', 'headers.laundry', 'header this load this week last loads washer dryer history'],
+      ['Laundry Status Row', 'page/laundry/status', 'status_rows.laundry', 'laundry washer dryer machines drying done'],
       ['Security Header', 'page/security', 'headers.security', 'header your home house labels front door back door garage activity device care battery'],
       ['Music Browse Categories', 'features/music/categories', 'browse.hide', 'artists albums songs playlists radio podcasts audiobooks'],
       ['Discover Rows', 'features/music/discover', 'browse.discover', 'recently played favorites most played'],

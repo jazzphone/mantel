@@ -16,13 +16,15 @@ OLD = ["weather", "calendar", "cameras", "live_tv", "security", "doors_windows",
 
 def test_an_imported_list_gets_the_timeline_before_the_rooms_and_keeps_its_own_order():
     got = SP.page_kinds_with(OLD)
-    assert got == OLD[:-1] + ["timeline", "rooms"]
+    newer = [x for k in OLD[:-1] for x in ((k, "laundry") if k == "vacuums" else (k,))]     # (Laundry, newer than the import, follows Vacuums)
+    assert got == newer + ["timeline", "rooms"]
     assert SP.page_kinds_with(["weather", "rooms"]) == ["weather", "calendar", "cameras", "live_tv", "security",
                                                        "doors_windows", "climate", "lights", "timers", "vacuums",
-                                                       "music", "browse", "water", "energy", "power", "timeline",
+                                                       "laundry", "music", "browse", "water", "energy", "power", "timeline",
                                                        "rooms"]
-    assert SP.page_kinds_with(OLD, host_pages=()) == OLD            # a host without the page never gets it
+    assert SP.page_kinds_with(OLD, host_pages=()) == newer + ["rooms"]            # a host without the page never gets it
     scenes = [k for k in SP.page_kinds_with([k for k in OLD if k not in ("browse", "rooms")]) if k in SM.SCENE_PAGES]
+    assert scenes.index("laundry") == scenes.index("vacuums") + 1
     assert scenes[-1] == "timeline" and "rooms" not in scenes and "browse" not in scenes
 
 

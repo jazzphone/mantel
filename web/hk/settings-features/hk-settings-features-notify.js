@@ -180,7 +180,8 @@
     // own -- the category pages and a page per room (hk-strategy.js) -- by
     // path, the same on every screen that has them
     var NOTIFY_PAGES = [['security', 'Security'], ['doors-windows', 'Doors & Windows'], ['lights', 'Lights'], ['climate', 'Climate'],
-                        ['water', 'Water'], ['cameras', 'Cameras'], ['calendar', 'Calendar'], ['vacuums', 'Vacuums'], ['timers', 'Timers']];
+                        ['water', 'Water'], ['cameras', 'Cameras'], ['calendar', 'Calendar'], ['vacuums', 'Vacuums'], ['laundry', 'Laundry'],
+                        ['timers', 'Timers']];
     function notifyPages(P) {
       var areas = (P.client && P.client.areas) || {};
       var slug = function (v) { return String(v || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };

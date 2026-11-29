@@ -9,8 +9,9 @@ import pytest
 def test_each_page_shows_its_defaults_in_order():
     from custom_components.hk_frontend import settings as S
     rows = S.merged({})["status_rows"]
-    assert set(rows) == {"climate", "lights", "doors_windows", "water", "security", "vacuums", "timers"}
+    assert set(rows) == {"climate", "lights", "doors_windows", "water", "security", "vacuums", "timers", "laundry"}
     assert rows["vacuums"]["status"] == ["vacuums", "vacuum_battery"] and rows["timers"]["status"] == ["timers"]
+    assert rows["laundry"] == {"status": ["laundry"], "exclude_areas": []}
     assert rows["security"] == {"status": ["security", "locks", "garage", "doors", "windows", "leaks"],
                                 "exclude_areas": []}
     assert rows["lights"]["status"] == ["lights", "outlets"]
@@ -18,9 +19,9 @@ def test_each_page_shows_its_defaults_in_order():
     for kinds, default in S.STATUS_ROWS.values():
         assert set(default) <= set(kinds)
     # and a room's row may show everything a page's can, in the Home app's order
-    # -- but the Vacuums and Timers pages' own (a room's row never counts its
-    # vacuum or the house's timers)
-    utility = {"vacuums", "vacuum_battery", "timers"}
+    # -- but the Vacuums, Timers and Laundry pages' own (a room's row never counts its
+    # vacuum, the house's timers or its machines)
+    utility = {"vacuums", "vacuum_battery", "timers", "laundry"}
     assert {k for kinds, _ in S.STATUS_ROWS.values() for k in kinds} - utility <= set(S.STATUS_KINDS)
     assert not utility & set(S.STATUS_KINDS)
     assert S.merged({})["rooms"]["status"] == list(S.STATUS_KINDS)

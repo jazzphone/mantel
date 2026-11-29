@@ -249,8 +249,8 @@
   // page addresses) as view paths. Empty: none set, the chips rule.
   var PAGE_PATHS = { weather: 'weather', calendar: 'calendar', cameras: 'cameras', live_tv: 'live-tv', security: 'security',
                      doors_windows: 'doors-windows', climate: 'climate', lights: 'lights', timers: 'timers',
-                     vacuums: 'vacuums', music: 'playmusic', browse: 'music-browse', water: 'water', energy: 'energy', power: 'power',
-                     timeline: 'timeline' };
+                     vacuums: 'vacuums', laundry: 'laundry', music: 'playmusic', browse: 'music-browse', water: 'water',
+                     energy: 'energy', power: 'power', timeline: 'timeline' };
   function pagePaths(pages, custom) {
     if (!Array.isArray(pages) || !pages.length) return [];
     var out = [];
@@ -273,7 +273,7 @@
                     'timers', 'vacuums', 'laundry', 'speakers', 'water', 'energy'];
   var KIND_PAGES = { weather_alert: ['weather'], security: ['security', 'alarm'],
                      doors_windows: ['doors-windows', 'doors', 'security'], climate: ['climate'], lights: ['lights'],
-                     blinds: ['blinds', 'shades', 'climate'], timers: ['timers'], vacuums: ['vacuums'], laundry: [],
+                     blinds: ['blinds', 'shades', 'climate'], timers: ['timers'], vacuums: ['vacuums'], laundry: ['laundry'],
                      speakers: ['playmusic', 'speakers'], water: ['water', 'leaks'], energy: ['energy'] };
   function chipPaths(v0, dash, o) {
     o = o || {};

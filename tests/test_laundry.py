@@ -312,6 +312,21 @@ def test_a_house_imported_before_laundry_still_lists_its_chip():
     assert SP.chip_kinds_with(["lights", "energy"], ("lights", "laundry", "energy")) == ["lights", "laundry", "energy"]
 
 
+def test_laundry_is_a_page_with_its_own_status_row_and_header():
+    """phase 37: Laundry sits after Vacuums in the page order, has a status row and a header with one switch, and a catalog
+    imported before it still offers its Status Row."""
+    from hk_core.settings import model as S, pages as SP
+    assert S.PAGE_KINDS[S.PAGE_KINDS.index("vacuums") + 1] == "laundry" and "laundry" in S.SCENE_PAGES
+    assert S.STATUS_ROWS["laundry"] == (("laundry",), ("laundry",)) and S.HEADERS["laundry"] == {"show": True}
+    assert C.HOUSE["headers.laundry"]({"show": False}) == {"show": False}
+    assert C.HOUSE["status_rows.laundry"]({"status": ["laundry"]}) == {"status": ["laundry"], "exclude_areas": []}
+    assert "laundry" in S.PAGE_RESERVED
+    old = {"status_rows": {"water": {"kinds": ["leaks"], "default": ["leaks"]}}, "themes": ["x"]}
+    got = SP.choices_with(old)
+    assert got["status_rows"]["water"] == old["status_rows"]["water"] and got["status_rows"]["laundry"] == {"kinds": ["laundry"], "default": ["laundry"]}
+    assert got["themes"] == ["x"] and SP.choices_with(None) == {} and SP.choices_with({}) == {}
+
+
 @needs_node
 def test_time_left_in_hours_and_minutes(tmp_path):
     """The owner, 2026-11-10: hours and minutes, not "84 min"."""

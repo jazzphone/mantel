@@ -34,7 +34,7 @@
     var PAGE_LABELS = {
       weather: 'Weather', calendar: 'Calendar', cameras: 'Cameras', live_tv: 'Live TV', security: 'Security',
       doors_windows: 'Doors & Windows', climate: 'Climate', lights: 'Lights', timers: 'Timers',
-      vacuums: 'Vacuums', music: 'Music', browse: 'Browse Music', water: 'Water', energy: 'Energy', power: 'Power', timeline: 'Timeline', rooms: 'Room Pages', intercom: 'Intercom'
+      vacuums: 'Vacuums', laundry: 'Laundry', music: 'Music', browse: 'Browse Music', water: 'Water', energy: 'Energy', power: 'Power', timeline: 'Timeline', rooms: 'Room Pages', intercom: 'Intercom'
     };
     // Each kind: key, name, the detail page’s description, and the list page’s
     // sub-line -- what the kind feeds, in the chips’ and pages’ own words.
@@ -380,7 +380,8 @@
       temperature: 'Temperature', humidity: 'Humidity', security: 'Security System', tvs: 'TVs', lights: 'Lights',
       outlets: 'Outlets', blinds: 'Blinds', fans: 'Fans', windows: 'Windows', doors: 'Doors', locks: 'Locks',
       garage: 'Garage Doors', valves: 'Valves', motion: 'Motion', occupancy: 'Occupancy', leaks: 'Leaks',
-      speakers: 'Speakers', vacuums: 'Vacuums', vacuum_battery: 'Vacuum Batteries', timers: 'Timers'
+      speakers: 'Speakers', vacuums: 'Vacuums', vacuum_battery: 'Vacuum Batteries', timers: 'Timers',
+      laundry: 'Laundry'
     };
     // What an item says, under its name in Status Rows' lists
     var STATUS_SAYS = {
@@ -389,7 +390,8 @@
       blinds: 'Open or Closed', fans: 'How many are on', windows: 'Open or Closed', doors: 'Open or Closed',
       locks: 'Locked or Unlocked', garage: 'Open or Closed', valves: 'Running or Off', motion: 'Where it’s detected',
       occupancy: 'Which rooms are occupied', leaks: 'Where a leak is detected', speakers: 'Playing or not',
-      vacuums: 'Cleaning, docked or stuck', vacuum_battery: 'The lowest battery', timers: 'How many are running'
+      vacuums: 'Cleaning, docked or stuck', vacuum_battery: 'The lowest battery', timers: 'How many are running',
+      laundry: 'Washing, drying or done, and when'
     };
     // THE STATUS ROWS (HK Settings -> Status Rows): a room page's, then each
     // category page's (settings.STATUS_ROWS). [key, title, icon, what it is]
@@ -401,6 +403,7 @@
       ['water', 'Water', 'mdi:water', 'The leak sensors and the water valves.'],
       ['security', 'Security', 'mdi:lock', 'The security system and everything that guards the house.'],
       ['vacuums', 'Vacuums', 'mdi:robot-vacuum', 'What the vacuums are doing, and their batteries.'],
+      ['laundry', 'Laundry', 'mdi:washing-machine', 'What the washer and dryer are doing, and when they finish.'],
       ['timers', 'Timers', 'mdi:timer-sand', 'The timers running.']
     ];
     // THE PAGE HEADERS (settings.HEADERS; hk-headers.js): the pages that have
@@ -417,7 +420,9 @@
       timers: { what: 'What finishes when, and Quick Start', footer: 'The cards between the status row and the timers running.',
                 defaults: { show: true, presets: [5, 10, 15, 20, 30, 60], names: ['Pasta', 'Oven', 'Laundry', 'Tea', 'Kids', 'Break'] } },
       vacuums: { what: 'The days’ cleaning, and each vacuum’s last run', footer: 'The cards between the status row and the vacuums.',
-                 defaults: { show: true, counters: null, water_tank: true, water_clear: 24 } }
+                 defaults: { show: true, counters: null, water_tank: true, water_clear: 24 } },
+      laundry: { what: 'This load, the week’s loads and the last ones', footer: 'The row under the machines.',
+                 defaults: { show: true } }
     };
     // THE PAGES SECTION (2026-10-16, PLAN-2026-10-16-pages-settings.md): every
     // generated page the house has, in the menu's order, each its own
@@ -427,7 +432,8 @@
       ['security', 'Security', 'mdi:lock', '#007aff'], ['doors_windows', 'Doors & Windows', 'mdi:window-closed-variant', '#a2845e'],
       ['water', 'Water', 'mdi:water', '#32ade6'], ['energy', 'Energy', 'mdi:lightning-bolt', '#34c759'],
       ['power', 'Power', 'mdi:home-lightning-bolt', '#ff9500'], ['timers', 'Timers', 'mdi:timer-sand', '#ff9500'],
-      ['vacuums', 'Vacuums', 'mdi:robot-vacuum', '#af52de'], ['music', 'Music', 'mdi:music', '#ff2d55'],
+      ['vacuums', 'Vacuums', 'mdi:robot-vacuum', '#af52de'], ['laundry', 'Laundry', 'mdi:washing-machine', '#32ade6'],
+      ['music', 'Music', 'mdi:music', '#ff2d55'],
       ['cameras', 'Cameras', 'mdi:cctv', '#ff2d55'], ['calendar', 'Calendar', 'mdi:calendar-month', '#ff3b30'],
       ['weather', 'Weather', 'mdi:weather-partly-cloudy', '#32ade6'], ['live_tv', 'Live TV', 'mdi:television-classic', '#007aff']
     ];
@@ -435,7 +441,7 @@
     // (look.page_accents): hk-base.js PAGE_ACCENTS, the same table
     var PAGE_ACCENTS = { climate: 'blue', lights: 'yellow', security: 'teal', doors_windows: 'teal',
                          calendar: 'purple', weather: 'cyan', energy: 'green', power: 'green', water: 'cyan',
-                         music: 'pink', live_tv: 'indigo', cameras: 'red', vacuums: 'mint', timers: 'orange' };
+                         music: 'pink', live_tv: 'indigo', cameras: 'red', vacuums: 'mint', laundry: 'cyan', timers: 'orange' };
     function pageAccentOf(key, own) {
       var dflt = PAGE_ACCENTS[key] || 'orange', mine = own && own[key];
       return { own: !!mine, value: mine || dflt, dflt: dflt, a: accentOf(mine || dflt), d: accentOf(dflt) };
@@ -462,7 +468,7 @@
       var want = {
         climate: n('thermostats') || n('fans') || n('temperature'), lights: n('lights'),
         security: true, doors_windows: !alarm && (n('doors') || n('windows')),
-        water: n('leaks') || n('valves'), energy: true, power: true, timers: n('timers'), vacuums: n('vacuums'), music: true,
+        water: n('leaks') || n('valves'), energy: true, power: true, timers: n('timers'), vacuums: n('vacuums'), laundry: !!(has && has.laundry), music: true,
         cameras: !!(has && has.cameras), calendar: !!(has && has.calendars), weather: !!(has && has.weather), live_tv: true
       };
       return PAGES.filter(function (p) { return want[p[0]]; });
@@ -726,7 +732,7 @@
       live_tv: ['Live TV', 'hk:television', 'white'], security: ['Security', 'hk:shield-lock', 'white'],
       doors_windows: ['Doors & Windows', 'hk:door-closed-lock', 'white'], climate: ['Climate', 'hk:thermostat', 'white'],
       lights: ['Lights', 'hk:lightbulb', 'white'], timers: ['Timers', 'hk:timer-sand', 'white'],
-      vacuums: ['Vacuums', 'hk:robot-vacuum', 'white'], music: ['Music', 'hk:music', 'white'], water: ['Water', 'hk:water', 'white'],
+      vacuums: ['Vacuums', 'hk:robot-vacuum', 'white'], laundry: ['Laundry', 'hk:washing-machine', 'white'], music: ['Music', 'hk:music', 'white'], water: ['Water', 'hk:water', 'white'],
       energy: ['Energy', 'mdi:lightning-bolt', 'white'], power: ['Power', 'mdi:home-lightning-bolt', 'white']
     };
     var PILL_COLORS = ['white', 'yellow', 'orange', 'red', 'pink', 'purple', 'blue', 'teal', 'mint', 'green'];

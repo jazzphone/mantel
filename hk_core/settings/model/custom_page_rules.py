@@ -21,7 +21,7 @@ SUBENTRY_PAGE = "page"
 PAGE_PATH = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 
 PAGE_RESERVED = ("home", "weather", "calendar", "cameras", "live-tv", "security", "doors-windows", "climate", "lights",
-                 "timers", "vacuums", "playmusic", "music-browse", "water")
+                 "timers", "vacuums", "laundry", "playmusic", "music-browse", "water")
 
 PAGE_VIEW_MAX = 300000
 

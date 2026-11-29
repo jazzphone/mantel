@@ -28,7 +28,7 @@
     // a page key's address (hk-strategy.js SKY_PAGE, turned around)
     var FLAT_VIEW = { music: 'playmusic', live_tv: 'live-tv', doors_windows: 'doors-windows' };
     var FLAT_OWN = { cameras: 1, live_tv: 1, security: 1, doors_windows: 1, climate: 1, lights: 1, timers: 1,
-                     vacuums: 1, music: 1, water: 1, energy: 1, calendar: 1, weather: 1, power: 1 };
+                     vacuums: 1, laundry: 1, music: 1, water: 1, energy: 1, calendar: 1, weather: 1, power: 1 };
     // a landscape's file name (settings.py SKY_LANDSCAPE_FILE): a name, never a path
     var LAND_FILE = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,80}\.(webp|jpe?g|png)$/i;
     // TILE STYLE's few words, under the Style group it sits in (Appearance)

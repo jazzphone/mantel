@@ -303,7 +303,7 @@ _KIND_ORDER = ("weather_alert", "security", "doors_windows", "climate", "lights"
                "timers", "vacuums", "laundry", "speakers", "water", "energy")
 _KIND_PAGES = {"weather_alert": ("weather",), "security": ("security", "alarm"),
                "doors_windows": ("doors-windows", "doors", "security"), "climate": ("climate",), "lights": ("lights",),
-               "blinds": ("blinds", "shades", "climate"), "timers": ("timers",), "vacuums": ("vacuums",), "laundry": (),
+               "blinds": ("blinds", "shades", "climate"), "timers": ("timers",), "vacuums": ("vacuums",), "laundry": ("laundry",),
                "speakers": ("playmusic", "speakers"), "water": ("water", "leaks"), "energy": ("energy",)}
 
 

@@ -67,7 +67,9 @@
         var st = (this.client && this.client.states) || {}, n = function (dom) {
           return Object.keys(st).filter(function (k) { return k.indexOf(dom + '.') === 0; }).length;
         };
-        return { kinds: this.data.kinds || {}, alarm: this.hs('security.alarm'), cameras: n('camera'), calendars: n('calendar'), weather: n('weather') };
+        // (laundry is no Home Assistant kind: a house has it when it has a machine, Accessories -> Laundry's or the ones found)
+        return { kinds: this.data.kinds || {}, alarm: this.hs('security.alarm'), cameras: n('camera'), calendars: n('calendar'), weather: n('weather'),
+                 laundry: this.client ? this.laundryList().length : 0 };
       }
       pagesListed() { return M.pagesListed(this.pageHas()); }
       // PAGES (phase 32): one row in the sidebar, the house's pages listed here, each with what it says under its name
@@ -241,6 +243,14 @@
                              filter: { domains: ['script'] }, onPick: set('features.vacuum_script') })]));
         }
         if (key === 'cameras') this.h_cameraPage(c);
+        // THE MACHINES (phase 37): Accessories -> Laundry, where each one's room, sensors and controls are set
+        if (key === 'laundry') {
+          var nm = this.laundryList().length;
+          c.appendChild(K.group({ header: 'What’s on It',
+            footer: 'The page shows each machine, its controls and the loads it ran. A machine’s room, sensors and controls are set under Accessories.' }, [
+            statusRow,
+            K.nav({ label: 'Machines', icon: 'mdi:washing-machine', value: nm ? String(nm) : 'None', href: '#/accessories/laundry', fk: 'page:laundry:machines' })].filter(Boolean)));
+        }
         // THE THERMOSTATS' STYLE (2026-11-07, the owner: "an option for climate page settings to use either the
         // HomeView Style or this style of thermostat cards for the climate page and detail sheets")
         if (key === 'climate') {
@@ -265,7 +275,7 @@
           rows.push(K.nav({ label: 'Hidden Accessories', icon: 'mdi:eye-off', href: '#/accessories/hidden', fk: 'page:hidden' }));
           if (statusRow) rows.unshift(statusRow);
           c.appendChild(K.group({ header: 'What’s on It', footer: 'Names, icons, rooms and what counts are each accessory’s own, the same on every page.' }, rows));
-        } else if (statusRow) c.appendChild(K.group({}, [statusRow]));
+        } else if (statusRow && key !== 'laundry') c.appendChild(K.group({}, [statusRow]));
         // 5. BACKGROUND and 6. ITS PILL ON HOME
         var look = [], row = this.skyRow(key, null), bds = (this.data.choices || {}).sky_backdrops || [];
         if (row) {
@@ -581,7 +591,8 @@
           c.appendChild(K.group({}, [K.button({ label: 'Reset to Default Order', fk: 'st:reset',
             onClick: function () { save(spec.default.slice(), cur.exclude_areas); } })]));
         }
-        if (rooms) return;
+        // (the Laundry page's row reads the machines, not the rooms: nothing to leave out)
+        if (rooms || page === 'laundry') return;
         // SOURCES: what each item shown counts -- Status & Chips' kinds, less
         // the rooms left out below (the server's count knows nothing of those)
         var seen = {}, sources = [];
