@@ -1301,3 +1301,17 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   and Chromium on the house twin.
 - Hotfix `0.1.170-main.e8c1d370e`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
   disk 46%. No Kiosk Satellite tablet to reload. The announcer's read-only airplay.json warning, as before.
+
+## Hotfix 0.1.170-main.0cbe0e4db (2026-11-29)
+
+- The owner: "Yes, hotfix it". The house ran hotfix 0.1.170-main.e8c1d370e (read on the LXC before building); main since
+  then ships, two commits and that hotfix's record:
+  - Chores: a week of them (today's, the next six days', last week's not done as Overdue), each with its day as its
+    complete-by and done kept for that day; read again every 5 minutes; words match singular and plural; Show On Main
+    Calendar (calendar.off_main) on each keyword's page and each meal and chore word's page; the event sheet's glyph keys
+    in a light look (0588c6ec).
+  - The upright tab bar centered on Home, where Back is not drawn (0cbe0e4d).
+- Before: quick 7/7 on 0588c6ec and 0cbe0e4d (the pre-push runs), HK Frontend's JS and Python suites all green, the Chores
+  block drawn at every size and the upright bar on Home and Pages on the house twin.
+- Hotfix `0.1.170-main.0cbe0e4db`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
+  disk 47%. Show On Main Calendar is off for no word until the owner turns it off in Settings -> Calendar.
