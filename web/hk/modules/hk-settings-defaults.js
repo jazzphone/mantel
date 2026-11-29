@@ -28,6 +28,7 @@
       water: { status: ['leaks', 'valves'], exclude_areas: [] },
       security: { status: ['security', 'locks', 'garage', 'doors', 'windows', 'leaks'], exclude_areas: [] },
       vacuums: { status: ['vacuums', 'vacuum_battery'], exclude_areas: [] },
+      laundry: { status: ['laundry'], exclude_areas: [] },
       timers: { status: ['timers'], exclude_areas: [] }
     },
     // the page headers (settings.HEADERS; hk-headers.js): null is Automatic
@@ -37,7 +38,8 @@
       security: { show: true, callouts: true, front_door: null, back_door: null, garage: null, low_battery: 20 },
       water: { show: true, meter: null, supply: null },
       timers: { show: true, presets: [5, 10, 15, 20, 30, 60], names: ['Pasta', 'Oven', 'Laundry', 'Tea', 'Kids', 'Break'] },
-      vacuums: { show: true, counters: null, water_tank: true, water_clear: 24 }
+      vacuums: { show: true, counters: null, water_tank: true, water_clear: 24 },
+      laundry: { show: true }
     },
     security: { alarm: null, garage: [], locks: [], doors: [], windows: [] },
     clock: { time: 'sensor.time', date: 'sensor.date' },

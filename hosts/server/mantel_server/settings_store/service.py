@@ -465,7 +465,7 @@ class SettingsService:
             "setup_done": bool(self.store.body("house", "setup").get("setup_done")),
             "suggest": {}, "counts": {}, "users": [], "integration": {}, "thirdparty": {}, "features": features,
             "features_auto": features_auto,
-            "choices": catalog.get("choices", {}),
+            "choices": SP.choices_with(catalog.get("choices", {})),
             "versions": self.versions(),
         }
 

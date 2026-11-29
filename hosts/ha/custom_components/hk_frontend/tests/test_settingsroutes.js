@@ -224,6 +224,10 @@ print('\n=== Pages (2026-10-16) ===');
   ok('the Pages section lists what the house has', keys.join(','), 'security,water,energy,power,timers,vacuums,music,cameras,calendar,weather,live_tv');
   ok('...Doors & Windows only without an alarm', keys.indexOf('doors_windows') < 0, true);
   ok('...Security is listed even with no alarm or lock yet: its Alarm Panel is where they begin', M.pagesListed({ kinds: {}, alarm: null }).some(function (p) { return p[0] === 'security'; }), true);
+  var lkeys = function (has) { return M.pagesListed(has).map(function (p) { return p[0]; }); };
+  ok('...Laundry only with a machine (it is no Home Assistant kind), after Vacuums',
+     [lkeys({ kinds: {}, laundry: 0 }).indexOf('laundry') >= 0, lkeys({ kinds: { vacuums: 1 }, laundry: 2 }).filter(function (k) { return k === 'vacuums' || k === 'laundry'; }).join()].join(),
+     'false,vacuums,laundry');
   ok('a page opens its own settings page', go('#/page/water').title, 'Water');
   ok('...a top page, beside the sidebar', go('#/page/water').top, true);
   ok('its status row below it', go('#/page/water/status').back[1], '#/page/water');

@@ -63,6 +63,8 @@ interface HkShellMethods {
   /** the host's own settings pages (web/shim/mantel-settings.js), null for a host with none */
   settingsHost(): any;
   screensaverEditor(path: string): string | null;
+  /** a page of the host's settings by its route ('#/features/notify/c/laundry'), null where the person may not open it */
+  settingsLink(route: string): string | null;
   /** hold back writes on the host's own connection: true once in place (or when it sends none) */
   holdWrites(isWrite: (message: any) => boolean, onHeld: (message: any) => void): boolean;
   menuButton(el?: HkEl, opts?: { narrow?: boolean; client?: HKClient | null }): HkEl;
@@ -137,7 +139,7 @@ type HkShellMantelOnly =
   'artSized' | 'productName' | 'settingsName' | 'haPlace' | 'haName' | 'docsUrl' | 'notHouseCameraPlatforms' | 'kioskAppName' | 'unrecorded' |
   'wholeHouse';
 // Neither: only the facade's default (settingsName() → path) answers.
-type HkShellNeither = 'settingsPlace' | 'screensaverEditor';
+type HkShellNeither = 'settingsPlace' | 'screensaverEditor' | 'settingsLink';
 
 interface HkShellHostBase {
   kind: string;

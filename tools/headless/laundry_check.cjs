@@ -212,7 +212,7 @@ function gaps(tag) {
     }
 
     if (want('room')) {
-      const { ctx, page, errors, commands } = await open('la-room', 'hk-tall-card[data-laundry], hk-tall-card', null, 'laundry');
+      const { ctx, page, errors, commands } = await open('la-room', 'hk-tall-card[data-laundry], hk-tall-card', null, 'home');
       const got = await page.evaluate(() => deep(document, 'hk-tall-card').filter((c) => (c._config || {}).label_mode === 'laundry').map((c) => {
         const sr = c.shadowRoot;
         return { name: (c._config || {}).name, text: (sr.textContent || '').replace(/\s+/g, ' ').trim(), animated: !!sr.querySelector('svg.hkla'),

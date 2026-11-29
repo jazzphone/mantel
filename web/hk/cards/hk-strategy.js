@@ -15,7 +15,7 @@
 //   Home      the wall header (clock, weather, security) and the status chips,
 //             then one section per area -- a heading and its tiles -- ordered
 //             by floor level, then area name. Areas with nothing are left out.
-//   Lights, Climate, Doors & Windows, Timers, Vacuums
+//   Lights, Climate, Doors & Windows, Timers, Vacuums, Laundry (only a house with a machine)
 //             a page per category the house has, opened from its chip.
 //   Weather   the band, and wind / sun / moon / UV tiles.       (./weather)
 //   Security  the alarm keypad, when there is an alarm panel.   (./security)

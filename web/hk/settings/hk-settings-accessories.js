@@ -1047,7 +1047,8 @@
         // (a found machine's room is its device's: kept as none, so it follows the device)
         var clean = list.map(function (m) {
           var o = {};
-          ['id', 'name', 'kind', 'area', 'watts', 'status', 'phase', 'time', 'progress', 'door', 'remote', 'leak', 'power', 'running'].forEach(function (k) {
+          var L = window.hkLaundry, ctl = L && L.CONTROLS ? Object.keys(L.CONTROLS.CONTROLS) : [];
+          ['id', 'name', 'kind', 'area', 'watts', 'status', 'phase', 'time', 'progress', 'door', 'remote', 'leak', 'power', 'running'].concat(ctl).forEach(function (k) {
             if (m[k] !== undefined && m[k] !== '') o[k] = m[k];
           });
           if (o.watts == null) o.watts = 10;
@@ -1142,6 +1143,22 @@
           pick('door', 'Door', { domains: ['binary_sensor', 'sensor'] }),
           pick('remote', 'Remote Control', { domains: ['binary_sensor', 'sensor', 'switch'] }),
           pick('leak', 'Leak Sensor', { domains: ['binary_sensor'], dc: 'moisture' })]));
+        // ITS CONTROLS (phase 37, the owner: "we need controls as well", "Don't forget the Power Button!"): each found on the machine's
+        // device where it has one (hk_core/laundry.py CONTROLS); one picked here wins -- a cycle select that says codes can be a helper
+        // with the names instead. Its row says the found one where nothing is picked
+        if (L && L.CONTROLS) {
+          var bare = {};
+          Object.keys(m).forEach(function (k) { if (!L.CONTROLS.CONTROLS[k]) bare[k] = m[k]; });
+          var auto = L.controlsOf(this.client, bare), C2 = L.CONTROLS;
+          var ctlRow = function (role) {
+            var f = auto[role], none = f ? 'Found: ' + ((self.client.states[f] && self.client.states[f].attributes.friendly_name) || f) : 'None';
+            return pick(role, C2.NAMES[role], { domains: C2.CONTROLS[role][0] }, none);
+          };
+          c.appendChild(K.group({ header: 'Controls', footer: 'Found on its device where it has them; one picked here is used instead. A Cycle that lists codes ' +
+              'can use a helper with the cycles’ names. Start shows only while the machine allows a start from away (its Smart Control), and only when it’s ready.' },
+            ['on_off', 'start', 'smart', 'cycle', 'temperature', 'spin', 'dry_level', 'dry_time', 'extra_rinse', 'soak', 'wrinkle', 'detergent', 'softener', 'light',
+             'delay', 'finish_by'].map(ctlRow)));
+        }
         c.appendChild(K.group({}, [K.button({ label: 'Remove Machine', destructive: true, center: true, fk: 'laundry:remove', onClick: function () {
           K.confirm(self.shadowRoot, { title: 'Remove “' + m.name + '”?', ok: 'Remove', destructive: true, message: 'Its block, tile and chip go. Find Machines Again brings found ones back.' })
             .then(function (yes) {

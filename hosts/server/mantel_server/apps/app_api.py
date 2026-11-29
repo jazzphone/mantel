@@ -529,6 +529,7 @@ async def laundry(request: web.Request) -> web.Response:
     says = {m["id"]: next((m.get(r) for r in ("status", "running", "power") if m.get(r)), None) for m in machines}
     may = set(_visible(request, [e for e in says.values() if e]))
     latches = getattr(host, "latches", None) or {}
+    entries = getattr(request.app["hub"].registry, "entries", None) or {}
     out = []
     for m in machines:
         if says.get(m["id"]) not in may:
@@ -539,10 +540,20 @@ async def laundry(request: web.Request) -> web.Response:
             state = "wrinkle" if state == "wrinkle" else "done"
         running = R.runs(state) and state != "delayed"
         progress = _number((states.get(m.get("progress") or "") or {}).get("s")) if running else None
+        # its controls (phase 37): each row only where the person may view its entity; a change goes through /api/app/command
+        own = R.state_of(m, states)
+        pan = R.panel(m, entries, states, own)
+        seen = set(_visible(request, [r["entity"] for k in ("live", "settings", "options", "when") for r in pan[k]]
+                            + [x["entity"] for x in (pan["power"], pan["start"], pan["pause"], pan["resume"], pan["stop"]) if x]))
+        for k in ("live", "settings", "options", "when"):
+            pan[k] = [r for r in pan[k] if r["entity"] in seen]
+        for k in ("power", "start", "pause", "resume", "stop"):
+            if pan[k] and pan[k]["entity"] not in seen:
+                pan[k] = None
         out.append({"id": m["id"], "name": m.get("name") or m["id"], "kind": m.get("kind") or "washer", "state": state,
                     "ends": R.ends_at(m, states, now) if running else None,
                     "progress": None if progress is None else max(0.0, min(100.0, progress)),
-                    "done_since": held.get("since") if held else None})
+                    "done_since": held.get("since") if held else None, "controls": pan})
     return ok({"machines": out, "at": now})
 
 

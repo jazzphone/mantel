@@ -481,12 +481,14 @@ async def test_the_laundry_widget_reads_each_machine_and_its_held_done(mantel, m
     st.update({"sensor.washer_status": {"s": "run", "a": {}, "lc": 1.0, "lu": 1.0},
                "sensor.washer_left": {"s": "84", "a": {"unit_of_measurement": "min"}, "lc": 1.0, "lu": 1.0},
                "sensor.washer_progress": {"s": "40", "a": {}, "lc": 1.0, "lu": 1.0},
-               "sensor.dryer_power": {"s": "2", "a": {"unit_of_measurement": "W"}, "lc": 1.0, "lu": 1.0}})
+               "sensor.dryer_power": {"s": "2", "a": {"unit_of_measurement": "W"}, "lc": 1.0, "lu": 1.0},
+               "switch.washer_power": {"s": "on", "a": {}, "lc": 1.0, "lu": 1.0},
+               "select.washer_temp": {"s": "cold", "a": {"options": ["cold", "warm", "hot"]}, "lc": 1.0, "lu": 1.0}})
     host = m.app["laundry"]
     base = {"area": None, "watts": 10, "phase": None, "door": None, "remote": None, "leak": None, "running": None}
     monkeypatch.setattr(host, "machines", [
         dict(base, id="washer", name="Washer", kind="washer", status="sensor.washer_status", time="sensor.washer_left",
-             progress="sensor.washer_progress", power=None),
+             progress="sensor.washer_progress", power=None, on_off="switch.washer_power", temperature="select.washer_temp"),
         dict(base, id="dryer", name="Dryer", kind="dryer", status=None, time=None, progress=None, power="sensor.dryer_power")])
     monkeypatch.setattr(host, "latches", {"dryer": {"since": now - 600, "words": "Done"}})
     phone, _ = await sign_in_app(m)
@@ -496,6 +498,13 @@ async def test_the_laundry_widget_reads_each_machine_and_its_held_done(mantel, m
     w, d = got["machines"]
     assert w["state"] == "running" and abs(w["ends"] - (now + 84 * 60)) < 2 and w["progress"] == 40 and w["done_since"] is None
     assert d["state"] == "done" and d["ends"] is None and d["done_since"] == now - 600
+    # its controls (phase 37): the power any time; a load's settings shown, locked while it runs; changed through /api/app/command
+    c = w["controls"]
+    assert c["power"] == {"role": "on_off", "name": "Power", "entity": "switch.washer_power", "can": True, "on": True}
+    assert c["locked"] and c["start"] is None
+    t = c["settings"][0]
+    assert (t["role"], t["word"], t["can"], t["choices"][1]) == ("temperature", "Cold", False, ["warm", "Warm"])
+    assert d["controls"]["power"] is None and d["controls"]["settings"] == []
 
 
 async def test_the_live_tv_widget_reads_the_channels_live_tv_lists(mantel, monkeypatch):

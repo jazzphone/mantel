@@ -108,10 +108,13 @@ Mantel's pages and the code both hosts share: HK's cards, modules, panels and th
   - `hk-hv-energy.js` — AN APPLE HOMEVIEW'S ENERGY PAGES (docs/phase36/PLAN.md, 2026-11-26)
   - `hk-hv-home.js` — AN APPLE HOMEVIEW'S HOUSE PAGES (docs/phase36/PLAN.md, 2026-11-26)
   - `hk-hv-info.js` — AN APPLE HOMEVIEW'S INFORMATION PAGES (docs/phase36/PLAN.md, 2026-11-26)
+  - `hk-hv-laundry.js` — THE LAUNDRY PAGE FOR AN APPLE HOMEVIEW (docs/phase37/PLAN.md, 2026-11-29).
   - `hk-hv-media.js` — AN APPLE HOMEVIEW'S MEDIA PAGES (docs/phase36/PLAN.md, 2026-11-26)
   - `hk-hv.js` — THE HOMEVIEW APPS' KIT (docs/phase36/PLAN.md, 2026-11-26).
   - `hk-intercom.js` — the Intercom
   - `hk-laundry-card.js` — the Laundry block (`laundry` in hk-grid-catalog.js; docs/phase22/LAUNDRY.md), 2026-11-10.
+  - `hk-laundry-history.js` — THE LAUNDRY PAGE'S HISTORY ROW (phase 37, 2026-11-29; docs/phase37/PLAN.md, the mockup the owner approved).
+  - `hk-laundry-page.js` — THE LAUNDRY PAGE'S MACHINES (phase 37, 2026-11-29; docs/phase37/PLAN.md, the mockup the owner approved).
   - `hk-layout.js` — building blocks *(a shell: its parts are in `web/hk/layout/`, `tools/split_manifests/layout.json`)*
     - `hk-layout-small.js` — the frame, spacer, back, menu-button, key and info cards
     - `hk-layout-grid.js` — the grid card, the grid view and the conditional card
@@ -414,6 +417,7 @@ The decisions both hosts make the same way (Rule 2), in Python.
   - `calendars.py` — CALENDARS
   - `const.py` — Notifications' constants
   - `dnd.py` — DO NOT DISTURB
+  - `laundry.py` — LAUNDRY'S NOTIFICATIONS (phase 37, docs/phase37/PLAN.md; the "When It's Done" row of the Laundry page links here).
   - `migrate.py` — STORED OPTIONS MOVED FORWARD, once each (the host saves what comes back).
   - `rules.py` — WHAT A NOTIFICATION MEANS, without a host (hk_core; tested on its own)
   - `settings.py` — Notifications' HK Settings page (Features -> Notifications)

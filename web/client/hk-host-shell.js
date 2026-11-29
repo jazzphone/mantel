@@ -96,6 +96,8 @@
     settingsHost: nil,
     // The host’s editor address. Permission is still enforced by its settings page.
     screensaverEditor: nil,
+    // a page of the host's settings by its route, null where the person may not open it (or the host has none)
+    settingsLink: nil,
     // HOLD BACK WRITES on the host's own connection (the sky lab's preview):
     // every message `isWrite(msg)` says changes something is not sent, and
     // `onHeld(msg)` is told. true once in place (or when the host sends no
@@ -252,7 +254,8 @@
 
   ['root', 'overlayRoot', 'main', 'mainRoot', 'drawer', 'sidebar', 'resolver', 'panel', 'dashboard',
    'dashboardRoot', 'viewContainer', 'viewSlot', 'view', 'viewBackground', 'toolbar', 'dashboardConfig', 'onDashboard', 'isDashboard',
-   'defined', 'showNotifications', 'keepAwake', 'sidebarData', 'haNav', 'haNavigate', 'openHaMenu', 'hostMenu', 'hostPage', 'settingsHost', 'screensaverEditor', 'holdWrites', 'menuButton',
+   'defined', 'showNotifications', 'keepAwake', 'sidebarData', 'haNav', 'haNavigate', 'openHaMenu', 'hostMenu', 'hostPage', 'settingsHost', 'screensaverEditor', 'settingsLink', 'holdWrites',
+     'menuButton',
    'hostDetail', 'openHostDetail', 'hostToast', 'dialogRoot', 'serviceUrl', 'photoSource', 'listPhotos', 'artSized', 'productName', 'settingsName', 'settingsPlace', 'haPlace',
    'haName', 'docsUrl', 'notHouseCameraPlatforms', 'kioskAppName', 'unrecorded', 'wholeHouse', 'tabletRoom', 'atTablet', 'skyPlayer'].forEach(function (name) {
     shell[name] = function () {

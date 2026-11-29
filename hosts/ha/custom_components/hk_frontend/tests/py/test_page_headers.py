@@ -177,6 +177,7 @@ def test_utility_header_settings() -> None:
     assert m["water"] == {"show": True, "meter": None, "supply": None}
     assert m["timers"]["presets"] == [5, 10, 15, 20, 30, 60] and len(m["timers"]["names"]) == 6
     assert m["vacuums"] == {"show": True, "counters": None, "water_tank": True, "water_clear": 24}
+    assert m["laundry"] == {"show": True}
     # the defaults are never shared with what is merged
     m["timers"]["presets"].append(90)
     assert S.HEADERS["timers"]["presets"] == [5, 10, 15, 20, 30, 60]
@@ -190,6 +191,10 @@ def test_utility_header_settings() -> None:
     assert got["vacuums"]["counters"] == ["sensor.r_successful_missions"]
     o, e = A.apply_house({}, {"headers.vacuums": {"water_tank": False, "water_clear": 0}})     # Water Tank Reminder, Until Cleared
     assert not e and S.merged(o)["headers"]["vacuums"]["water_clear"] == 0 and S.merged(o)["headers"]["vacuums"]["water_tank"] is False
+    o, e = A.apply_house({}, {"headers.laundry": {"show": False}})                    # the Laundry page's history row
+    assert not e and S.merged(o)["headers"]["laundry"] == {"show": False}
+    _o, e = A.apply_house({}, {"headers.laundry": {"counters": None}})
+    assert e == {"headers.laundry": "choice"}, "its one switch is all it has"
     _o, e = A.apply_house({}, {"headers.water": {"supply": "switch.main_water"}})
     assert not e, "a supply may be a switch"
     for page, bad in (("water", {"meter": "light.a"}), ("water", {"supply": ["valve.main"]}),

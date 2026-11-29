@@ -558,7 +558,7 @@
     // the chip reports and opens nothing.
     var KIND_PAGES = { weather_alert: ['weather'], security: ['security', 'alarm'],
                        doors_windows: ['doors-windows', 'doors', 'security'], climate: ['climate'], lights: ['lights'],
-                       blinds: ['blinds', 'shades', 'climate'], timers: ['timers'], vacuums: ['vacuums'], laundry: [],
+                       blinds: ['blinds', 'shades', 'climate'], timers: ['timers'], vacuums: ['vacuums'], laundry: ['laundry'],
                        speakers: ['playmusic', 'speakers'], water: ['water', 'leaks'], energy: ['energy'] };
     var ARMED = ['armed_away', 'armed_home', 'armed_night', 'armed_vacation', 'armed_custom_bypass'];
     var OPEN = ['on', 'open', 'opening', 'closing'];

@@ -540,6 +540,53 @@ window.hkStrategy.generate({}, hass).then(function (cfg) {
       ok('Lights: in room order when the item asks', o2.indexOf('Den') < o2.indexOf('Kitchen'), JSON.stringify(o2));
       return g2;
     });
+  }).then(function () {
+    // THE LAUNDRY PAGE (phase 37): after Vacuums, for a house with a machine -- a row for the machine (the card draws every state itself), then
+    // This Load, This Week and Last Loads. (The page is placed by the page order's KEY, hk-strategy-views.js.)
+    var allOf = function (o, type, out) {
+      out = out || [];
+      if (o && typeof o === 'object') {
+        if (o.type === type) out.push(o);
+        Object.keys(o).forEach(function (k) { allOf(o[k], type, out); });
+      }
+      return out;
+    };
+    var base = window.hkSettings.get, mine = [{ id: 'washer', name: 'Washer', kind: 'combo', status: 'sensor.washer_state' }];
+    window.hkSettings.get = function (p, f) { return p === 'features.laundry' ? mine : base(p, f); };
+    BOARD = { pages: ['timers', 'vacuums', 'laundry', 'music'] };
+    var lay = function (g) { return g.views.filter(function (v) { return v.path === 'laundry'; })[0]; };
+    return window.hkStrategy.generate({ music: false }, hass).then(function (g) {
+      var lv = lay(g), paths = g.views.map(function (v) { return v.path; });
+      ok('Laundry: its page after Vacuums, under its own sky', lv && lv.title === 'Laundry' && lv.icon === 'mdi:washing-machine' && lv.subview === true && lv.sky_variant === 'laundry' &&
+         paths.indexOf('laundry') === paths.indexOf('vacuums') + 1, paths);
+      ok('...the title, the status row (page: laundry), the machine\'s row, the history row', lv && lv.cards.length === 4 && lv.cards[1].type === 'custom:hk-page-status-card' && lv.cards[1].page ===
+        'laundry',
+         lv && lv.cards.map(function (c) { return c.type; }));
+      var lm = allOf(lv, 'custom:hk-laundry-machine-card');
+      ok('...one machine: its card as a row across the page', lm.length === 1 && lm[0].machine === 'washer' && lm[0].layout === 'row' && lm[0].view_layout['grid-column'] === '1 / -1',
+        JSON.stringify(lm));
+      ok('...This Load, This Week and Last Loads at 262 px, each for the house\'s machines', ['load', 'week', 'last'].every(function (k) {
+        var c = allOf(lv, 'custom:hk-laundry-' + k + '-card')[0]; return c && c.height === '262px' && JSON.stringify(c.machines) === '["washer"]'; }));
+      BOARD = { pages: ['timers', 'vacuums', 'laundry', 'music'], headers: { laundry: false } };
+      return window.hkStrategy.generate({ music: false }, hass);
+    }).then(function (g) {
+      var hv = lay(g);
+      ok('...a screen with the page\'s header off: the machine alone, no history row', allOf(hv, 'custom:hk-laundry-machine-card').length === 1 && allOf(hv, 'custom:hk-laundry-week-card').length ===
+        0);
+      mine = [{ id: 'washer', name: 'Washer', kind: 'washer', status: 'sensor.washer_state' }, { id: 'dryer', name: 'Dryer', kind: 'dryer', status: 'sensor.dryer_state' }];
+      BOARD = { pages: ['timers', 'vacuums', 'laundry', 'music'] };
+      return window.hkStrategy.generate({ music: false }, hass);
+    }).then(function (g) {
+      var cm = allOf(lay(g), 'custom:hk-laundry-machine-card');
+      ok('...two machines: one compact card for both, a plate each', cm.length === 1 && cm[0].layout === 'compact' && JSON.stringify(cm[0].machines) === '["washer","dryer"]', JSON.stringify(cm));
+      mine = [{ id: 'gone', name: 'Gone', kind: 'washer', status: 'sensor.gone' }].slice(1);
+      return window.hkStrategy.generate({ music: false }, hass);
+    }).then(function (g) {
+      // (an empty saved list is the found machines: this house has none)
+      ok('...no machine in the house: no Laundry page', !lay(g));
+      window.hkSettings.get = base;
+      BOARD = { pages: ['lights'] };
+    });
   }).then(function (g) {
     BOARD = { pages: ['lights'], camera_strip: false, sky: false, kiosk: true, chips_row: false };
     return window.hkStrategy.generate({ music: false }, hass);

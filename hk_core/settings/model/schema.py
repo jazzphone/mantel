@@ -737,6 +737,8 @@ STATUS_ROWS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     # (2026-10-16, Pages): the utility pages' rows, as hk-room.js PAGE_ROWS
     "vacuums": (("vacuums", "vacuum_battery"), ("vacuums", "vacuum_battery")),
     "timers": (("timers",), ("timers",)),
+    # (2026-11-29, phase 37): the Laundry page's, one line of what the machines are doing (hk-room.js UTILITY.laundry)
+    "laundry": (("laundry",), ("laundry",)),
 }
 
 # THE PAGE HEADERS' settings, per page (settings.headers.<page>): show the
@@ -776,6 +778,7 @@ HEADERS: dict[str, dict[str, Any]] = {
     "timers": {"show": True, "presets": [5, 10, 15, 20, 30, 60],
                "names": ["Pasta", "Oven", "Laundry", "Tea", "Kids", "Break"]},
     "vacuums": {"show": True, "counters": None, "water_tank": True, "water_clear": 24},
+    "laundry": {"show": True},       # the history row under the machines (hk-laundry-page.js)
 }
 
 HEADER_ROOMS = (2, 5)

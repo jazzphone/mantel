@@ -407,9 +407,11 @@
       out = out.filter(function (v) { return play.indexOf(v) < 0 && browse.indexOf(v) < 0; });
       var KEY = { weather: 'weather', calendar: 'calendar', cameras: 'cameras', live_tv: 'live_tv', security: 'security',
                   doors_windows: 'doors-windows', climate: 'climate', lights: 'lights', timers: 'timers',
-                  vacuums: 'vacuums', water: 'water', energy: 'energy', power: 'power', timeline: 'timeline' };
+                  vacuums: 'vacuums', laundry: 'laundry', water: 'water', energy: 'energy', power: 'power',
+                  timeline: 'timeline' };
       var order = picked.length ? picked : ['weather', 'calendar', 'cameras', 'live_tv', 'security', 'doors_windows', 'climate',
-                                            'lights', 'timers', 'vacuums', 'music', 'water', 'energy', 'power', 'timeline', 'rooms'];
+                                            'lights', 'timers', 'vacuums', 'laundry', 'music', 'water', 'energy', 'power', 'timeline',
+                                            'rooms'];
       var browsePlaced = order.indexOf('browse') >= 0;
       var mine = listOf(b, 'custom_pages');
       order.forEach(function (k) {
@@ -483,7 +485,7 @@
       var hv = window.hkHomeView;
       if (hv ? !hv.car : b.homeview_pages === true) {
         var HV_TAG = { lights: 'lights', climate: 'climate', 'doors-windows': 'doors', water: 'water', security: 'security',
-                       timers: 'timers', vacuums: 'vacuums', cameras: 'cameras', 'live-tv': 'tv', playmusic: 'music',
+                       timers: 'timers', vacuums: 'vacuums', laundry: 'laundry', cameras: 'cameras', 'live-tv': 'tv', playmusic: 'music',
                        energy: 'energy', weather: 'weather', calendar: 'calendar', timeline: 'timeline' };
         out = out.map(function (v) {
           var tag = !v || !Array.isArray(v.cards) ? null : v === pwv ? 'power' : HV_TAG[v.path];

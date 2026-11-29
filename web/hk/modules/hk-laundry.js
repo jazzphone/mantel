@@ -344,6 +344,8 @@
   function ids(client, m) {
     var out = ROLES.map(function (r) { return m[r]; }).filter(Boolean);
     if (client && client.states && client.states[HELD]) out.push(HELD);
+    var ctl = controlsOf(client, m);
+    Object.keys(ctl).forEach(function (k) { if (out.indexOf(ctl[k]) < 0) out.push(ctl[k]); });
     return out;
   }
 
@@ -372,6 +374,195 @@
     var rm = stOf(client, m.remote);
     if (rm && !isOn(rm) && (out.pause || out.stop)) out.why = 'Turn on Remote Control on the ' + String(m.name || 'machine').toLowerCase() + ' to pause or stop it here.';
     return out;
+  }
+
+  // ------------------------------------------------------------ THE REST OF ITS CONTROLS (phase 37, 2026-11-29: docs/phase37/PLAN.md)
+  // The owner: "we need controls as well...more than just pause and stop", "Don't forget the Power Button!". hk_core/laundry.py CONTROLS
+  // has the story and the same table (tests/test_laundry_controls.py): found on the machine's device by each role's domain and words, or
+  // picked in Accessories -> Laundry; a select of codes or of one option is no choice; a load's settings change only while the machine
+  // waits for one, the power, the drum light and wrinkle prevent any time; Start only where the machine says a start from away is
+  // allowed now (its Smart Control)
+  // CONTROLS-BEGIN
+  var CTL = {
+    "CONTROLS": {"on_off": [["switch"], "(^|_)power$"], "start": [["button"], "(^|_)start$"], "cycle": [["select"], "(cycle|course|program)(_name)?$"],
+      "temperature": [["select"], "(^|_)(wash_|water_)?temp(erature)?(_name)?$"], "spin": [["select"], "(^|_)spin(_speed|_level)?(_name)?$"],
+      "dry_level": [["select"], "dry(ing)?_level(_name)?$|dryness"], "dry_time": [["select"], "dry(ing)?_time(_name)?$"],
+      "extra_rinse": [["switch"], "extra_rinse"], "soak": [["switch"], "(bubble_|pre_)?soak$"], "wrinkle": [["switch"], "wrinkle_(prevent|care)$|anti_crease$"],
+      "detergent": [["switch"], "auto_(detergent|dispense)$"], "softener": [["switch"], "auto_softener$"], "light": [["light", "switch"], "drum_light$|(^|_)light$"],
+      "delay": [["number"], "delay(_start|_end)?$"], "finish_by": [["time"], "finish_by$|end_by$"], "smart": [["binary_sensor"], "smart_control$|remote_start$"]},
+    "LIVE": ["on_off", "light", "wrinkle"],
+    "OPTIONS": ["extra_rinse", "soak", "wrinkle", "detergent", "softener"],
+    "NAMES": {"on_off": "Power", "start": "Start", "cycle": "Cycle", "temperature": "Temperature", "spin": "Spin", "dry_level": "Dry Level",
+      "dry_time": "Dry Time", "extra_rinse": "Extra Rinse", "soak": "Bubble Soak", "wrinkle": "Wrinkle Prevent", "detergent": "Auto Detergent",
+      "softener": "Auto Softener", "light": "Drum Light", "delay": "Delay Start", "finish_by": "Finish By", "smart": "Smart Control"}
+  };
+  // CONTROLS-END
+  var CTL_RE = {};
+  Object.keys(CTL.CONTROLS).forEach(function (k) { CTL_RE[k] = new RegExp(CTL.CONTROLS[k][1]); });
+  // an option as the screens say it: "extra_high" -> "Extra High", "00:20:00" -> "20 min"; a code ("ad", "5b") says nothing
+  function choiceWord(v) {
+    var s = String(v == null ? '' : v).trim();
+    if (!s || /^[0-9a-f]{2}$/.test(s.toLowerCase())) return null;
+    var t = /^(\d\d):(\d\d):(\d\d)$/.exec(s);
+    if (t) { var h = +t[1], mi = +t[2]; return !h && !mi ? 'Off' : h && mi ? h + ' h ' + mi + ' min' : h ? h + ' h' : mi + ' min'; }
+    if (s !== s.toLowerCase() || s.indexOf(' ') >= 0) return s;
+    return tidy(s).split('_').filter(Boolean).map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
+  }
+  function choices(st) {
+    var o = optsOf(st), out = [];
+    o.forEach(function (x) { var w = choiceWord(x); if (w) out.push({ value: String(x), name: w }); });
+    return out.length >= 2 && out.length * 2 > o.length ? out : [];
+  }
+  // a device's entities, once per registry (the registry, never the states: rule 13)
+  var DEVIDS = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function devIds(ents, dev) {
+    var by = DEVIDS ? DEVIDS.get(ents) : null;
+    if (!by) {
+      by = {};
+      Object.keys(ents).sort().forEach(function (id) { var e = ents[id]; if (e && e.device_id && !e.disabled_by) (by[e.device_id] = by[e.device_id] || []).push(id); });
+      if (DEVIDS) DEVIDS.set(ents, by);
+    }
+    return by[dev] || [];
+  }
+  // {control: entity}: the ones picked on the machine, the rest from its status's device (hk_core controls_found, the same)
+  function controlsOf(client, m) {
+    var ents = (client && client.entities) || {}, out = {};
+    if (!m) return out;
+    Object.keys(CTL.CONTROLS).forEach(function (k) { if (typeof m[k] === 'string' && m[k]) out[k] = m[k]; });
+    var anchor = [m.status, m.phase, m.time].filter(function (id) { return id && ents[id]; })[0];
+    var dev = anchor && ents[anchor] && ents[anchor].device_id;
+    if (!dev) return out;
+    var list = devIds(ents, dev);
+    Object.keys(CTL.CONTROLS).forEach(function (role) {
+      if (out[role]) return;
+      var doms = CTL.CONTROLS[role][0];
+      for (var i = 0; i < list.length; i++) {
+        var id = list[i], d = id.split('.')[0], oid = id.split('.')[1];
+        if (doms.indexOf(d) < 0 || !CTL_RE[role].test(oid) || /diagnos/.test(oid)) continue;
+        if (d === 'select' && !choices(stOf(client, id)).length) continue;
+        out[role] = id;
+        break;
+      }
+    });
+    return out;
+  }
+  function settable(state) { return state === 'off' || state === 'done'; }
+  function allowed(role, state) { return CTL.LIVE.indexOf(role) >= 0 || (role !== 'smart' && settable(state)); }
+  function mayStart(client, ctl, state) {
+    if (!ctl.start || !settable(state)) return false;
+    var pw = stOf(client, ctl.on_off);
+    if (pw && !isOn(pw)) return false;
+    return isOn(stOf(client, ctl.smart));
+  }
+  // [domain, service, data] for one control set to a value (hk_core control_call, the same); null when it isn't one it takes
+  function controlCall(ctl, role, value) {
+    var id = ctl && ctl[role];
+    if (!id || !CTL.CONTROLS[role] || role === 'smart') return null;
+    var d = id.split('.')[0];
+    if (d === 'button') return value === true || value == null || value === 'press' ? ['button', 'press', { entity_id: id }] : null;
+    if (d === 'switch' || d === 'light') return typeof value === 'boolean' ? [d, value ? 'turn_on' : 'turn_off', { entity_id: id }] : null;
+    if (d === 'select') return typeof value === 'string' && value ? ['select', 'select_option', { entity_id: id, option: value }] : null;
+    if (d === 'number') { var n = typeof value === 'number' ? value : num(value); return n !== null && n >= 0 && n <= 24 ? ['number', 'set_value', { entity_id: id, value: n }] : null; }
+    if (d === 'time') return typeof value === 'string' && /^\d+:\d\d(:\d\d)?$/.test(value) ? ['time', 'set_value', { entity_id: id, time: value }] : null;
+    return null;
+  }
+  // WHAT THE PAGE SHOWS OF THEM (the mockup the owner approved, 2026-11-29: docs/phase37/PLAN.md): the power key; LIVE while it runs
+  // (wrinkle prevent, the drum light) beside Pause / Stop; a load's SETTINGS (cycle, temperature, spin, dry level, dry time), its
+  // OPTIONS and WHEN (delay, finish by), changed only while the machine waits for a load; START with the reason it can't
+  function panel(client, m, o) {
+    var ctl = controlsOf(client, m), state = o ? (o.machine || o.state) : stateOf(client, m), kind = (o && o.kind) || m.kind;
+    var who = kind === 'dryer' ? 'dryer' : 'washer';
+    var row = function (role) {
+      var id = ctl[role], st = stOf(client, id);
+      if (!id || !st) return null;
+      var d = id.split('.')[0], r = { role: role, name: CTL.NAMES[role], id: id, can: allowed(role, state) && st.state !== 'unavailable' };
+      if (d === 'select') {
+        r.choices = choices(st); r.value = st.state; r.word = choiceWord(st.state) || '';
+        if (!r.choices.length) return null;
+      } else if (d === 'number' || d === 'time') r.value = st.state;
+      else r.on = isOn(st);
+      return r;
+    };
+    var pick = function (list) { return list.map(row).filter(Boolean); };
+    var pw = row('on_off'), start = null;
+    if (ctl.start) {
+      var ok = mayStart(client, ctl, state), why = null;
+      if (!ok) {
+        why = !settable(state) ? null : pw && !pw.on ? 'Turn the ' + who + ' on first.'
+          : ctl.smart ? 'Turn on Smart Control at the ' + who + ' to start it here.' : 'Start it at the ' + who + '.';
+      }
+      start = { id: ctl.start, ok: ok, why: why };
+    }
+    // (a dryer's timer is a timed cycle's, or one already set: its eleven lengths aren't every load's row; hk_core panel, the same)
+    var sets = pick(['cycle', 'temperature', 'spin', 'dry_level', 'dry_time']), cy = sets.filter(function (r) { return r.role === 'cycle'; })[0];
+    sets = sets.filter(function (r) { return r.role !== 'dry_time' || !cy || /tim/i.test(cy.word) || (r.word && r.word !== 'Off'); });
+    return {
+      ctl: ctl, state: state, power: pw, start: start, locked: !settable(state),
+      live: pick(['wrinkle', 'light']),
+      settings: sets,
+      options: pick(CTL.OPTIONS),
+      when: pick(['delay', 'finish_by'])
+    };
+  }
+
+  // ------------------------------------------------------------ ITS LOADS (the Laundry page's This Week and Last Loads, phase 37)
+  // Read from the status's (and the step's) history as words, a week of it (hk-stats.js): a load is a stretch the machine ran,
+  // a pause under five minutes kept inside it; its minutes washing (wash, rinse, spin) and drying (dry, cool), and its cycle in words
+  // from the cycle control's history where there is one. null while the history comes; [] where this screen reads none
+  var WEEK_H = 168, GAP_MS = 5 * 60000;
+  function loads(client, m, card, now) {
+    var S = global.hkStats, sid = m && (m.status || m.running);
+    if (!S || !S.history || !sid) return [];
+    now = now || Date.now();
+    var sh = S.history(client, sid, WEEK_H, card, true), ph = m.phase ? S.history(client, m.phase, WEEK_H, card, true) : [];
+    var cyc = controlsOf(client, m).cycle, ch = cyc ? S.history(client, cyc, WEEK_H, card, true) : [];
+    if (sh === null || ph === null || ch === null) return null;
+    var ev = sh.map(function (r) { return { t: +r.t, k: sid, s: r.s }; }).concat(ph.map(function (r) { return { t: +r.t, k: m.phase, s: r.s }; }))
+      .sort(function (a, b) { return a.t - b.t; });
+    var cur = {}, seq = [];
+    ev.forEach(function (x) {
+      cur[x.k] = { state: x.s };
+      var st = stateOf({ states: cur }, m);
+      if (!seq.length || seq[seq.length - 1].st !== st) seq.push({ t: x.t, st: st });
+    });
+    var going = function (st) { return runs(st) && st !== 'delayed'; }, out = [], run = null;
+    seq.forEach(function (x, i) {
+      var t1 = i + 1 < seq.length ? seq[i + 1].t : now, span = Math.max(0, t1 - x.t);
+      if (going(x.st)) {
+        if (!run || x.t - run.end > GAP_MS) { run = { start: x.t, end: t1, wash: 0, dry: 0, on: i + 1 >= seq.length }; out.push(run); }
+        run.end = t1; run.on = i + 1 >= seq.length;
+        var k = STEP_OF[x.st];
+        if (k === 'dry' || k === 'cool' || (m.kind === 'dryer' && x.st !== 'paused')) run.dry += span;
+        else if (x.st !== 'paused') run.wash += span;
+      }
+    });
+    out = out.filter(function (r) { return r.end - r.start >= 3 * 60000; });       // a blip is no load
+    out.forEach(function (r) {
+      var at = null;
+      ch.forEach(function (c) { if (+c.t <= r.start + 60000) at = c.s; });
+      r.cycle = at ? choiceWord(at) : null;
+      r.mins = Math.round((r.end - r.start) / 60000);
+    });
+    return out.reverse();
+  }
+  // the last seven days, oldest first: {day, name, wash, dry, n} minutes and loads begun that day
+  function week(list, now) {
+    now = now || Date.now();
+    var d0 = new Date(now); d0.setHours(0, 0, 0, 0);
+    var days = [];
+    for (var i = 6; i >= 0; i--) {
+      var a = new Date(d0.getTime()); a.setDate(a.getDate() - i);
+      var b = new Date(a.getTime()); b.setDate(b.getDate() + 1);
+      days.push({ t0: a.getTime(), t1: b.getTime(), name: i === 0 ? 'Today' : a.toLocaleDateString('en-US', { weekday: 'short' }), wash: 0, dry: 0, n: 0 });
+    }
+    (list || []).forEach(function (r) {
+      days.forEach(function (d) {
+        if (r.start >= d.t0 && r.start < d.t1) d.n++;
+        var over = Math.max(0, Math.min(r.end, d.t1) - Math.max(r.start, d.t0)), all = Math.max(1, r.end - r.start);
+        if (over) { d.wash += Math.round(r.wash * over / all / 60000); d.dry += Math.round(r.dry * over / all / 60000); }
+      });
+    });
+    return days;
   }
 
   // ------------------------------------------------------------ THE DRAWING
@@ -668,6 +859,8 @@
     STATES: STATES, RUNNING: RUNNING, ROLES: ROLES, WORDS: WORDS, STEPS: STEPS, STEP_OF: STEP_OF, STEP_COLORS: STEP_COLORS, NAMES: NAMES, KIND_NAMES: KIND_NAMES,
     HELD: HELD, CLEAR: 'laundry_done_clear', tidy: tidy, word: word, found: found, machines: machines, byId: byId, areaOf: areaOf, stateOf: stateOf,
     look: look, lookAll: lookAll, open: open, dur: dur, placed: placed, tile: tile, first: first, rank: rank, ids: ids, controls: controls, art: art, display: display, glyph: glyph,
+    controlsOf: controlsOf, panel: panel, controlCall: controlCall, choices: choices, choiceWord: choiceWord, settable: settable,
+    mayStart: mayStart, loads: loads, week: week, CONTROLS: CTL,
     get CSS() { return css(); }
   };
 })(globalThis);

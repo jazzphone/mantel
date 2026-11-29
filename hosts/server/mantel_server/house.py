@@ -114,8 +114,10 @@ class MantelHouse:
     def __init__(self, store, registry, *, tz: Callable[[], str] | str = "UTC", caller: Caller | None = None,
                  now: Callable[[], datetime] | None = None,
                  links: Callable[[], Mapping[str, tuple[str, str]]] | None = None,
-                 accessories: Callable[[], Mapping[str, Any] | None] | None = None) -> None:
+                 accessories: Callable[[], Mapping[str, Any] | None] | None = None,
+                 laundry: Callable[[], list[Mapping[str, Any]]] | None = None) -> None:
         self._store = store
+        self._laundry = laundry
         self._accessories = accessories
         self._registry = registry
         self._links = links
@@ -176,6 +178,12 @@ class MantelHouse:
         rules read them here instead (hk_core/notifications/accessories.py). {} where Mantel has no direct cameras."""
         got = self._links() if self._links is not None else None
         return dict(got) if got else {}
+
+    def laundry_machines(self) -> list[dict[str, Any]]:
+        """The washers and dryers Mantel watches (features/laundry.py), as hk_core/laundry.py saves them: Laundry's
+        notifications read them (hk_core/notifications/laundry.py). [] where Mantel has none."""
+        got = self._laundry() if self._laundry is not None else None
+        return [dict(m) for m in got] if got else []
 
     def accessory_name(self, entity_id: str) -> str | None:
         """The name HK Settings -> Accessories gives it (``accessories``: the stored house/accessories document,

@@ -85,7 +85,7 @@
     // own sky.
     var SKY_PAGE = { weather: 'weather', calendar: 'calendar', cameras: 'cameras', 'live-tv': 'live_tv',
                      security: 'security', 'doors-windows': 'doors_windows', climate: 'climate', lights: 'lights',
-                     timers: 'timers', vacuums: 'vacuums', playmusic: 'music', 'music-browse': 'music', water: 'water',
+                     timers: 'timers', vacuums: 'vacuums', laundry: 'laundry', playmusic: 'music', 'music-browse': 'music', water: 'water',
                      energy: 'energy', power: 'power', timeline: 'timeline' };
     function skyPages(list) {
       var custom = {};

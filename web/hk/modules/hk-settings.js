@@ -354,7 +354,7 @@
   // Climate blue, Lights yellow; Home and the rooms take the accent.
   var FLAT_FIELDS = ['accent', 'off_tint'];
   var OWN_COLOR_PAGES = ['climate', 'lights', 'security', 'doors_windows', 'calendar', 'weather', 'energy', 'power',
-                         'water', 'music', 'live_tv', 'cameras', 'vacuums', 'timers'];
+                         'water', 'music', 'live_tv', 'cameras', 'vacuums', 'laundry', 'timers'];
   // PAGE COLOR (phase 33, decision 3): a page's own color -- this screen's (its flat_page_colors[page].accent), else
   // All Screens' (look.page_accents, where the server reads a page's Flat Accent Color from before: model.py
   // fold_page_colors) -- is the page's Accent Color here, over the screen's general one: a color chosen for a page
