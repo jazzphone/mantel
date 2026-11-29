@@ -105,7 +105,8 @@
     // its own. (hk_metric below is the opposite case.)
     '.heading .name{grid-area:n;justify-self:start;align-self:center;',
     '  font-size:19.7px;font-weight:700;line-height:1;letter-spacing:-0.45px;',
-    '  color:' + window.hkCards.v('ink') + ';overflow:visible;',
+    // (straight on the ground: the ground's ink where Flat measured it, hk-sky-mount.js setGround)
+    '  color:var(--hk-ground-ink, ' + window.hkCards.v('ink') + ');overflow:visible;',
     // nowrap + ellipsis: without them a long heading WRAPS TO FOUR LINES
     // instead of truncating -- an 80px name box against 20.7px.
     '  white-space:nowrap;text-overflow:ellipsis;',

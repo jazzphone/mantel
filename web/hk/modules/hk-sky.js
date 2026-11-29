@@ -144,7 +144,7 @@
       FRONT_Z, holidayLand, holidayLights, kfScale, landFile, landLight, landSeason, LV_KNOBS, lvCount, lvOf, lvRange,
       moves, NARROW_HALF, NARROW_SOLID, NEAR_ART, nearFlat, paint, paintAlbum, paintPhoto, paintRealClouds,
       paintSeasonalEffects, paintStatic, paintWall, pct, PHOTO_UNDER, plannedFor, preview, rcLight, rcPlan, rcTidy, read, register,
-      renderFlat, resolve, rng, scene, schedule, selfDrive, selfRender, SH, showNow, skySig, sleeping, SLEIGH, stateTick,
+      renderFlat, setGround, resolve, rng, scene, schedule, selfDrive, selfRender, SH, showNow, skySig, sleeping, SLEIGH, stateTick,
       STATIC, sunKelvin, SURPRISE, surpriseFor, swipeCover, swiping, teardown, tintStops, treatedPhoto, VER, watch,
       WEB_IMG, WITCH_CYCLE, WITCH_FADE, WITCH_FLIGHT, WITCH_IMG, witchPath, XDECOR, XGLOW;
 
@@ -374,7 +374,7 @@
     paintSeasonalEffects = K.paintSeasonalEffects;
     paintWall = K.paintWall; pct = K.pct; PHOTO_UNDER = K.PHOTO_UNDER; plannedFor = K.plannedFor; preview = K.preview;
     rcLight = K.rcLight; rcPlan = K.rcPlan; rcTidy = K.rcTidy; read = K.read; register = K.register;
-    renderFlat = K.renderFlat; rng = K.rng; scene = K.scene; schedule = K.schedule; selfDrive = K.selfDrive;
+    renderFlat = K.renderFlat; setGround = K.setGround; rng = K.rng; scene = K.scene; schedule = K.schedule; selfDrive = K.selfDrive;
     selfRender = K.selfRender; SH = K.SH; showNow = K.showNow; skySig = K.skySig; sleeping = K.sleeping;
     SLEIGH = K.SLEIGH; stateTick = K.stateTick; STATIC = K.STATIC; sunKelvin = K.sunKelvin; SURPRISE = K.SURPRISE;
     surpriseFor = K.surpriseFor; swipeCover = K.swipeCover; swiping = K.swiping; teardown = K.teardown;
@@ -1401,6 +1401,8 @@
     }
 
     window.hkSky = {
+      // WHAT A BLOCK WITHOUT ITS BOX STANDS ON (hk-sky-mount.js setGround): 'light', 'dark', or null outside Flat; `hk-ground` says when it changes
+      ground: function () { return ST.ground || null; },
       // THE SCREEN IS ASLEEP: this tablet's screensaver boolean is on (the
       // photos are up). WallPanel is an overlay in this same document, so
       // document.hidden stays false behind it; a module with idle work of its
@@ -1470,6 +1472,8 @@
           // (Flat over the Live Sky or a Wallpaper, phase 33: the sky itself, behind Flat's cards -- resolve's underFlat)
           var flatGround = policy.flat && !opts.underFlat;
           if (ST.mounted && !!ST.mounted._hkFlat !== flatGround) teardown();
+          // (what a block without its box stands on: Flat's ground measures itself; the sky under Flat is dark; else none)
+          if (!flatGround) setGround(policy.flat ? 'dark' : null);
           if (flatGround) {
             renderFlat(client, card, opts, policy);
             var enabled = opts.enable && client.states[opts.enable];

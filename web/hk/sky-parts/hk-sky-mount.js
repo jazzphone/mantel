@@ -36,6 +36,7 @@
             layer._hkImageCanvas.style.display = 'block';
             request.painted = true;
             layer._hkImagePaints = (layer._hkImagePaints || 0) + 1;
+            if (layer._hkGroundAgain) layer._hkGroundAgain();
           }
         } catch (e) { console.warn('[hk-flat-image] Photo could not be processed', e); }
       };
@@ -43,6 +44,53 @@
       if (pic.complete && pic.naturalWidth) draw();
     }
 
+    // THE GROUND'S BRIGHTNESS (2026-11-29, the owner: Hide Box in Flat Light left dark words on a dark landscape -- "all the cards
+    // should work and be visible with and without the box"): 'light' or 'dark' for what a block without its box stands on, told
+    // to the Home Grids by `hk-ground` (hkSky.ground) when it changes, never written on <html> (a landing writes nothing there).
+    // A color is measured; a photo sampled once it is drawn, 8 x 8, under the Fade over it; the Live Sky or a Wallpaper under
+    // Flat is dark; outside Flat, none (the glass looks' words are drawn for the sky)
+    // ...and, for the words drawn straight on the ground (the Pages screen's labels and date, the section headings), the ground's
+    // ink as --hk-ground-ink / -2 / --hk-ground-glow on the views' host -- inherited, never on <html>, written only as it changes
+    var GROUND_INK = { light: ['#252528', '#626267', 'none'], dark: ['rgba(255,255,255,0.94)', 'rgba(255,255,255,0.68)', '0 1px 2px rgba(0,0,0,0.35)'] };
+    function setGround(v) {
+      var host = ST.mounted && ST.mounted.parentNode && ST.mounted.parentNode.style ? ST.mounted.parentNode : null;
+      if (ST.ground === v && ST.groundHost === host) return;
+      var was = ST.groundHost;
+      if (was && was !== host) ['--hk-ground-ink', '--hk-ground-ink-2', '--hk-ground-glow'].forEach(function (k) { was.style.removeProperty(k); });
+      ST.groundHost = host;
+      if (host) {
+        var ink = GROUND_INK[v];
+        ['--hk-ground-ink', '--hk-ground-ink-2', '--hk-ground-glow'].forEach(function (k, i) { if (ink) host.style.setProperty(k, ink[i]); else host.style.removeProperty(k); });
+      }
+      if (ST.ground === v) return;
+      ST.ground = v;
+      try { window.dispatchEvent(new CustomEvent('hk-ground', { detail: v })); } catch (e) { /* no event */ }
+    }
+    function luma(r, g, b) { var f = function (c) { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); }
+    function cssRgba(s) {
+      var m = /^#([0-9a-f]{6})$/i.exec(String(s || '').trim());
+      if (m) { var n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255, 1]; }
+      m = /rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?/i.exec(String(s || ''));
+      return m ? [+m[1], +m[2], +m[3], m[4] == null ? 1 : +m[4]] : null;
+    }
+    // a picture's mean color, 8 x 8 (null when it can't be read)
+    function meanOf(src) {
+      try {
+        var c = document.createElement('canvas'); c.width = 8; c.height = 8;
+        var x = c.getContext('2d'); x.drawImage(src, 0, 0, 8, 8);
+        var d = x.getImageData(0, 0, 8, 8).data, r = 0, g = 0, b = 0;
+        for (var i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+        return [r / 64, g / 64, b / 64];
+      } catch (e) { return null; }
+    }
+    // the ground under Flat's blocks: its color, or its picture under the Fade (and the theme's ground till the picture is in)
+    function groundOf(layer, ground, scrimCss) {
+      var pic = layer.firstChild, cv = layer._hkImageCanvas, src = cv && cv.style.display === 'block' ? cv : pic && pic.style.display === 'block' && pic.complete && pic.naturalWidth ? pic : null;
+      var base = (src && meanOf(src)) || cssRgba(ground) || [128, 128, 128], f = cssRgba(scrimCss);
+      if (src && f && f[3]) base = [0, 1, 2].map(function (i) { return base[i] * (1 - f[3]) + f[i] * f[3]; });
+      // (white words on dark: below ~0.18 relative luminance dark words lose more contrast than white ones gain)
+      setGround(luma(base[0], base[1], base[2]) > 0.18 ? 'light' : 'dark');
+    }
     function renderFlat(client, card, opts, policy) {
       var en = opts.enable && client.states[opts.enable];
       var bg = (en && en.state === 'off') ? { color: 'auto' } : (opts.flat || { color: 'auto' });
@@ -125,6 +173,10 @@
         if (ST.mounted._hkImageCanvas) ST.mounted._hkImageCanvas.style.display = 'none';
         if (src && pic.getAttribute('src')) pic.style.display = 'block';
       }
+      var layer0 = ST.mounted, scrimCss = scrim.style.background, again = function () { if (ST.mounted === layer0) groundOf(layer0, ground, scrimCss); };
+      groundOf(layer0, ground, scrimCss);
+      layer0._hkGroundAgain = again;
+      if (src && pic.getAttribute('src') && !(pic.complete && pic.naturalWidth)) pic.addEventListener('load', again, { once: true });
       if (opts.sleep) ST.sleepEntity = opts.sleep;
       var sl = ST.sleepEntity && client.states[ST.sleepEntity]; if (sl) ST.asleep = sl.state === 'on';
       // never hidden while the tab is: a still picture costs nothing there, and
@@ -265,6 +317,6 @@
     }
 
     // what the shell and the later parts use of this one
-    K.renderFlat = renderFlat; K.selfDrive = selfDrive; K.swipeCover = swipeCover;
+    K.renderFlat = renderFlat; K.selfDrive = selfDrive; K.setGround = setGround; K.swipeCover = swipeCover;
   };
 })();
