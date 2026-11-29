@@ -187,8 +187,17 @@
       '  box-shadow:0 0 0 3px var(--ring),0 6px 16px rgba(0,0,0,.5)}',
       '.map .where{position:absolute;left:10px;right:10px;bottom:10px;border-radius:12px;padding:10px 12px;',
       '  background:rgba(30,30,34,0.62);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}',
+      // (its words white on its own dark plate in any look -- a light look's ink was dark on it, 2026-11-29, the owner; in a Flat
+      // look, whose maps are not darkened and whose plates are not blurred, the look's key under its own ink)
+      '.map .where{color:rgba(255,255,255,0.94)}',
       '.map .where b{display:block;font-size:17px;line-height:22px}',
-      '.map .where span{display:block;font-size:13px;line-height:18px;color:' + window.hkCards.v('ink-2') + '}',
+      '.map .where span{display:block;font-size:13px;line-height:18px;color:rgba(235,235,245,0.68)}',
+      ':host([hk-flat]) .map .where{background:' + window.hkCards.v('key') + ';color:' + window.hkCards.v('ink') + '}',
+      ':host([hk-flat]) .map .where span{color:' + window.hkCards.v('ink-2') + '}',
+      // (the day's bar and the other members' keys: white washes, unseen on a light sheet -- the look's key there)
+      ':host([hk-flat]) .bar,:host([hk-flat]) .who button{background:' + window.hkCards.v('key') + '}',
+      ':host([hk-flat]) .bar .q{background:' + window.hkCards.v('line') + '}',
+      ':host([hk-flat]) .who button:active{background:' + window.hkCards.v('key-strong') + '}',
       '.map .cr{position:absolute;right:10px;top:8px;font-size:10px;color:' + window.hkCards.v('ink-3') + '}',
       '.map .none{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:' + window.hkCards.v('ink-2') + '}',
       '.who{display:flex;gap:' + SP.block + 'px;margin-top:' + SP.block + 'px;flex-wrap:wrap}',
