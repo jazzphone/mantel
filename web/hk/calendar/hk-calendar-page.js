@@ -25,6 +25,9 @@
     var UP_MONTH = 0.64;
     // ...and its sizes, to read across a room: a day's number's row, an all-day bar's lane, an event's line
     var UP = { top: 40, lane: 26, line: 25 };
+    // ...the week's day rows (2026-11-29, the owner: "the week tab doesn't really scale well"): an event's line, the gap
+    // between two days, a row's padding; and the day's hours shown whole in the height (UP_HOURS from UP_FROM)
+    var UPW = { line: 38, gap: 8, pad: 14 }, UP_FROM = 6, UP_HOURS = 17;
     // the view switch's slide: a touch past and back, as a UIKit spring (the tab bar's)
     var SPRING = 'cubic-bezier(.34,1.24,.42,1)';
     // where a view button sits in its switch (left and width)
@@ -228,6 +231,33 @@
         '.upright .soon{height:30px;padding:0 12px;border-radius:' + C.R.capsule('30px') + ';font-size:15px}',
         // (the view switch its own width, not a phone's whole row: the controls together at the right)
         '.upright .seg{flex:none}', '.upright .seg button{flex:none;width:84px}',
+        // THE UPRIGHT WEEK (2026-11-29): a wall planner -- seven day rows sharing the height, the weekday and a big date at
+        // the left, the day's events in two columns at the upright list's sizes (22 / 17), "+N more" where a day is full
+        '.wrows{flex:1;min-width:0;display:flex;flex-direction:column;gap:' + UPW.gap + 'px}',
+        '.wrow{flex:1;min-height:0;display:flex;padding:' + UPW.pad + 'px 18px ' + UPW.pad + 'px 0}',
+        '.wd{flex:none;width:112px;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0}',
+        '.wd span{font-size:15px;font-weight:600;letter-spacing:0.3px;color:' + window.hkCards.v('ink-2') + '}',
+        '.wd b{font-size:34px;font-weight:700;letter-spacing:-0.6px;min-width:48px;height:48px;line-height:48px;border-radius:24px;padding:0 4px;' +
+          'box-sizing:border-box;text-align:center;font-variant-numeric:tabular-nums}',
+        '.wrow.today .wd span{color:' + window.hkCards.v('ink') + '}',
+        '.wrow.today .wd b{background:#fff;color:#1c1c1e}',
+        '.wev{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;align-content:start;' +
+          'padding-left:18px;border-left:1px solid ' + window.hkCards.v('line') + '}',
+        '.we{display:flex;align-items:center;gap:10px;height:' + UPW.line + 'px;min-width:0;border:0;background:transparent;padding:0;text-align:left}',
+        '.we .tm{flex:none;width:92px;font-size:17px;font-weight:600;color:' + window.hkCards.v('ink-2') + ';font-variant-numeric:tabular-nums}',
+        '.we i{flex:none;width:11px;height:11px;border-radius:50%}',
+        '.we .t1{min-width:0;font-size:22px;font-weight:600}',
+        '.we.past,.wa.past{opacity:0.5}',
+        '.wa{align-self:center;height:32px;min-width:0;border-radius:' + C.R.small + 'px;border:0;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:17px;' +
+          'font-weight:600;text-align:left;color:' + window.hkCards.v('ink') + '}',
+        '.wa i{flex:none;width:9px;height:9px;border-radius:50%}',
+        '.wmore,.wnone{display:flex;align-items:center;height:' + UPW.line + 'px;font-size:17px;font-weight:600;color:' + window.hkCards.v('ink-2') + '}',
+        '.wnone{font-weight:500}',
+        // THE UPRIGHT DAY: the hours fill the page (the phone's 620 px box left a tablet's page two-thirds bare), larger words
+        '.upright .tg{height:auto;flex:1}',
+        '.upright .hr span,.upright .nowl{font-size:13px;top:-9px}', '.upright .nowl{top:auto}',
+        '.upright .dayv .blk .t1{font-size:22px}', '.upright .dayv .blk .t2{font-size:15px}',
+        '.upright .alld .lab{font-size:13px}',
         // (the week's list scrolls in a frame: the sheet's shadows, BASE_CSS .hk-edge)
         '.fit .wlp{flex:1;min-height:0;display:flex;flex-direction:column}',
         '.fit .wl{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}',
@@ -593,8 +623,8 @@
         if (v === 'month') ttl = MON[d.getMonth()] + ' <span>' + d.getFullYear() + '</span>';
         else if (v === 'week') {
           var a = weekStart(d), b = addDays(a, 6);
-          ttl = (wide ? MON3[a.getMonth()] + ' ' + a.getDate() + ' – ' + (a.getMonth() === b.getMonth() ? '' : MON3[b.getMonth()] + ' ') + b.getDate()
-                      : MON3[a.getMonth()] + ' ' + a.getDate() + ' – ' + b.getDate()) + ' <span>' + b.getFullYear() + '</span>';
+          ttl = MON3[a.getMonth()] + ' ' + a.getDate() + ' – ' + (a.getMonth() === b.getMonth() ? '' : MON3[b.getMonth()] + ' ') + b.getDate() +
+            ' <span>' + b.getFullYear() + '</span>';
         } else ttl = (wide ? DOW_LONG[d.getDay()] + ', ' + MON[d.getMonth()] : DOW_LONG[d.getDay()].slice(0, 3) + ', ' + MON3[d.getMonth()]) +
                      ' ' + d.getDate() + ' <span>' + d.getFullYear() + '</span>';
         var prevL = v === 'month' ? 'Previous month' : v === 'week' ? 'Previous week' : 'Previous day';
@@ -699,6 +729,9 @@
         var n = days.length, gutter = 56, evs = this._evs;
         var from = days[0], bs = bars(evs, from, n);
         var allH = Math.max(30, bs.lanes * 26 + 6);
+        // (upright, a day: an hour's height so UP_HOURS of them fill the panel -- the panel's height less its padding and all-day row)
+        var upDay = isDay && !wide && this._upright();
+        if (upDay) { PX = Math.max(48, Math.floor(((this._h || 1500) - 22 - allH) / UP_HOURS)); this._px = PX; }
         var heads = isDay ? '' : '<div class="cols" style="grid-template-columns:' + gutter + 'px repeat(' + n + ',minmax(0,1fr))"><div></div>' +
           days.map(function (d) {
             return '<button class="dh' + (sameDay(d, now) ? ' today' : '') + '" data-a="day" data-v="' + ymd(d) + '" aria-label="' +
@@ -743,7 +776,8 @@
         var nowLine = nowIdx < 0 ? '' : '<div class="now" style="top:' + nowTop + 'px;left:calc(' + gutter + 'px + ' + nowIdx + ' * (100% - ' + gutter + 'px) / ' + n +
           ');width:calc((100% - ' + gutter + 'px) / ' + n + ')"></div><div class="nowl" style="top:' + (nowTop - 8) + 'px">' + time(now).replace(' AM', '').replace(' PM', '') + '</div>';
         // first look: the hour before now (today shown) or before the first event, else 7 AM
-        this._scrollTo = Math.max(0, Math.floor(nowIdx >= 0 ? (now - day0(now)) / 3600000 - 2 : first < 24 ? first - 1 : 7));
+        this._scrollTo = upDay ? Math.max(0, Math.min(UP_FROM, first < 24 ? Math.floor(first) : UP_FROM))
+          : Math.max(0, Math.floor(nowIdx >= 0 ? (now - day0(now)) / 3600000 - 2 : first < 24 ? first - 1 : 7));
         // (the hours are a grid under their heading's rule, as iPad Calendar's:
         // no fades at its ends -- the user, 2026-10-17)
         return heads + alld + '<div class="tl"><div class="hrs" style="height:' + (24 * PX) + 'px">' + hrs +
@@ -752,6 +786,7 @@
       _week(h, wide) {
         var a = weekStart(this._day), days = [];
         for (var i = 0; i < 7; i++) days.push(addDays(a, i));
+        if (!wide && this._upright()) return '<div class="body">' + this._weekRows(h, days) + '</div>';
         if (!wide) return '<div class="body">' + this._weekList(h, days) + '</div>';
         return '<div class="body"><div class="panel tg">' + this._grid(h, days, wide, false) + '</div></div>';
       }
@@ -769,6 +804,33 @@
             }).join('') : '<div class="empty" style="padding:8px 0">Nothing.</div>');
         }).join('');
         return '<div class="panel wlp"><div class="hk-edge"><div class="wl">' + out + '</div></div></div>';
+      }
+      // A WEEK ON AN UPRIGHT TABLET: seven day rows (the .wrows CSS above); a day's events as many as its row holds, in two
+      // columns read down, the rest counted -- all-day first, as the day's list has them
+      _weekRows(h, days) {
+        var now = new Date(), self = this;
+        var rowH = ((this._h || 1500) - 6 * UPW.gap) / 7, lines = Math.max(1, Math.floor((rowH - 2 * UPW.pad) / UPW.line)), cap = 2 * lines;
+        return '<div class="wrows">' + days.map(function (d, i) {
+          var a = day0(d), b = addDays(a, 1), evs = onDay(self._evs, d), today = sameDay(d, now);
+          var whole = function (e) { return e.allDay || (e.start <= a && e.end >= b); };
+          evs = evs.filter(whole).concat(evs.filter(function (e) { return !whole(e); }));
+          var shown = evs.length > cap ? cap - 1 : evs.length;
+          var items = evs.slice(0, shown).map(function (e) {
+            var rgb = evRgb(e, h), past = e.end <= now ? ' past' : '';
+            if (whole(e)) {
+              return '<button class="wa' + past + '" data-a="ev" data-v="' + esc(e.key) + '" style="' + eventStyle(rgb, 0.4) + '"><i style="background:' + rgba(rgb, 1) +
+                '"></i><span class="ell">' + esc(e.title) + '</span></button>';
+            }
+            return '<button class="we' + past + '" data-a="ev" data-v="' + esc(e.key) + '"><span class="tm">' + (e.start < a ? 'Until ' + time(e.end) : time(e.start)) +
+              '</span><i style="background:' + rgba(rgb, 1) + '"></i><span class="t1 ell">' + esc(e.title) + '</span></button>';
+          }).join('') + (evs.length > shown ? '<span class="wmore">+' + (evs.length - shown) + ' more</span>' : '');
+          // (the month beside the weekday on the week's first day and a month's first)
+          var lab = DOW[d.getDay()] + (i === 0 || d.getDate() === 1 ? ' · ' + MON3[d.getMonth()].toUpperCase() : '');
+          return '<div class="panel wrow' + (today ? ' today' : '') + '"><button class="wd" data-a="day" data-v="' + ymd(d) + '" aria-label="' + DOW_LONG[d.getDay()] + ', ' +
+            MON[d.getMonth()] + ' ' + d.getDate() + (evs.length ? ', ' + evs.length + (evs.length === 1 ? ' event' : ' events') : '') + '"><span>' + lab + '</span><b>' +
+            d.getDate() + '</b></button><div class="wev" style="grid-template-rows:repeat(' + lines + ',' + UPW.line + 'px)">' +
+            (items || '<span class="wnone">Nothing scheduled</span>') + '</div></div>';
+        }).join('') + '</div>';
       }
       _dayView(h, wide) {
         var d = this._day;

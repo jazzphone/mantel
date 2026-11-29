@@ -243,7 +243,7 @@ H.run('KIT: CALENDAR AND DOORS & LOCKS', [
     return block('L').then(function (r) {
       var s = html(r.card);
       H.ok('Large reads the month\'s weeks, with no Month View asked for', r.hs.api[0].path.indexOf(encodeURIComponent(U.isoLocal(from))) > 0 &&
-           r.hs.api[0].path.indexOf(encodeURIComponent(U.isoLocal(addDays(from, 42)))) > 0, r.hs.api[0].path);
+           r.hs.api[0].path.indexOf(encodeURIComponent(U.isoLocal(addDays(from, 49)))) > 0, r.hs.api[0].path);
       H.ok('...the kit\'s plate, the month and the year as the header', /hk-plate class="kit/.test(s) && s.indexOf('>' + TODAY.getFullYear() + '<') > 0 && s.indexOf('class="a kt"') > 0);
       H.eq('...every day of the month a button, none outside it', count(s, /data-day="/g), DIM);
       H.ok('...today a filled red circle, white and bold', new RegExp('data-day="' + ymd(TODAY) + '"[^>]*><span class="a fc num"[^>]*font-weight:700;background:#ff453a;color:#fff').test(s));
@@ -258,8 +258,9 @@ H.run('KIT: CALENDAR AND DOORS & LOCKS', [
       return block('XL');
     }).then(function (r) {
       var s = html(r.card), card = r.card;
-      H.ok('Extra Large: the month on the left, a hairline, "Today" and the day\'s events as rows', s.indexOf('>Today<') > 0 && count(s, /class="row"/g) === 3 && /class="a sep"/.test(s) &&
-        s.indexOf('Recycling Day') > 0);
+      // (2026-11-29, the owner: the day at the top, then "what is coming up" where there is room: tomorrow's Dentist too)
+      H.ok('Extra Large: the month on the left, a hairline, "Today", the day\'s events and then the coming days\' as rows', s.indexOf('>Today<') > 0 &&
+        count(s, /class="row"/g) === 4 && /class="a sep"/.test(s) && s.indexOf('Recycling Day') > 0 && s.indexOf('Tomorrow · 9:00') > 0, s);
       H.ok('...the past one in the quiet ink, all-day first', s.indexOf('kt quiet') > 0 && s.indexOf('All day') > 0);
       var other = addDays(TODAY, TODAY.getDate() < 15 ? 1 : -1), went = [];
       window.hkCards.navigate = function (to) { went.push(to); };
@@ -271,7 +272,9 @@ H.run('KIT: CALENDAR AND DOORS & LOCKS', [
       H.ok('...a second opens it on the Calendar page', went.length === 1 && went[0].indexOf('calendar?day=' + ymd(other)) > 0, went);
       return block('T', { month: true });
     }).then(function (r) {
-      H.ok('Month View on a Tall block keeps the older drawing', html(r.card).indexOf('class="blk mo T"') >= 0 && html(r.card).indexOf('hk-plate class="kit') < 0);
+      // (2026-11-29: the older drawing's numbers ran down to 9 px in a Tall block's column; the kit's small month is 15)
+      H.ok('Month View on a Tall block is the kit\'s month, its numbers 15 px', html(r.card).indexOf('hk-plate class="kit') >= 0 && html(r.card).indexOf('font-size:15px') > 0 &&
+           html(r.card).indexOf('class="blk mo T"') < 0);
       return block('T');
     }).then(function (r) {
       var s = html(r.card);
@@ -282,7 +285,25 @@ H.run('KIT: CALENDAR AND DOORS & LOCKS', [
       return block('W');
     }).then(function (r) {
       var s = html(r.card);
-      H.ok('Wide: one row fits under the header, the rest counted', count(s, /class="row"/g) === 1 && s.indexOf('2 more') > 0);
+      // (2026-11-29: two columns of 54 px rows -- one row under the header left the plate bare)
+      var nW = count(s, /class="row"/g);
+      H.ok('Wide: two columns of rows under the header, the rest counted', nW >= 2 && (nW === 3 || s.indexOf((3 - nW) + ' more') > 0), nW);
+      return block('L', { show: 'next' });
+    }).then(function (r) {
+      var s = html(r.card);
+      H.ok('Show Up Next: a Large block lists what is coming, not the month', count(s, /class="row"/g) >= 2 && s.indexOf('Tomorrow, 9 AM') > 0 && s.indexOf('data-day=') < 0, s);
+      return block('L', { show: 'week' });
+    }).then(function (r) {
+      var s = html(r.card);
+      // (a Large block's row is one line: the day's first event, all-day first, and "+N" for the rest)
+      H.ok('Show Week: This Week, a row a day that opens the day, its first event and "+N"', s.indexOf('This Week') > 0 && count(s, /data-day="/g) === 7 &&
+           /Recycling Day<\/div><div class="a kb"[^>]*>\+2</.test(s), s);
+      return block('T', { all_day: true });
+    }).then(function (r) {
+      H.ok('Hide All-Day Events: Recycling Day left out', html(r.card).indexOf('Recycling Day') < 0 && html(r.card).indexOf('Piano Lesson') > 0);
+      return block('T', { past: true });
+    }).then(function (r) {
+      H.ok('Show Finished Events: today\'s past event kept, quiet', /kt quiet[^>]*>Breakfast/.test(html(r.card)), html(r.card));
       return block('S');
     }).then(function (r) {
       var s = html(r.card);

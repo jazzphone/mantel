@@ -108,8 +108,8 @@ H.run('CALENDAR AND TO-DO BLOCKS', [
     var first = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1), from = U.weekStart(first);
     return calBlock('XL', EVENTS).then(function (r) {
       var s = html(r.card), card = r.card;
-      H.ok('it asks for the month\'s weeks', r.hs.api[0].path.indexOf(encodeURIComponent(U.isoLocal(from))) > 0 &&
-           r.hs.api[0].path.indexOf(encodeURIComponent(U.isoLocal(addDays(from, 42)))) > 0, r.hs.api[0].path);
+      H.ok('it asks for the month\'s weeks and the week after (the chosen day\'s coming days)', r.hs.api[0].path.indexOf(encodeURIComponent(U.isoLocal(from))) > 0 &&
+           r.hs.api[0].path.indexOf(encodeURIComponent(U.isoLocal(addDays(from, 49)))) > 0, r.hs.api[0].path);
       H.ok('the month: every day of it a button, today ringed and chosen', new RegExp('class="md today sel" role="button" tabindex="0" data-day="' + ymd(TODAY) + '"').test(s));
       H.ok('...a dot in an event\'s color under a day with events', /data-day="[^"]+"[^>]*with events"><b>\d+<em><u style="background:rgba\(/.test(s));
       H.ok('...its name and arrows', s.indexOf('data-mon="-1"') > 0 && s.indexOf('data-mon="1"') > 0);

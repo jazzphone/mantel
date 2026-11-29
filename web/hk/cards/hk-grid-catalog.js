@@ -26,7 +26,7 @@
   // "the grid's own" (span()) -- at [0, 0] only, so the only block in its
   // view; offered for `cameras` alone
   // C, Compact (2026-11-07): three columns by one row, Security's HomeView presentation's alone (home_grid.py)
-  var SIZES = { S: [1, 1], W: [2, 1], T: [1, 2], L: [2, 2], XL: [3, 2], XXL: [6, 2], F: [0, 0], C: [3, 1], XS: [1, 1], FT: [0, 4] };   // (XS, Tiny: half a cell, at[2] 1 the bottom)
+  var SIZES = { S: [1, 1], W: [2, 1], T: [1, 2], L: [2, 2], XL: [3, 2], XXL: [6, 2], F: [0, 0], C: [3, 1], XS: [1, 1], FT: [0, 4], FM: [0, 3] };   // (XS, Tiny: half a cell, at[2] 1 the bottom)
   function span(size, cols, rows) { var z = SIZES[size]; return z ? [z[0] || cols, z[1] || rows] : null; }
   // A CELL'S SHAPE (the grid's `cell`; 2026-10-30, docs/phase11/HOMEVIEW-LOOK.md):
   // a tile, 196 x 150 with a 10 px gap, or a square, 196 x 196 with HomeView's
@@ -192,9 +192,12 @@
       var id = o.entity || ctx.weather;
       return id ? Object.assign({ type: 'custom:hk-weather-band-card', section: 'hero', entity: id, sky: o.sky === true }, o.big ? { big: true } : {})
                 : stand('Weather', 'hk:weather-partly-cloudy', 'Choose a weather entity in Settings → Weather.'); } },
-    calendar: { sizes: ['S', 'W', 'T', 'L', 'XL', 'FT'], sources: [], opts: { calendars: 'calendars', days: 'days', month: 'boolean', tap: 'tap_target' }, card: function (s, o) {
-      return Object.assign({ type: 'custom:hk-calendar-pane-card' }, o.calendars ? { calendars: o.calendars } : {}, o.days ? { days: o.days } : {},
-                           o.month ? { month: true } : {}); } },
+    calendar: { sizes: ['S', 'W', 'T', 'L', 'XL', 'FM', 'FT'], sources: [],
+      opts: { calendars: 'calendars', days: 'days', month: 'boolean', show: 'calendar_show', past: 'boolean', all_day: 'boolean', location: 'boolean', tap: 'tap_target' },
+      card: function (s, o) {
+        return Object.assign({ type: 'custom:hk-calendar-pane-card' }, o.calendars ? { calendars: o.calendars } : {}, o.days ? { days: o.days } : {},
+                             o.month ? { month: true } : {}, o.show ? { show: o.show } : {}, o.past ? { past: true } : {}, o.all_day ? { all_day: true } : {},
+                             o.location ? { location: true } : {}); } },
     battery: { sizes: ['S', 'W', 'T', 'L', 'XL'], sources: [], opts: { tap: 'tap_target' }, card: function (s, o, ctx) {
       // the house battery the Energy feature names (hk-energy.js), sized to the block (G2)
       var B = ctx.battery;
@@ -220,8 +223,12 @@
     laundry: { sizes: ['S', 'W', 'T', 'L', 'XL'], sources: [], opts: { tap: 'tap_target' }, card: function (s) {
       return { type: 'custom:hk-grid-laundry-card', size: s }; } },
     // every size, HK's clock or a screensaver face, with or without its box (2026-10-24)
-    clock: { sizes: ['S', 'W', 'T', 'L', 'XL', 'XXL'], sources: [], opts: { clock_style: 'clock_style', bare: 'boolean', tap: 'tap_target' }, card: function (s, o) {
-      return Object.assign({ type: 'custom:hk-grid-clock-card' }, o.clock_style ? { clock_style: o.clock_style } : {}, o.bare ? { bare: true } : {}); } },
+    clock: { sizes: ['S', 'W', 'T', 'L', 'XL', 'XXL'], sources: [],
+      opts: { clock_style: 'clock_style', bare: 'boolean', clock_align: 'clock_align', clock_size: 'clock_size', date: 'boolean', weather: 'boolean', tap: 'tap_target' },
+      card: function (s, o) {
+        return Object.assign({ type: 'custom:hk-grid-clock-card' }, o.clock_style ? { clock_style: o.clock_style } : {}, o.bare ? { bare: true } : {},
+                             o.clock_align ? { clock_align: o.clock_align } : {}, o.clock_size ? { clock_size: o.clock_size } : {}, o.date ? { date: true } : {},
+                             o.weather ? { weather: true } : {}); } },
     // THE PAGES' OWN PANELS (2026-10-24; hk-grid-cards.js hk-grid-panel-card),
     // each read live from the house's settings as its page reads them
     power: { sizes: ['S', 'W', 'T', 'L', 'XL'], sources: [], opts: { tap: 'tap_target' }, card: function () { return panel('power'); } },

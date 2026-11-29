@@ -74,6 +74,31 @@ def test_six_to_two_columns(cols):
     assert errors == {} and b["home_grid"]["cols"] == cols
 
 
+@pytest.mark.parametrize("opts", [{"clock_align": "left", "clock_size": "small", "date": True, "weather": True}, {"clock_align": "right"},
+                                  {"clock_size": "large", "clock_style": "flip"}])
+def test_a_clock_is_placed_sized_and_given_its_date_and_weather(opts):
+    # (the owner, 2026-11-29: "alignment, size of clock within the card ... date and weather added to card")
+    b, errors = write(grid(block("k1", "clock", "W", [0, 0], opts=opts)))
+    assert errors == {} and b["home_grid"]["items"][0]["opts"] == opts
+
+
+@pytest.mark.parametrize("opts", [{"clock_align": "center"}, {"clock_size": "fill"}, {"clock_size": "huge"}, {"date": "yes"}])
+def test_a_clocks_defaults_are_stored_as_nothing_and_a_bad_value_is_refused(opts):
+    _, errors = write(grid(block("k1", "clock", "W", [0, 0], opts=opts)))
+    assert errors
+
+
+@pytest.mark.parametrize("opts", [{"show": "next", "past": True, "all_day": True, "location": True}, {"show": "week"}, {"show": "month"}])
+def test_a_calendar_shows_up_next_a_month_or_a_week_with_its_options(opts):
+    b, errors = write(grid(block("c1", "calendar", "L", [0, 0], opts=opts)))
+    assert errors == {} and b["home_grid"]["items"][0]["opts"] == opts
+
+
+def test_a_calendar_refuses_a_show_it_does_not_have():
+    _, errors = write(grid(block("c1", "calendar", "L", [0, 0], opts={"show": "agenda"})))
+    assert errors
+
+
 def test_seven_rows_for_an_upright_screen_with_no_side_pane():
     # (the owner, 2026-11-29: a 1080 x 1920 tablet with no band below its 4 x 6 has a seventh row's room)
     b, errors = write(grid(block("a1", "scene", "W", [0, 6]), cols=4, rows=7))
@@ -330,7 +355,7 @@ def test_the_catalog_and_its_python_mirror_agree(tmp_path):
     assert out["sources"] == list(HG.SOURCES) and out["room"] == HG.TABLET_ROOM
     # ...and hk-base.js's size-class table is the same one
     base = web_sources.read("web/hk/cards/hk-base.js")
-    assert "var HOME_GRID = { sizes: { S: [1, 1], W: [2, 1], T: [1, 2], L: [2, 2], XL: [3, 2], XXL: [6, 2], F: [0, 0], C: [3, 1], XS: [1, 1], FT: [0, 4] }" in base
+    assert "var HOME_GRID = { sizes: { S: [1, 1], W: [2, 1], T: [1, 2], L: [2, 2], XL: [3, 2], XXL: [6, 2], F: [0, 0], C: [3, 1], XS: [1, 1], FT: [0, 4], FM: [0, 3] }" in base
     # every page source a card names is a source
     assert all(set(v["sources"]) <= set(HG.SOURCES) for v in HG.CATALOG.values())
 
