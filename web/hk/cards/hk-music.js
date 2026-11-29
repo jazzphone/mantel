@@ -179,6 +179,9 @@
     return [
       F + '.pk,' + F + '.mpanel.pg,' + F + '.mpanel.sheet{background:var(--hk-flat-elevated);border:0;box-shadow:var(--hk-flat-elevated-shadow);animation:none}',
       F + '.mpin{text-shadow:none}',
+      // A SPEAKER PILL'S EDGE (2026-11-28, the owner: a full volume fill hid the pill): the fill (.mproom.vol::before) paints over the
+      // pill's own inset edge, so a hairline of Flat's line (--hk-line-strong) is drawn on top of it, in both themes
+      F + '.mproom::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:2;pointer-events:none;box-shadow:inset 0 0 0 1px var(--hk-line-strong)}',
       F + '.mpanel.one .mptabs div.on{color:var(--hk-ink)}',
       L + '.pk{color:var(--hk-ink)}',
       L + '.mptabs{background:var(--hk-key);border-color:transparent}',
