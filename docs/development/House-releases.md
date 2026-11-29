@@ -1315,3 +1315,20 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   block drawn at every size and the upright bar on Home and Pages on the house twin.
 - Hotfix `0.1.170-main.0cbe0e4db`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
   disk 47%. Show On Main Calendar is off for no word until the owner turns it off in Settings -> Calendar.
+
+## Hotfix 0.1.170-main.0e267045c (2026-11-29)
+
+- The owner: "Yes, hotfix it". The house ran hotfix 0.1.170-main.0cbe0e4db (read on the LXC before building); main since
+  then ships, seven commits and that hotfix's record, all from the upright kitchen tablet's list:
+  - Music's upright player on any upright screen wider than a phone (the tablet's ~720 px drew a phone's page) (5b216bc4).
+  - The person sheet's map caption, day bar and members' keys legible in a light look (8ff0696c).
+  - The upright Calendar's New Event on the controls' row (0e524f4c).
+  - Upright Security without the cameras, doors and windows hidden behind the docked keypad (d0c79329).
+  - More and Rooms over the bar while Back shows at its left (3d69dea0).
+  - No Header pages: the first row 20 px further from the top edge (43699b15).
+  - Chores ticked off from a wall tablet: RBAC feature "chores" (0e267045). The house's own Wall Tablet override (view,
+    control, control.sensitive, history on all) allows it; checked against that override.
+- Before: quick 7/7 on each (the pre-push runs), HK Frontend's JS suites all green, each change drawn on the house twin
+  at 720 x 1280 (and 1080 x 1920 where it moves).
+- Hotfix `0.1.170-main.0e267045c`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
+  disk 47%.
