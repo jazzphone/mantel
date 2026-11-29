@@ -263,6 +263,17 @@
           var next = list.slice(); next.splice(i, 1); self.setH({ 'calendar.people': next }); self.go('#/page/calendar');
         } })]));
       }
+      // A LIST OF WORDS (calendar.meal_words, calendar.chore_words): each with its Remove, then Add a Word
+      wordRows(sk, placeholder) {
+        var self = this, words = (this.hs(sk) || []).slice(), save = function (next) { var o = {}; o[sk] = next; self.setH(o); };
+        return words.map(function (w, j) {
+          return K.button({ label: 'Remove “' + w + '”', sk: sk, onClick: function () { var k2 = words.slice(); k2.splice(j, 1); save(k2); } });
+        }).concat([K.text({ label: 'Add a Word', sk: sk, fk: sk + ':add', value: '', placeholder: placeholder, error: this.err(sk),
+          onCommit: function (t) {
+            var w = String(t || '').trim();
+            if (w && words.every(function (x) { return x.toLowerCase() !== w.toLowerCase(); })) save(words.concat([w]));
+          } })]);
+      }
       // COUNTDOWNS, MEALS AND THE PAGE ITSELF
       h_calendarFamily(c) {
         var self = this, cd = Object.assign({ words: [], days: 120 }, this.hs('calendar.countdowns') || {});
@@ -279,9 +290,15 @@
         rows.push(K.select({ label: 'Looks Ahead', sk: 'calendar.countdowns', value: String(cd.days), options: ahead.map(function (x) { return [String(x[0]), x[1]]; }),
                              onChange: function (v) { saveCd({ days: +v }); } }));
         c.appendChild(K.group({ header: 'Countdowns', footer: 'An event with one of these words in its name counts down: on the Calendar page’s header and the Countdowns block.' }, rows));
-        c.appendChild(K.group({ header: 'Meals', footer: 'Its events are the meals -- “Dinner: Tacos”, or just “Tacos” -- on the Meals block, today first.' }, [
+        // MEALS AND CHORES BY THEIR WORDS (2026-11-29, the owner: "we only manage one calendar, and i want to make it easy for my wife"):
+        // an event named with one of the words is a meal, or a chore, in whatever calendar it is
+        c.appendChild(K.group({ header: 'Meals', footer: 'An event with one of these words in its name is a meal on the Meals block: “Dinner: Tacos” shows as Tacos, ' +
+          'under Dinner. A meals calendar of its own is optional: all its events are meals.' },
+          this.wordRows('calendar.meal_words', 'Snack').concat([
           this.entityRow({ label: 'Meals Calendar', sk: 'calendar.meals', value: this.hs('calendar.meals') || '', none: 'None', filter: { domains: ['calendar'] },
-                           onPick: function (v) { self.setH({ 'calendar.meals': v || '' }); } })]));
+                           onPick: function (v) { self.setH({ 'calendar.meals': v || '' }); } })])));
+        c.appendChild(K.group({ header: 'Chores', footer: 'An event with one of these words in its name is a chore -- “Chore: Trash”, “Dishes” -- ticked off a day at a ' +
+          'time on the Chores block. Any event can also be marked a Chore on its sheet.' }, this.wordRows('calendar.chore_words', 'Dishes')));
         var hrs = this.hs('calendar.hours') || [7, 22], hl = function (n) { return n === 0 || n === 24 ? 'Midnight' : n === 12 ? 'Noon' : (n % 12) + (n < 12 ? ' AM' : ' PM'); };
         var hourOpts = function (from, to) { var o = []; for (var n = from; n <= to; n++) o.push([String(n), hl(n)]); return o; };
         c.appendChild(K.group({ header: 'The Calendar Page', footer: 'Week Shows: the days as columns, two rows of four, or as rows. The hours are the day’s, the four days’ ' +

@@ -191,7 +191,9 @@
     function eventMark(title, uid) {
       var own = (get('calendar.event_marks') || {})[eventKey(title, uid)] || {}, t = String(title || '').toLowerCase();
       var kw = own.glyph ? null : (get('calendar.keywords') || []).filter(function (k) { return k.glyph && hasWord(t, k.word); })[0];
-      return { chore: own.chore === true, glyph: own.glyph || (kw && kw.glyph) || '' };
+      // (a chore by its sheet's switch, or by a chore word in its name -- calendar.chore_words, "Chore", "Trash")
+      var byWord = (get('calendar.chore_words') || []).some(function (w) { return hasWord(t, w); });
+      return { chore: own.chore === true || byWord, glyph: own.glyph || (kw && kw.glyph) || '' };
     }
     // a chore done on a day (calendar.chores_done: "<key>@YYYY-MM-DD")
     function choreDone(title, uid, ymd) { return (get('calendar.chores_done') || []).indexOf(eventKey(title, uid) + '@' + ymd) >= 0; }

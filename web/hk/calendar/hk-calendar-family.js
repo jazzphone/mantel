@@ -20,11 +20,17 @@
     // the Calendar page (countdowns, meals).
     var KINDS = { countdowns: ['Countdowns', 'mdi:timer-sand', '#30d158'], meals: ['Meals', 'mdi:silverware-fork-knife', '#ff9f0a'],
                   chores: ['Chores', 'mdi:check-circle-outline', '#64d2ff'] };
-    // a meal's word at the front of its title ("Dinner: Tacos"): the meal, and the title without it
-    var MEALS = ['breakfast', 'lunch', 'dinner', 'supper', 'snack', 'brunch'];
-    function mealOf(title) {
-      var m = /^\s*(breakfast|lunch|dinner|supper|snack|brunch)\s*[:\-–—]\s*(.+)$/i.exec(String(title || ''));
-      return m ? { meal: m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase(), what: m[2] } : { meal: '', what: String(title || '') };
+    // (2026-11-29, the owner: "add meals via a meal keyword ... Dinner, lunch, breakfast ... we only manage one calendar"): a
+    // meal is an event whose name has one of calendar.meal_words (or any event of the meals calendar) -- `words` those words.
+    // -> { meal: the word it has ("Dinner"), what: the name without "Dinner:" at its front, n: the word's place (the day's order) }
+    function mealOf(title, words) {
+      var t = String(title || ''), low = t.toLowerCase(), list = words || [], n = -1, w = '';
+      list.forEach(function (x, i) {
+        var lw = String(x || '').trim().toLowerCase();
+        if (n < 0 && lw && new RegExp('(^|[^a-z0-9])' + lw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z0-9])').test(low)) { n = i; w = String(x).trim(); }
+      });
+      var m = w ? new RegExp('^\\s*' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[:\\-–—]\\s*(.+)$', 'i').exec(t) : null;
+      return { meal: w ? w.charAt(0).toUpperCase() + w.slice(1) : '', what: m ? m[1] : t, n: n };
     }
     function setting(path, dflt) { var HS = window.hkSettings; var v = HS && HS.get ? HS.get(path) : null; return v == null ? dflt : v; }
     function people() { var HS = window.hkSettings; return HS && HS.calendarPeople ? HS.calendarPeople() : []; }
@@ -50,7 +56,9 @@
       _fetch() {
         var h = this.client, kind = this._kind();
         if (!h) return;
-        var t0 = day0(new Date()), cd = setting('calendar.countdowns', {}) || {}, ids = kind === 'meals' ? [setting('calendar.meals', '')].filter(Boolean) : calIds(h);
+        // (meals: the meals calendar, and every calendar while there are meal words -- a meal is wherever its word is)
+        var t0 = day0(new Date()), cd = setting('calendar.countdowns', {}) || {}, mealIds = [setting('calendar.meals', '')].concat((setting('calendar.meal_words', []) || []).length ? calIds(h) : []);
+        var ids = kind === 'meals' ? mealIds.filter(function (x, i, a) { return x && a.indexOf(x) === i; }) : calIds(h);
         var to = addDays(t0, kind === 'meals' ? 7 : kind === 'chores' ? 1 : cd.days || 120);
         var want = ids.join(',') + '|' + (+t0) + '|' + (+to) + '|' + store.ver + '|' + Math.floor(Date.now() / 3600000);
         if (!ids.length || want === this._have) return;
@@ -120,13 +128,17 @@
       }
       // MEALS: today's first (Breakfast, Lunch, Dinner by their words), then each coming day's
       _meals(Kit, k) {
-        var t0 = day0(new Date()), id = setting('calendar.meals', ''), out = [], self = this;
+        var t0 = day0(new Date()), id = setting('calendar.meals', ''), words = setting('calendar.meal_words', []) || [], out = [], self = this;
         for (var i = 0; i < 7; i++) {
+          var day = [];
           onDay(self._evs, addDays(t0, i)).forEach(function (e) {
-            if (out.some(function (x) { return x.e === e; })) return;
-            var m = mealOf(e.title);
-            out.push({ e: e, i: i, t: m.what, b: (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : DOW_LONG[addDays(t0, i).getDay()]) + (m.meal ? ' · ' + m.meal : '') });
+            if (out.some(function (x) { return x.e === e; }) || day.some(function (x) { return x.e === e; })) return;
+            var m = mealOf(e.title, words);
+            if (e.cal !== id && m.n < 0) return;
+            day.push({ e: e, i: i, n: m.n < 0 ? 99 : m.n, t: m.what, b: (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : DOW_LONG[addDays(t0, i).getDay()]) + (m.meal ? ' · ' + m.meal : '') });
           });
+          // (a day's meals in the words' order -- Breakfast, Lunch, Dinner -- then by time)
+          out = out.concat(day.sort(function (a, b) { return a.n - b.n || a.e.start - b.e.start; }));
         }
         this._shown = out.map(function (x) { return x.e; });
         var items = out.map(function (x, n) {
@@ -134,7 +146,8 @@
                    t: x.t, b: x.b, quiet: x.i > 0, label: x.t + ', ' + x.b, data: { ev: n } };
         });
         var rows = Kit.rows(k, 0, k.w, 70, k.h - k.E, k.w >= 600 ? 2 : 1, items);
-        var none = items.length ? '' : Kit.tx(k.X, 76, k.w - 2 * k.X, 'kb', esc(id ? 'No meals planned this week.' : 'Choose a meals calendar in Settings → Calendar.'), 'white-space:normal');
+        var none = items.length ? '' : Kit.tx(k.X, 76, k.w - 2 * k.X, 'kb', esc(id || words.length ? 'No meals planned this week. Add one as “Dinner: Tacos”.' :
+          'Add meal words or a meals calendar in Settings → Calendar.'), 'white-space:normal');
         return this._head(Kit, k, out.filter(function (x) { return x.i === 0; }).length ? 'Today’s planned' : '', rows.more) + rows.html + none;
       }
       // CHORES (2026-11-29, the owner: "add calendar events and mark them as chores...add glyphs"): a row a person -- their
@@ -155,7 +168,8 @@
         }).filter(function (r) { return r.n > 0 || (r.p.id && r.p.chores); });
         var RH = 72, y0 = 70, fit = Math.max(1, Math.floor((k.h - k.E - y0) / RH)), o = '', ink2 = Kit.v('ink-2', 'rgba(255,255,255,0.68)');
         rows.slice(0, fit).forEach(function (r, j) {
-          var y = y0 + j * RH, c = pRgb(r.p), keys = r.mine.slice(0, Math.max(0, Math.floor((k.w - k.X - 200) / 44)));
+          // (Everyone's keys a neutral gray: its white would vanish on a light card)
+          var y = y0 + j * RH, c = r.p.id ? pRgb(r.p) : [142, 142, 147], keys = r.mine.slice(0, Math.max(0, Math.floor((k.w - k.X - 200) / 44)));
           var pic = r.p.id ? face(r.p, h, 44) : '<span style="display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:' +
             Kit.v('key-strong', 'rgba(255,255,255,.24)') + '">' + Kit.glyph('mdi:home', 24, '#fff', true) + '</span>';
           o += Kit.box(k.X, y + (RH - 44) / 2, 44, 44, '', 'pointer-events:none', pic);
@@ -166,8 +180,10 @@
             var m = HS.eventMark(e.title, e.uid), isDone = HS.choreDone(e.title, e.uid, today), x = k.w - k.X - (keys.length - i) * 44 + 4;
             o += '<button type="button" class="hit" data-notap data-chore="' + chores.indexOf(e) + '" aria-pressed="' + isDone + '" aria-label="' + esc(e.title + (isDone ? ', done' : '')) +
               '" style="' + Kit.st(x, y + (RH - 40) / 2, 40, 40) + 'border-radius:12px;display:flex;align-items:center;justify-content:center;background:' +
-              (isDone ? 'rgb(' + c.join(',') + ')' : 'rgba(' + c.join(',') + ',0.24)') + ';color:#fff">' +
-              (m.glyph ? Kit.glyph(m.glyph, 22, '#fff', true) : '<span class="kb" style="color:#fff">' + esc(e.title.charAt(0)) + '</span>') +
+              (isDone ? 'rgb(' + c.join(',') + ')' : 'rgba(' + c.join(',') + ',0.18)') + ';color:#fff">' +
+              // (to do: the glyph in the person's color on its tint; done: white on the color -- each reads on a light card and on glass)
+              (m.glyph ? Kit.glyph(m.glyph, 22, isDone ? '#fff' : 'rgb(' + c.join(',') + ')', true)
+                : '<span class="kb" style="font-weight:700;color:' + (isDone ? '#fff' : 'rgb(' + c.join(',') + ')') + '">' + esc(e.title.charAt(0)) + '</span>') +
               (isDone ? '<span style="position:absolute;right:-3px;top:-3px;width:16px;height:16px;border-radius:50%;background:#fff;display:flex">' +
                 Kit.glyph('mdi:check', 16, 'rgb(' + c.join(',') + ')', true) + '</span>' : '') + '</button>';
           });
@@ -190,6 +206,5 @@
 
     // what the shell and the later parts use of this one
     K.HkFamilyCard = HkFamilyCard; K.mealOf = mealOf;
-    void MEALS;
   };
 })();

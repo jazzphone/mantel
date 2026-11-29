@@ -1002,6 +1002,10 @@ HOUSE: dict[str, Callable[[Any], Any]] = {
     "calendar.chores_done": calendar_chores_done,
     "calendar.countdowns": _calendar_countdowns,
     "calendar.meals": _entity("calendar"),
+    # (2026-11-29, the owner: "add meals via a meal keyword ... Dinner, lunch, breakfast ... a Chore keyword too ... we only manage
+    # one calendar"): an event whose name has one of these words is a meal, or a chore, in whichever calendar it is
+    "calendar.meal_words": _list_of_words(10),
+    "calendar.chore_words": _list_of_words(10),
     "calendar.view": _choice(CAL_VIEWS),
     "calendar.week_style": _choice(CAL_WEEK_STYLES),
     "calendar.hours": _calendar_hours,
