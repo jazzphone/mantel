@@ -1048,7 +1048,8 @@
               esc(whole ? 'All day' : e.start < a ? 'Until ' + time(e.end) : span(e)) + '</i></button>';
           }).join('');
           var lbl = DOW_LONG[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate();
-          return '<div class="panel wcd' + (today ? ' today' : '') + '" data-n="' + evs.length + '"><button class="dh2" data-a="day" data-v="' + ymd(d) + '" aria-label="' + esc(lbl) + '"><span class="dn">' + d.getDate() +
+          return '<div class="panel wcd' + (today ? ' today' : '') + '" data-n="' + evs.length + '"><button class="dh2" data-a="day" data-v="' + ymd(d) + '" aria-label="' + esc(lbl) +
+            '"><span class="dn">' + d.getDate() +
             '</span><span class="dw"><b>' + DOW[d.getDay()] + '</b><i>' + (evs.length ? evs.length + (evs.length === 1 ? ' event' : ' events') : 'Nothing yet') + '</i></span></button>' + cards +
             (evs.length ? '<button class="mo" data-a="day" data-v="' + ymd(d) + '"' + (evs.length > n ? '' : ' style="display:none"') + '>+' + (evs.length - n) + ' more</button>' : '') +
             (writable(h).length ? '<button class="ad2" data-a="addon" data-v="' + ymd(d) + '" aria-label="Add an event on ' + esc(lbl) + '">' + IC.plus + ' Add</button>' : '') + '</div>';
