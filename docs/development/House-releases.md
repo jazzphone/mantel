@@ -1333,6 +1333,17 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Hotfix `0.1.170-main.0e267045c`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
   disk 47%.
 
+## Hotfix 0.1.170-main.7ec361c46 (2026-11-29)
+
+- The owner: "Yes, hotfix it". The house ran hotfix 0.1.170-main.ec429361c (read on the LXC before building); main since then
+  carries only its record (8693af97) and this, which ships:
+  - Page swipe: nothing moves once a page lands (7ec361c4) -- Energy's range bar and Security's keypad no longer drop 94 px,
+    Home waits at its landed size with its Side Pane band riding in beside it, Weather's forecast lines hold their room.
+- Before: hk-frontend-js, quick 7/7 on 7ec361c4 (the pre-push run); every page swiped both ways on the Kitchen tablet with
+  the build served to its page, 18 points each followed for 3.5 s: none moved.
+- Hotfix `0.1.170-main.7ec361c46`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
+  disk 47%; web build 1c1e904d7fc5f9bd, the one swept on the tablet.
+
 ## Hotfix 0.1.170-main.ec429361c (2026-11-29)
 
 - The owner: "Yes, hotfix it". The house ran hotfix 0.1.170-main.02fdd3a01 (read on the LXC before building); main since then
