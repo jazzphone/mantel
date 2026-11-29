@@ -458,13 +458,15 @@
     _fetch(ids, from, to) {
       var K = window.hkCalendar, c = this.client;
       if (!K || !c) return;
-      var want = ids.join(',') + '|' + (+from) + '|' + (+to) + '|' + Math.floor(Date.now() / (5 * MINUTE));
+      // (the words kept off the main calendar, Settings -> Calendar's "Show On Main Calendar": a change reads again)
+      var HS = window.hkSettings, off = HS && HS.get ? JSON.stringify(HS.get('calendar.off_main') || []) : '';
+      var want = ids.join(',') + '|' + (+from) + '|' + (+to) + '|' + Math.floor(Date.now() / (5 * MINUTE)) + '|' + off;
       if (want === this._have) return;
       this._have = want;
       var self = this;
       K.load(c, ids, from, to).then(function (/** @type {any} */ got) {
         if (self._have !== want) return;
-        self._evs = got.evs; self._failed = got.failed || []; self._loaded = true; self._n++;
+        self._evs = got.evs.filter(function (/** @type {any} */ e) { return !HS || !HS.onMain || HS.onMain(e.title); }); self._failed = got.failed || []; self._loaded = true; self._n++;
         self.redraw();
       });
     }

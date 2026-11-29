@@ -182,6 +182,12 @@ P.ORDER.forEach(function (k) {
   });
 });
 ok('every section draws at every size, saying its kind and size', bad.length === 0, bad);
+// SHOW ON MAIN CALENDAR (2026-11-29, the owner: "the Side Pane calendar doesn't seem to follow the ... remove from main calendar rules"):
+// the pane is a main calendar, so a word kept off it keeps its events out of the pane
+window.hkSettings.onMain = function (t) { return !/Bins/.test(t); };
+ok('a word off the main calendar: its events not in the pane', (function () { var h = X.SEC.calendar('more', { kind: 'calendar' }, client, ctx);
+  return h.indexOf('Pumpkin carving') > 0 && h.indexOf('Bins out') < 0; })());
+delete window.hkSettings.onMain;
 // A SLOT THAT SWITCHES (2026-11-28, the owner: "maybe I want Now Playing for Music, but switch to a camera when there is motion")
 (function () {
   var st = Object.assign({}, client.states), c2 = Object.assign({}, client, { states: st }), has = function (s) { return X.has(c2, s); };

@@ -116,7 +116,7 @@
 
   var addDays, addMonths, askDelete, bars, bigTime, calIds, calName, can, changed, closeSheet, create, day0, DAY_MS,
       DOW, DOW_LONG, dows, edge, edit_, eventStyle, evRgb, failedLine, FLAT_EVENT_CSS, fromAny, HkCalendarCard,
-      HkCalendarPaneCard, HkFamilyCard, HkTodoCard, hourLabel, howLong, IC, isoLocal, lanes, load, longDay, MON, MON3, newAt, norm,
+      HkCalendarPaneCard, HkFamilyCard, HkTodoCard, hourLabel, howLong, IC, isoLocal, lanes, load, longDay, MON, MON3, newAt, norm, notWho,
       onDay, ownDay, parseYmd, payload, remove, repeatLabel, rgba, rgbOf, sameDay, setWeekStart, show, soon, span,
       store, time, tshort, update, weekStart, whenDetail, WHITE, writer, ymd;
   function kit() {
@@ -134,7 +134,7 @@
     FLAT_EVENT_CSS = K.FLAT_EVENT_CSS; fromAny = K.fromAny; HkCalendarCard = K.HkCalendarCard;
     HkCalendarPaneCard = K.HkCalendarPaneCard; HkTodoCard = K.HkTodoCard; HkFamilyCard = K.HkFamilyCard; hourLabel = K.hourLabel;
     howLong = K.howLong; IC = K.IC; isoLocal = K.isoLocal; lanes = K.lanes; load = K.load; longDay = K.longDay;
-    MON = K.MON; MON3 = K.MON3; newAt = K.newAt; norm = K.norm; onDay = K.onDay; ownDay = K.ownDay;
+    MON = K.MON; MON3 = K.MON3; newAt = K.newAt; norm = K.norm; notWho = K.notWho; onDay = K.onDay; ownDay = K.ownDay;
     parseYmd = K.parseYmd; payload = K.payload; remove = K.remove; repeatLabel = K.repeatLabel; rgba = K.rgba;
     rgbOf = K.rgbOf; sameDay = K.sameDay; setWeekStart = K.setWeekStart; show = K.show; soon = K.soon; span = K.span;
     store = K.store; time = K.time; tshort = K.tshort; update = K.update; weekStart = K.weekStart;
@@ -635,7 +635,8 @@
       show: show, edit: edit_, newAt: newAt, close: closeSheet, askDelete: askDelete, fromAny: fromAny,
       // tests
       _: { failedLine: failedLine, bigTime: bigTime, longDay: longDay, norm: norm, onDay: onDay, ownDay: ownDay, lanes: lanes, bars: bars, payload: payload, isoLocal: isoLocal, ymd: ymd,
-           weekStart: weekStart, setWeekStart: setWeekStart, dows: dows, addMonths: addMonths, span: span, soon: soon, tshort: tshort, store: store }
+           weekStart: weekStart, setWeekStart: setWeekStart, dows: dows, addMonths: addMonths, span: span, soon: soon, tshort: tshort, store: store,
+           notWho: notWho }
     };
   });
   });

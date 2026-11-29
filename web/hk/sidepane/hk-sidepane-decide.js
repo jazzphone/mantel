@@ -435,7 +435,9 @@
     function allDay(e) { return !!e.allDay; }
     function calComing() {
       var now = Date.now();
-      return (CAL.evs || []).filter(function (e) { return evEnd(e).getTime() > now; })
+      // (the words kept off the main calendar, Settings -> Calendar's "Show On Main Calendar": the pane is a main calendar too)
+      var S = HS();
+      return (CAL.evs || []).filter(function (e) { return evEnd(e).getTime() > now && (!S || !S.onMain || S.onMain(e.title)); })
         .sort(function (a, b) { return evStart(a) - evStart(b); });
     }
     function calSoon() {

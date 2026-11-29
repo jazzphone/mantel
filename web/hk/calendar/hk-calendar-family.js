@@ -43,6 +43,16 @@
         (pic ? '<img alt="" src="' + esc(pic) + '" style="width:100%;height:100%;object-fit:cover;display:block">' : esc(p.name.charAt(0).toUpperCase())) + '</span>';
     }
     function TD() { return window.hkSidePane && window.hkSidePane.todo; }
+    // a meal's name drawn as a row's title (20 / 600): its width, by the page's own font where it can be measured
+    var _mc = null;
+    function mealWidth(t) {
+      try {
+        if (!_mc) { _mc = document.createElement('canvas').getContext('2d'); }
+        var fam = getComputedStyle(document.documentElement).getPropertyValue('--hk-font-body').trim() || '-apple-system,BlinkMacSystemFont,sans-serif';
+        _mc.font = '600 20px ' + fam;
+        return _mc.measureText(String(t)).width;
+      } catch (e) { return String(t).length * 11; }
+    }
     function ymdOf(d) { return d.getFullYear() + '-' + (d.getMonth() < 9 ? '0' : '') + (d.getMonth() + 1) + '-' + (d.getDate() < 10 ? '0' : '') + d.getDate(); }
 
     // A CHORE'S DAY, its complete-by (2026-11-29, the owner: "a week of chores ... with the date it was put on, as the complete by
@@ -54,6 +64,19 @@
       (setting('calendar.chore_words', []) || []).forEach(function (w) {
         var m = new RegExp('^\\s*' + String(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:e?s)?\\s*[:\\-–—]\\s*(.+)$', 'i').exec(out);
         if (m) out = m[1];
+      });
+      return out;
+    }
+    // a chore on its person's own list without their name in it ("Trash Emma" is Trash on Emma's list): their keywords taken out
+    // where something is left (2026-11-29, the review: the names cut off on a Tall list, each saying whose it is)
+    function notWho(name, p) {
+      var out = String(name || '');
+      ((p && p.keywords) || (p && p.name ? [p.name] : [])).forEach(function (w) {
+        var q = String(w || '').trim();
+        if (!q) return;
+        var t = out.replace(new RegExp('(^|\\s)' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:[’\']s)?(?=\\s|$|[:,\\-–—])', 'ig'), ' ')
+          .replace(/^[\s:,\-–—]+|[\s:,\-–—]+$/g, '').replace(/\s{2,}/g, ' ');
+        if (t) out = t;
       });
       return out;
     }
@@ -162,42 +185,92 @@
               'px;color:#30d158">' + (x0 ? (x0.d === 0 ? 'Today' : x0.d) : '–') + '</span>', x0 ? x0.e.title : 'Countdowns',
               x0 ? (x0.d === 0 ? 'Is today' : x0.d === 1 ? 'day to go' : 'days to go') : 'Nothing ahead'));
         }
+        // (2026-11-29, the review: on Tall and in Wide's two columns the number's column cut every name, "Mountai…", "Thu, Dec …"):
+        // where a column is under 300 px the days to go go under the name, in green, beside its date -- the name takes the width
+        var cols = this._cellSize() === 'W' || k.w >= 600 ? 2 : 1, narrow = (k.w - 2 * k.X) / cols < 300;
+        var date = function (x) { return DOW_LONG[x.e.start.getDay()].slice(0, 3) + ', ' + MON3[x.e.start.getMonth()] + ' ' + x.e.start.getDate(); };
+        // (a one-column narrow block: the month and day alone, the days to go beside it say the rest)
+        var tight = narrow && cols === 1, dateN = function (x) { return tight ? MON3[x.e.start.getMonth()] + ' ' + x.e.start.getDate() : date(x); };
         var items = list.map(function (x, n) {
+          if (narrow) {
+            var left = x.d === 0 ? 'Today' : x.d + (x.d === 1 ? ' day' : ' days');
+            return { t: x.e.title, b: '<span style="color:#30d158;font-weight:600">' + esc(left) + '</span> · ' + esc(dateN(x)), bHtml: true,
+                     label: x.e.title + ', ' + left + ', ' + date(x), data: { ev: n } };
+          }
           // (today's: the word, not a 0)
           var fig = x.d === 0 ? '<span class="kt" style="color:#30d158;width:56px;text-align:right;display:block">Today</span>'
             : '<span class="kh num" style="font-size:30px;color:#30d158;width:56px;text-align:right;display:block">' + x.d + '</span>';
           return { lead: fig, lw: 56, lh: 32, t: x.e.title,
-                   b: when(x), label: x.e.title + ', ' + x.d + (x.d === 1 ? ' day' : ' days') + ', ' + when(x), data: { ev: n } };
+                   b: x.d === 0 ? date(x) : when(x), label: x.e.title + ', ' + x.d + (x.d === 1 ? ' day' : ' days') + ', ' + when(x), data: { ev: n } };
         });
         // (Wide: two columns of 54 px rows, as the Calendar block's)
         var rows = this._cellSize() === 'W' ? Kit.rows(k, 0, k.w, 70, k.h - k.E, 2, items, 54) : Kit.rows(k, 0, k.w, 70, k.h - k.E, k.w >= 600 ? 2 : 1, items);
         var none = items.length ? '' : Kit.tx(k.X, 76, k.w - 2 * k.X, 'kb', esc(words.length ? 'Nothing ahead with ' + (cd.words || []).slice(0, 3).join(', ') + ' in its title.' :
           'Choose countdown words in Settings → Calendar.'), 'white-space:normal');
-        return this._head(Kit, k, items.length ? items.length + ' ahead' : '', rows.more) + rows.html + none;
+        // (under 300 px what is cut goes on the line under the title, as the chores', so "Countdowns" is never cut for it)
+        var sub = items.length ? items.length + ' ahead' + (k.w < 300 && rows.more ? ' · +' + rows.more : '') : '';
+        return this._head(Kit, k, sub, k.w < 300 ? 0 : rows.more) + rows.html + none;
       }
-      // MEALS: today's first (Breakfast, Lunch, Dinner by their words), then each coming day's
+      // MEALS UNDER THEIR DAY (2026-11-29, the owner on the Tall block: "not thrilled with the layout ... I'm not sure what the dot on
+      // the left represents"): as the Side Pane's calendar (the day before its events as a header, not a second line) and HomeView's
+      // list -- each day's name once (Today in the meals' orange), its meals under it by name, a name on up to two lines rather than cut;
+      // the meal word only where it says something: beside the day when the day has one meal ("Today · Dinner"), under each meal when it
+      // has several, never when the meal is only its word ("Lunch"). No dot, no lead column: the words take the width. Columns from 380 px.
       _meals(Kit, k) {
-        var t0 = day0(new Date()), id = setting('calendar.meals', ''), words = setting('calendar.meal_words', []) || [], out = [], self = this;
+        var t0 = day0(new Date()), id = setting('calendar.meals', ''), words = setting('calendar.meal_words', []) || [], days = [], self = this, seen = [];
         for (var i = 0; i < 7; i++) {
           var day = [];
           onDay(self._evs, addDays(t0, i)).forEach(function (e) {
-            if (out.some(function (x) { return x.e === e; }) || day.some(function (x) { return x.e === e; })) return;
+            if (seen.indexOf(e) >= 0) return;
             var m = mealOf(e.title, words);
             if (e.cal !== id && m.n < 0) return;
-            day.push({ e: e, i: i, n: m.n < 0 ? 99 : m.n, t: m.what, b: (i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : DOW_LONG[addDays(t0, i).getDay()]) + (m.meal ? ' · ' + m.meal : '') });
+            seen.push(e);
+            day.push({ e: e, n: m.n < 0 ? 99 : m.n, t: m.what, meal: m.what.trim().toLowerCase() === m.meal.toLowerCase() ? '' : m.meal });
           });
           // (a day's meals in the words' order -- Breakfast, Lunch, Dinner -- then by time)
-          out = out.concat(day.sort(function (a, b) { return a.n - b.n || a.e.start - b.e.start; }));
+          if (day.length) days.push({ i: i, list: day.sort(function (a, b) { return a.n - b.n || a.e.start - b.e.start; }) });
         }
-        this._shown = out.map(function (x) { return x.e; });
-        var items = out.map(function (x, n) {
-          return { lead: '<span style="display:block;width:10px;height:10px;border-radius:50%;background:' + (x.i === 0 ? '#ff9f0a' : 'rgba(255,255,255,0.32)') + '"></span>', lw: 10, lh: 10,
-                   t: x.t, b: x.b, quiet: x.i > 0, label: x.t + ', ' + x.b, data: { ev: n } };
+        var all = [];
+        days.forEach(function (d) { d.list.forEach(function (x) { x.ev = all.length; all.push(x.e); }); });
+        this._shown = all;
+        if (!all.length) {
+          return this._head(Kit, k, '', 0) + Kit.tx(k.X, 76, k.w - 2 * k.X, 'kb', esc(id || words.length ? 'No meals planned this week. Add one as “Dinner: Tacos”.' :
+            'Add meal words or a meals calendar in Settings → Calendar.'), 'white-space:normal');
+        }
+        var GAP = 24, cols = k.w >= 560 ? 3 : k.w >= 380 ? 2 : 1, cw = (k.w - 2 * k.X - (cols - 1) * GAP) / cols, yTop = 76, yMax = k.h - k.X;
+        var HDR = 22, LINE = 24, SUB = 22, ROWPAD = 10, DAYGAP = 14, col = 0, y = yTop, o = '', shown = 0, orange = KINDS.meals[2];
+        // a name's lines at its width (20 / 600, the kit's row title), two at most
+        var lines = function (t) { return mealWidth(t) > cw ? 2 : 1; };
+        var dayName = function (n) { return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : DOW_LONG[addDays(t0, n).getDay()]; };
+        var stop = false;
+        days.forEach(function (d) {
+          if (stop) return;
+          var one = d.list.length === 1 && d.list[0].meal, head = dayName(d.i) + (one ? ' · ' + d.list[0].meal : '');
+          d.list.forEach(function (x, j) {
+            if (stop) return;
+            var ln = lines(x.t), sub = !one && x.meal, rh = ln * LINE + (sub ? SUB : 0) + ROWPAD, needHead = j === 0 || y === yTop;
+            var need = (needHead ? HDR : 0) + rh;
+            if (y + need > yMax) {
+              // the next column, the day named again at its top; none left: the rest are "N more"
+              if (++col >= cols) { stop = true; return; }
+              y = yTop; needHead = true;
+            }
+            var cx = k.X + col * (cw + GAP);
+            if (needHead) {
+              if (y > yTop && j === 0) y += DAYGAP - ROWPAD;
+              o += Kit.tx(cx, y, cw, 'kl', esc(head), d.i === 0 ? 'color:' + orange : '');
+              y += HDR;
+            }
+            o += '<button type="button" class="row" data-notap data-ev="' + x.ev + '" aria-label="' + esc(x.t + ', ' + head + (sub ? ', ' + x.meal : '')) + '" style="' +
+              Kit.st(cx - 6, y, cw + 12, rh) + 'border-radius:12px"></button>';
+            o += Kit.tx(cx, y + 2, cw, 'kt', esc(x.t), 'pointer-events:none' + (ln > 1 ? ';white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;' +
+              'height:' + 2 * LINE + 'px' : ''));
+            if (sub) o += Kit.tx(cx, y + 2 + ln * LINE, cw, 'kb', esc(x.meal), 'pointer-events:none');
+            y += rh;
+            shown++;
+          });
         });
-        var rows = Kit.rows(k, 0, k.w, 70, k.h - k.E, k.w >= 600 ? 2 : 1, items);
-        var none = items.length ? '' : Kit.tx(k.X, 76, k.w - 2 * k.X, 'kb', esc(id || words.length ? 'No meals planned this week. Add one as “Dinner: Tacos”.' :
-          'Add meal words or a meals calendar in Settings → Calendar.'), 'white-space:normal');
-        return this._head(Kit, k, out.filter(function (x) { return x.i === 0; }).length ? 'Today’s planned' : '', rows.more) + rows.html + none;
+        return this._head(Kit, k, all.length + (all.length === 1 ? ' meal' : ' meals') + ' this week', all.length - shown) + o;
       }
       // CHORES (2026-11-29, the owner: "add calendar events and mark them as chores...add glyphs"): a row a person -- their
       // picture, their name and how much is done -- and the week's chores as glyph keys at the right: the calendar's events marked
@@ -305,7 +378,7 @@
       // Trash) -- the ones to do first; then their to-do list's (ticked off on the list itself)
       _choreList(Kit, k, h, r, c, t0, chores, back, sz) {
         var HS = window.hkSettings, o = '', col = 'rgb(' + c.join(',') + ')';
-        var items = r.mine.map(function (e) { return { e: e, t: choreName(e.title), done: choreIsDone(e), g: HS.eventMark(e.title, e.uid).glyph, due: dueWord(e, t0) }; })
+        var items = r.mine.map(function (e) { return { e: e, t: notWho(choreName(e.title), r.p), done: choreIsDone(e), g: HS.eventMark(e.title, e.uid).glyph, due: dueWord(e, t0) }; })
           .concat(r.left.map(function (it) { return { it: it, t: it.summary, done: false, g: '' }; }))
           .sort(function (a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0); });
         var dn = items.filter(function (x) { return x.done; }).length;
@@ -356,6 +429,6 @@
     }
 
     // what the shell and the later parts use of this one
-    K.HkFamilyCard = HkFamilyCard; K.mealOf = mealOf;
+    K.HkFamilyCard = HkFamilyCard; K.mealOf = mealOf; K.notWho = notWho;
   };
 })();

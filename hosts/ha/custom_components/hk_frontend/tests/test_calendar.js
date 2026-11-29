@@ -291,6 +291,10 @@ H.run('CALENDAR', [
     HS._apply(s);
     H.eq('words off the main calendar: their events, singular or plural, any case; the rest stay',
       ['Dinner - Pizza', 'Chore: dishes', 'Emma Chores', 'Dinnertime party', 'Piano Lesson'].map(function (t) { return HS.onMain(t); }), [false, false, false, true, true]);
+    // A PERSON'S OWN LIST without their name in each chore (2026-11-29, the review: "Trash Emma" cut off on a Tall list)
+    var emma = { name: 'Emma', keywords: ['Emma'] };
+    H.eq('a person’s name out of their chores, where something is left',
+      ['Trash Emma', 'Emma’s room', 'Emma: dishes', 'Emma', 'Emmaline’s bike'].map(function (t) { return U.notWho(t, emma); }), ['Trash', 'room', 'dishes', 'Emma', 'Emmaline’s bike']);
     HS._apply(HK_SAMPLE_SETTINGS);
     H.eq('the screensaver’s defaults carry the pane, off, for two days', [HS.DEFAULTS.look.saver.calendar, HS.DEFAULTS.look.saver.calendar_days], [false, 2]);
   },

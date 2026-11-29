@@ -1391,7 +1391,10 @@
     try {
       K.load(client, ids, from, to).then(function (got) {
         if (n !== CAL.n) return;
-        done(); CAL.evs = (got && got.evs) || []; CAL.at = Date.now(); CAL.failAt = 0;
+        // (the words kept off the main calendar, Settings -> Calendar's "Show On Main Calendar")
+        var HS = window.hkSettings;
+        CAL.evs = ((got && got.evs) || []).filter(function (e) { return !HS || !HS.onMain || HS.onMain(e.title); });
+        done(); CAL.at = Date.now(); CAL.failAt = 0;
         CAL.watchers.slice().forEach(function (f) { f(); });
       }, function () { if (n === CAL.n) { done(); CAL.failAt = Date.now(); } });
     } catch (e) { done(); CAL.failAt = now; }
