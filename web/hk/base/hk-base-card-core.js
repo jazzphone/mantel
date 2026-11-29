@@ -1238,6 +1238,8 @@
         }
         // a washer's or dryer's sheet (hk-laundry.js); the Intercom Button: `#intercom` loads the sheet's code and opens it (hk-loader.js), or again
         if (action === 'laundry' && window.hkLaundry && window.hkLaundry.open(spec.machine, this.client)) return;
+        // a Flowprint fixture's sheet (hk-water.js, phase 38)
+        if (action === 'water_fixture' && window.hkWater && window.hkWater.open(spec.entity || (this._config || {}).entity, this.client)) return;
           if (action === 'intercom') { var I = window.hkIntercom; if (location.hash === '#intercom' && I && I.open) I.open({ hashed: true }); else location.hash = '#intercom'; return; }
         if (action === 'navigate' && spec.navigation_path) {
           navigate(navPath(spec), this);

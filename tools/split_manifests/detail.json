@@ -384,6 +384,26 @@
         "restoreGroup",
         "openSheet"
       ]
+    },
+    {
+      "name": "hk-sheet-water",
+      "title": "The water sheets: a Flowprint fixture's day and week, and the review of what Flowprint found (phase 38, docs/phase38/PLAN.md)",
+      "members": [
+        "waterVar",
+        "WARN",
+        "FAIL",
+        "WATER_CSS",
+        "unitOf",
+        "amt",
+        "mins",
+        "whenOf",
+        "ONE",
+        "MANY",
+        "uses",
+        "WaterFixturePanel",
+        "CONF",
+        "WaterReviewPanel"
+      ]
     }
   ],
   "wait_all": true,

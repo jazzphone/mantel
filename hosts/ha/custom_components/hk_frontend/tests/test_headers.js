@@ -362,5 +362,51 @@ H.run('page headers', [
     k.setConfig({ type: 'custom:hk-alarm-keypad-card', entity: 'alarm_control_panel.house', boxed: true, entries: ['binary_sensor.door'] });
     k.hass = house.hass();
     H.ok('its own plate, titled', !!k._root.querySelector('hk-plate.kp') || /kp/.test(JSON.stringify(Object.keys(k._root))), 'boxed');
+  },
+
+  function () {
+    // FLOWPRINT'S DAY (phase 38): its own hours stacked by kind, the figure in the house's unit, a usual day, Where It Went
+    // biggest first, N to Review; the supply card's leak line. A fictional house.
+    H.section('Water: Flowprint');
+    var hours = []; for (var i = 0; i < 24; i++) hours.push({});
+    hours[7] = { shower: 60, toilet: 6 }; hours[8] = { faucet: 4 };
+    var house = H.house({
+      'sensor.flowprint_water_today': ['18.6', { unit_of_measurement: 'gal', hours: hours, usual_day_liters: 500,
+        fixtures: [{ name: 'Hall Bath Shower', kind: 'shower', liters: 60, uses: 1, fixture_id: 'f1' },
+                   { name: 'Hall Bath Toilet', kind: 'toilet', liters: 6, uses: 1, fixture_id: 'f2' },
+                   { name: 'Other', kind: 'other', liters: 4, uses: 2, fixture_id: null }] }],
+      'sensor.hall_bath_shower_water_today': ['15.9', { unit_of_measurement: 'gal', fixture_id: 'f1', kind: 'shower', uses_today: 1 }],
+      'sensor.flowprint_to_review': ['2', {}],
+      'binary_sensor.flowprint_continuous_flow': ['off', {}], 'binary_sensor.flowprint_trickle': ['off', {}],
+      'valve.main': ['open', { device_class: 'water' }]
+    });
+    var hass = function () {
+      var h = house.hass();
+      h.devices = { fp: { name: 'Flowprint' }, d1: { name: 'Hall Bath Shower', via_device_id: 'fp' } };
+      h.entities = { 'sensor.flowprint_water_today': { platform: 'flowprint', translation_key: 'water_today', device_id: 'fp' },
+                     'sensor.hall_bath_shower_water_today': { platform: 'flowprint', translation_key: 'water_today', device_id: 'd1' } };
+      return h;
+    };
+    var card = H.make('hk-water-day-card');
+    card.setConfig({ type: 'custom:hk-water-day-card', flowprint: 'sensor.flowprint_water_today', review: 'sensor.flowprint_to_review' });
+    card.hass = hass();
+    var html = drawn(card);
+    H.ok('Flowprint\'s day: the state in its unit (19, the card\'s own rounding), the uses, a usual day in gallons (500 L = 132)',
+         html.indexOf('>19<u>gal today</u>') > 0 && html.indexOf('4 uses') > 0 && html.indexOf('usually 132 gal a day') > 0, html.slice(0, 600));
+    H.ok('...Where It Went: biggest first, a bathroom\'s fixture by its room\'s first word, a kept fixture opens its sheet, Other has no sensor of its own here',
+         html.indexOf('>Hall Shower<') > 0 && html.indexOf('Hall Shower') < html.indexOf('Hall Toilet') && html.indexOf('data-fx="sensor.hall_bath_shower_water_today"') > 0 &&
+         /<button type="button" disabled><span class="n">Other/.test(html), html);
+    H.ok('...its title row says 2 to Review', html.indexOf('data-review>2 to Review</button>') > 0);
+    H.ok('...the hour stacked by kind, in the kinds\' chart colors', html.indexOf(window.hkWater.chartColor('shower')) > 0 && html.indexOf(window.hkWater.chartColor('toilet')) > 0);
+    var sup = H.make('hk-water-supply-card');
+    sup.setConfig({ type: 'custom:hk-water-supply-card', entity: 'valve.main', checks: ['binary_sensor.flowprint_continuous_flow', 'binary_sensor.flowprint_trickle'] });
+    sup.hass = hass();
+    H.ok('the supply card: No Leaks while every check is clear', drawn(sup).indexOf('<b>No Leaks</b><span>2 checks clear</span>') > 0, drawn(sup).slice(0, 300));
+    house.set('binary_sensor.flowprint_trickle', 'on', { details: 'A trickle for 2 hours' });
+    sup.hass = hass();
+    H.ok('...a check on: Leak Alert and what it says', drawn(sup).indexOf('Leak Alert</b><span>A trickle for 2 hours</span>') > 0, drawn(sup).slice(0, 400));
+    var plain = H.make('hk-water-day-card');
+    plain.setConfig({ type: 'custom:hk-water-day-card' });
+    H.ok('without Flowprint the day card reads nothing new', plain._ids().length === 0);
   }
 ]);

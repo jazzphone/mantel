@@ -59,7 +59,7 @@
                'hk-sheet-climate.js', 'hk-sheet-media.js', 'hk-sheet-sensor.js', 'hk-detail-accessory-pane.js',
                'hk-sheet-controls.js', 'hk-sheet-generic.js', 'hk-sheet-vacuum.js', 'hk-sheet-appliances.js',
                'hk-sheet-waterheater.js', 'hk-sheet-security.js', 'hk-sheet-laundry.js', 'hk-sheet-tv.js',
-               'hk-sheet-group.js'];
+               'hk-sheet-group.js', 'hk-sheet-water.js'];
   var PARTS_TRIES = 6;
   function partKey(file) { return file.replace(/\.js$/, ''); }
   function partsSettle(err) {

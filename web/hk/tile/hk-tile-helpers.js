@@ -425,15 +425,12 @@
       // `brightness` and `humidity` are handled before this table -- they read
       // attributes, not just the state, so they are not state->text maps.
       open_closed: { map: { on: 'Open', off: 'Closed' }, dflt: 'sentence' },
-      // MOISTURE. The default is deliberately NOT 'sentence' -- it would render
-      // "Unknown", and for many leak sensors unknown is the ORDINARY state, not
-      // a fault. Sleepy battery Zigbee devices only report on a
-      // change, so they sit at `unknown` from one restart to the next and read
-      // that way for days at a time. "No Report" says the honest thing (nothing
-      // has come in) without implying the device is broken. The distinction
-      // matters because it is the whole reason the Water page can be a status
-      // list at all.
-      leak: { map: { on: 'Leak Detected', off: 'Dry' }, dflt: 'No Report' },
+      // MOISTURE. For many leak sensors unknown is the ORDINARY state, not a
+      // fault: sleepy battery devices report only when they see water, so they
+      // sit at `unknown` from one restart to the next. Unknown reads Dry (the
+      // owner, 2026-11-29: "Unknown is fine...they just don't update this
+      // status unless they detect water"); anything else unexpected, No Report.
+      leak: { map: { on: 'Leak Detected', off: 'Dry', unknown: 'Dry' }, dflt: 'No Report' },
       alarm: {
         map: {
           armed_home: 'Home', armed_away: 'Away', armed_night: 'Night',

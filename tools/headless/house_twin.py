@@ -173,6 +173,8 @@ def twin_house(ha: dict) -> None:
                           for st in ha["states"]})
     gallery.FLOORS[:] = [{"floor_id": f["floor_id"], "name": f["name"], "level": f.get("level")} for f in reg.get("floor", [])]
     gallery.ROOMS[:] = [(a["area_id"], a["name"], a.get("floor_id")) for a in reg.get("area", [])]
+    gallery.REGISTRY.clear()
+    gallery.REGISTRY.update({"entity": reg.get("entity", []), "device": reg.get("device", [])})
 
 
 def grid_entities(docs: list[dict], screen: str) -> list[str]:
