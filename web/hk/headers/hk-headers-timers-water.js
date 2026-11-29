@@ -345,8 +345,11 @@
         var rv = c.review && h.states[c.review], nRev = rv ? Number(rv.state) || 0 : 0;
         // RUNNING NOW (Flowprint 0.2.7): while water runs, what Flowprint takes it for -- a tap says what it really is
         var nw = c.now && h.states[c.now], running = !!(nw && nw.attributes && nw.attributes.running);
+        // (nothing to review, but fixtures a room was said to have that aren't found yet: those, to Teach)
+        var nNf = rv && rv.attributes && Array.isArray(rv.attributes.not_found) ? rv.attributes.not_found.length : 0;
         var right = running ? '<button class="rv run" type="button" data-now><i></i>' + esc(nw.state === 'Not sure' ? 'Water Running' : nw.state) + '</button>' :
-          nRev ? '<button class="rv" type="button" data-review>' + nRev + ' to Review</button>' : '<span>Today</span>';
+          nRev ? '<button class="rv" type="button" data-review>' + nRev + ' to Review</button>' :
+          nNf ? '<button class="rv" type="button" data-review>' + nNf + ' Not Found</button>' : '<span>Today</span>';
         var head = '<div class="ttl"><b>' + esc(c.title || 'Through the Day') + '</b>' + right + '</div>';
         var rows = a.fixtures || [], uses = rows.reduce(function (t, f) { return t + (f.uses || 0); }, 0);
         var usual = a.usual_day_liters != null ? amount(a.usual_day_liters * L.k) : '';

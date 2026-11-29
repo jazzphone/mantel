@@ -402,6 +402,8 @@
         "uses",
         "WaterFixturePanel",
         "CONF",
+        "FOUND_WORD",
+        "FIXTURE_WORD",
         "WaterReviewPanel",
         "NOTHING",
         "NOT_SURE",
