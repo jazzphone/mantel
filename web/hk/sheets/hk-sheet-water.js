@@ -213,6 +213,9 @@
     // one candidate at a time -- its recommendation, how sure, why -- Accept, Not a Fixture or Skip. Each answer is a
     // Flowprint service (audited like any command); the list is asked again after one.
     var CONF = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' };
+    // a kind as a room's own (Guest Bathroom Sink), and as its fixture's name (Guest Bathroom Faucet, Flowprint's)
+    var FOUND_WORD = { faucet: 'Sink', toilet: 'Toilet', shower: 'Shower', bath: 'Bath' };
+    var FIXTURE_WORD = { faucet: 'Faucet', toilet: 'Toilet', shower: 'Shower', bath: 'Bath' };
     // Flowprint's reasons, as a sentence: joined, the first letter up
     function why(r) { var t = ((r && r.reasons) || []).join('; '); return t.charAt(0).toUpperCase() + t.slice(1); }
     class WaterReviewPanel extends Panel {
@@ -235,7 +238,14 @@
           '.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:' + SP.block + 'px}',
           '.keys .btn{min-width:0;padding:0 10px}',
           '.btn.all{width:100%}',
-          '.err{font-size:13px;color:' + FAIL + ';padding:0 ' + SP.inset + 'px}'
+          '.err{font-size:13px;color:' + FAIL + ';padding:0 ' + SP.inset + 'px}',
+          // NOT FOUND YET (Flowprint 0.2.8): what a room was said to have that no kept fixture is yet, each to Teach
+          '.nf{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid ' + waterVar('line') + '}',
+          '.nf:first-child{border-top:0}',
+          '.nf span{font-size:15px;font-weight:600;min-width:0}',
+          '.nf button{appearance:none;border:0;flex:none;height:36px;padding:0 16px;border-radius:18px;background:' + waterVar('key') + ';color:' + waterVar('ink') + ';',
+          '  font:inherit;font-size:15px;font-weight:600;cursor:pointer}',
+          '.nf button[disabled]{opacity:.4;cursor:default}'
         ].join('');
       }
       hkWidthKind() { return 'water_review'; }
@@ -295,6 +305,15 @@
             '<button type="button" class="btn sel all" data-k="all"' + dis + '>Accept All ' + L.sure.length + '</button>' +
             '<div class="note">Each one can be undone from Flowprint in Home Assistant.</div>'
             : '<div class="crd"><div class="muted">Nothing Flowprint is sure of right now.</div></div>') + '</div>';
+        // NOT FOUND YET: Teach makes the next use of it a kept fixture, named for its room
+        var nf = (this._data.not_found || []);
+        if (nf.length) {
+          sure += '<div class="col"><div class="lab">Not Found Yet \u00b7 ' + nf.length + '</div><div class="crd">' + nf.map(function (x) {
+            return '<div class="nf"><span>' + esc(x.room + ' ' + (FOUND_WORD[x.kind] || x.kind)) + '</span><button type="button" data-teach="' + esc(x.room) + '|' + esc(x.kind) + '"' +
+              dis + '>Teach</button></div>';
+          }).join('') + '</div>' + (this._teach ? '<div class="note">Turn on the ' + esc(this._teach) + ' now, and nothing else. Flowprint learns it when it stops.</div>' :
+            '<div class="note">Tap Teach, then run it on its own: Flowprint keeps it from then on.</div>') + '</div>';
+        }
         var open = '<div class="col"><div class="lab">Not Sure' + (L.open.length ? ' · 1 of ' + L.open.length : '') + '</div>';
         if (cur) {
           var r = cur.recommendation, each = cur.volume_l != null ? amt(cur.volume_l * U.k) + ' ' + U.unit + ' each' : '';
@@ -313,6 +332,13 @@
         } else open += '<div class="crd"><div class="muted">Nothing else to look at.</div></div>';
         open += '</div>';
         this._root.innerHTML = '<div class="pn">' + sure + open + (this._err ? '<div class="err">' + esc(this._err) + '</div>' : '') + '</div>';
+        this._root.querySelectorAll('[data-teach]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var p = b.getAttribute('data-teach').split('|'), room = p[0], kind = p[1];
+            self._teach = room + ' ' + (FOUND_WORD[kind] || kind).toLowerCase();
+            self._do('teach', { name: room + ' ' + (FIXTURE_WORD[kind] || 'Fixture'), kind: kind });
+          });
+        });
         this._root.querySelectorAll('[data-k]').forEach(function (b) {
           b.addEventListener('click', function () {
             var k = b.getAttribute('data-k'), c = self._lists().open[0];
