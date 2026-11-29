@@ -25,6 +25,11 @@
     var STATUS_OPS = [['is', 'Is'], ['not', 'Is Not'], ['above', 'Is Above'], ['below', 'Is Below']];
     var STATUS_OP_WORDS = { is: 'is', not: 'is not', above: 'is above', below: 'is below' };
     var STATUS_ICON = /^[a-z0-9_-]{1,12}:[a-z0-9_-]{1,64}$/;
+    // A SWITCH'S "IT HAS SOMETHING" (hk-sidepane-decide.js has): the kinds that can say so, and what it means for each
+    var SWAP_ACTIVE = ['now_playing', 'timers', 'security', 'notifications', 'todo', 'calendar', 'climate', 'people', 'tv'];
+    var SWAP_SAYS = { now_playing: 'while music plays here (or is paused, for Hide After a Pause)', timers: 'while a timer runs', security: 'while the alarm is armed or a door is open',
+      notifications: 'while there is a notification', todo: 'while the list has items', calendar: 'when an event starts within the hour', climate: 'while a thermostat heats or cools',
+      people: 'while someone is home', tv: 'while the TV is on' };
     // "Shows when Mailbox Status is Mail Likely Delivered" (nameOf: an entity's name)
     function statusShowWords(show, nameOf) { return 'Shows when ' + nameOf(show.entity) + ' ' + STATUS_OP_WORDS[show.op] + ' ' + show.value; }
     // A RULE AS TYPED (a draft) -> as stored, or null while it isn't one yet: an entity, and a value (a number to be
@@ -1011,6 +1016,12 @@
         if (sub[0] === 'section' && (sub[1] === 'dashboard' || sub[1] === 'saver')) {
           var i = Number(sub[2]), p0 = this.paneNow(path), s0 = ((p0[sub[1]] || {}).sections || [])[i];
           if (!s0) return Object.assign(top, { body: function (c) { self.paneBody(c, path, x, base); } });
+          // (one of its Switch To: #/.../sidepane/section/<group>/<i>/swap/<j>)
+          var j = Number(sub[4]), w0 = sub[3] === 'swap' ? (s0.swap || [])[j] : null;
+          if (w0) {
+            return { title: 'Switch To ' + (M.paneKind(w0.kind) || [0, w0.kind])[1], back: [(M.paneKind(s0.kind) || [0, s0.kind])[1], base + '/section/' + sub[1] + '/' + i],
+                     preview: pv || undefined, previewTop: !!pv, paneHouse: house, body: function (c) { self.paneSwap(c, path, sub[1], i, j, base); } };
+          }
           return { title: (M.paneKind(s0.kind) || [0, s0.kind])[1], back: [secTitle[sub[1]], base + '/' + sub[1]], preview: pv || undefined, previewTop: !!pv, paneHouse: house,
                    body: function (c) { self.paneSection(c, path, sub[1], i); } };
         }
@@ -1140,10 +1151,14 @@
         // with a vertical dashboard"): a screen whose Home Grid is taller than wide (Tablet, Portrait) is upright, its pane always the
         // band across its foot -- so Where says that, and what a Size means there, in place of a side and a width
         var bd = path && this.data.boards ? this.data.boards[path] : null, fr = bd && bd.home_grid && bd.home_grid.frame;
+        // (...ACROSS THE BOTTOM OR THE TOP, 2026-11-28, the owner: "the side pane (bottom or top) ... The top isn't an option yet,
+        // but we need to add it!")
         if (fr && fr[1] > fr[0]) {
           c.appendChild(K.group({ header: 'Where', footer: 'This screen is upright (its Home Grid is taller than it is wide), so the pane is a band across ' +
-              'the bottom of the screen, under the page and in the screensaver. Each section’s Size sets its width in the band: Tiny the ' +
-              'narrowest, a glance; Full the widest, its list in columns.' }, [K.info({ label: 'Place', value: 'Bottom of the Screen' })]));
+              'the bottom or the top of the screen, beside the page and in the screensaver. Each section’s Size sets its width in the band: Tiny the ' +
+              'narrowest, a glance; Full the widest, its list in columns.' }, [
+            K.seg({ label: 'Place', sk: 'pane:band', sub: whose('band'), value: p.band === 'top' ? 'top' : 'bottom', options: M.PANE_BANDS,
+                    onChange: function (v) { put('band', v); } })]));
         } else c.appendChild(
           K.group({ header: 'Where', footer: 'A Home Grid beside it fits itself in what the pane leaves. A tablet held upright shows it as a band under the page; phones never show it.' },
           [
@@ -1168,7 +1183,9 @@
                                 onChange: function (v) { put('saver', { show: v, sections: saver.sections }); } })];
         if (saver.show === 'own') srows.push(secs('saver', saver));
         if (saver.show !== 'off') srows.push(hd('saver_headings', p.saver_headings));
-        c.appendChild(K.group({ header: 'Screensaver', footer: 'Down the photos’ or the clock’s side, Home Status at its top.' +
+        var up = !!(fr && fr[1] > fr[0]);
+        c.appendChild(K.group({ header: 'Screensaver', footer: (up ? 'A band across the ' + (p.band === 'top' ? 'top' : 'bottom') + ' of the photos or the clock, as on the Dashboard.'
+                                                                  : 'Down the photos’ or the clock’s side, Home Status at its top.') +
             (saver.show !== 'off' ? ' Its Section Headings are its own, whatever the Dashboard’s are.' : '') }, srows));
         // LOOK: THE DOORBELL (one group since 2026-10-30; Section Headings were
         // here until 2026-11-23, now under the Dashboard and the Screensaver)
@@ -1295,7 +1312,98 @@
           c.appendChild(K.group({ footer: s.kind === 'todo' ? 'A tap on an item’s circle checks it off.' : s.kind === 'camera' ? 'Name — Automatic: shown on a short still, hidden on a tall one.' :
             null }, rows));
         }
+        if (s.kind === 'tv') c.appendChild(this.paneTvPick(s, set));
+        this.paneSwaps(c, path, g, grp, i);
         this.paneRemove(c, path, g, grp, i);
+      }
+      // A TV SECTION'S SET (hk-tv.js): a room's TV and its player as one -- Automatic, the wall tablet's room's
+      paneTvPick(s, set) {
+        var T = window.hkTv, sets = T && T.sets ? T.sets(this.client) : [];
+        return K.group({ footer: 'Automatic: the TV in the wall tablet’s room, else the first. Its remote and apps are the TV block’s; a tap opens the TV sheet.' }, [
+          K.select({ label: 'TV', sk: 'pane:sec:tv', value: s.entity || '', options: [['', 'Automatic']].concat(sets.map(function (x) {
+            return [x.tv || x.player, (x.room ? x.room + ' — ' : '') + x.name]; })), onChange: function (v) { set('entity', v || null); } })]);
+      }
+      // A SLOT THAT SWITCHES (2026-11-28, the owner: "I'd like the card/slot to change based on what happens ... Now Playing for Music,
+      // but switch to a camera when there is motion"): up to three other sections this one turns into, the first whose rule holds;
+      // each its own page (paneSwap)
+      paneSwaps(c, path, g, grp, i) {
+        var self = this, s = grp.sections[i], list = s.swap || [], base = (path ? '#/screens/' + encodeURIComponent(path) + '/sidepane' : '#/house/sidepane');
+        var nm = function (id) { return id ? self.name(id) : ''; };
+        var rows = list.map(function (w, j) {
+          var k = M.paneKind(w.kind) || [w.kind, w.kind, 'mdi:card'];
+          return K.nav({ label: (w.kind === 'status' && w.name) || k[1], icon: k[2], value: w.show ? statusShowWords(w.show, nm).replace(/^Shows when/, 'When') : 'While It Has Something',
+                         href: base + '/section/' + g + '/' + i + '/swap/' + j, sk: 'pane:swap:' + j });
+        });
+        if (list.length < M.PANE_SWAPS) {
+          rows.push(K.button({ label: list.length ? 'Add Another' : 'Add a Switch', fk: 'pane:swap:add', onClick: function () {
+            // (a new one: the Timers while one runs -- a rule of its own on its page)
+            var next = list.concat([{ kind: 'timers' }]);
+            self.paneSave(path, g, M.secSet(grp, i, 'swap', next)).then(function () { self.go(base + '/section/' + g + '/' + i + '/swap/' + (next.length - 1)); });
+          } }));
+        }
+        c.appendChild(K.group({ header: 'Switch To', footer: 'This place in the pane shows another section while something happens — a camera while there’s motion, ' +
+            'the timers while one runs — then this one again. The first that holds, in this order; each at its own size, or this one’s.' }, rows));
+      }
+      // ONE SWITCH: what it shows (a section, with its own options) and when -- while it has something (music playing, a timer
+      // running, the alarm armed, a TV on), or while an entity is, is not, is above or is below a value (a Status's rule)
+      paneSwap(c, path, g, i, j, base) {
+        var self = this, p = this.paneNow(path), grp = p[g], s = grp.sections[i], list = (s.swap || []).slice(), w = list[j], st = this.client.states || {};
+        if (!w) return;
+        var nm = function (id) { return id ? self.name(id) : ''; };
+        var put = function (nw) {
+          var next = list.slice(); next[j] = nw;
+          return self.paneSave(path, g, M.secSet(grp, i, 'swap', next.map(function (x) { return M.paneSection(x); })));
+        };
+        var setW = function (k, v) { var nw = Object.assign({}, w); if (v === null || v === undefined || v === '') delete nw[k]; else nw[k] = v; return put(nw); };
+        var key = path + ':' + g + ':' + i + ':swap:' + j, dr = this._swDraft && this._swDraft.key === key ? this._swDraft : null, rule = dr || w.show || null;
+        var kinds = M.PANE_KINDS.filter(function (k) { return k[0] !== s.kind || k[0] === 'camera' || k[0] === 'tv'; });
+        var ids = function (dom) { return Object.keys(st).filter(function (k) { return k.indexOf(dom + '.') === 0; }).sort(); };
+        var rows = [K.select({ label: 'Show', sk: 'pane:swap:kind', value: w.kind, options: kinds.map(function (k) { return [k[0], k[1]]; }),
+                               onChange: function (v) { var nw = { kind: v }; if (w.show) nw.show = w.show; if (w.size) nw.size = w.size; put(nw); } }),
+          K.select({ label: 'Size', sk: 'pane:swap:size', value: w.size || '', options: [['', 'As This Place’s']].concat(M.PANE_SIZES.slice(0, w.kind === 'status' ? 3 : 4)),
+                     onChange: function (v) { setW('size', v || null); } })];
+        if (w.kind === 'camera') rows.push(K.select({ label: 'Camera', sk: 'pane:swap:entity', value: w.entity || '', options: [['', 'The First of Cameras']].concat(
+          ids('camera').map(function (id) { return [id, nm(id)]; })), onChange: function (v) { setW('entity', v || null); } }));
+        if (w.kind === 'todo') rows.push(K.select({ label: 'List', sk: 'pane:swap:entity', value: w.entity || '', options: [['', 'The First List']].concat(
+          ids('todo').map(function (id) { return [id, nm(id)]; })), onChange: function (v) { setW('entity', v || null); } }));
+        if (w.kind === 'tv') {
+          var T = window.hkTv, sets = T && T.sets ? T.sets(this.client) : [];
+          rows.push(K.select({ label: 'TV', sk: 'pane:swap:entity', value: w.entity || '', options: [['', 'Automatic']].concat(sets.map(function (x) {
+            return [x.tv || x.player, (x.room ? x.room + ' — ' : '') + x.name]; })), onChange: function (v) { setW('entity', v || null); } }));
+        }
+        if (w.kind === 'status') rows.push(this.entityRow({ label: 'Entity', sk: 'pane:swap:status', value: w.entity, none: 'Choose…', filter: {},
+                                                            onPick: function (v) { setW('entity', v || null); } }));
+        c.appendChild(K.group({ header: 'Switch To', footer: w.kind === 'status' ? 'A Status says its entity, its name and its state; set its look on a Status section of its own.' : null }, rows));
+        // WHEN: while it has something (the kinds that can), or a rule
+        var can = SWAP_ACTIVE.indexOf(w.kind) >= 0;
+        var whenRows = [K.seg({ label: 'Switch', sk: 'pane:swap:when', value: rule ? 'rule' : 'active', stack: true,
+          options: (can ? [['active', 'It Has Something']] : []).concat([['rule', 'An Entity Says…']]), onChange: function (v) {
+            if (v === 'active') { self._swDraft = null; setW('show', null); return; }
+            self._swDraft = { key: key, entity: '', op: 'is', value: 'on' }; self.render();
+          } })];
+        var foot = can ? 'It Has Something: ' + (SWAP_SAYS[w.kind] || 'while it has something to show') + '.' : 'Choose what has to happen for it to show.';
+        if (!rule && !can) { rule = { entity: '', op: 'is', value: 'on' }; }
+        if (rule) {
+          var putRule = function (patch) {
+            var d = Object.assign({ key: key }, w.show || {}, dr || {}, patch), got = statusShow(d);
+            if (got) { self._swDraft = null; setW('show', got); } else { self._swDraft = d; self.render(); }
+          };
+          var numeric = rule.op === 'above' || rule.op === 'below', wst = rule.entity && st[rule.entity];
+          whenRows.push(this.entityRow({ label: 'Entity', sk: 'pane:swap:rule:entity', value: rule.entity, none: 'Choose…', filter: {}, onPick: function (v) { putRule({ entity: v || '' }); } }));
+          whenRows.push(K.seg({ label: 'Condition', sk: 'pane:swap:rule:op', value: rule.op, options: STATUS_OPS, onChange: function (v) { putRule({ op: v }); } }));
+          whenRows.push(K.text({ label: 'Value', sk: 'pane:swap:rule:value', value: rule.value == null ? '' : String(rule.value), maxlength: 64,
+                                 placeholder: numeric ? 'A number' : (wst ? String(wst.state) : 'on'),
+                                 error: numeric && rule.value !== '' && !isFinite(parseFloat(rule.value)) ? 'Enter a number to compare with.' : null,
+                                 onCommit: function (v) { putRule({ value: v.trim() }); } }));
+          foot = (w.show && !dr ? statusShowWords(w.show, nm).replace(/^Shows when/, 'Shows while') + '.' : 'Pick an entity and a value to finish — a motion sensor and “on”, say.') +
+            (wst ? ' Now it is ' + wst.state + '.' : '');
+        }
+        c.appendChild(K.group({ header: 'When', footer: foot }, whenRows));
+        c.appendChild(K.group({}, [K.button({ label: 'Remove This Switch', destructive: true, fk: 'pane:swap:remove', onClick: function () {
+          var next = list.filter(function (x, n) { return n !== j; });
+          self._swDraft = null;
+          self.paneSave(path, g, M.secSet(grp, i, 'swap', next.length ? next : null)).then(function () { self.back(base + '/section/' + g + '/' + i); });
+        } })]));
       }
       // A STATUS (2026-11-06, the owner's Mail chip as a section): what it says -- an entity, its name and label, a glyph
       // in a color, as a status chip has them -- and when it shows, the Screensaver's Shows When rule ("Shows when

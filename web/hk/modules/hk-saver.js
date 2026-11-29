@@ -332,6 +332,8 @@
     }
     if (ST.on && t !== 'keydown' && inPane(e)) {
       if (t !== 'pointermove' && t !== 'mousemove') { paneTouched(); saverTouched(); }
+      // (a section's tap that wakes it comes as its click, after the finger is up: nothing of it left to swallow)
+      if (t === 'pointerdown') ST.pressStop = false;
       // the music's buttons in the pane
       if (t === 'pointerdown' || (t === 'touchstart' && !window.PointerEvent)) {
         var pt = t === 'touchstart' ? e.touches && e.touches[0] : e, ph = pt && musicHit(pt.clientX, pt.clientY);
@@ -452,11 +454,14 @@
     // taps on the screensaver itself: the window listener above has already
     // decided (edge zone or stop); here they are only kept from reaching
     // anything else
+    // (THE SIDE PANE'S SECTIONS in the pane take their own taps, 2026-11-28, the owner: "The items in the side pane for the
+    // screensaver, aren't clickable": a touchend's default kept, a finger's click comes -- prevented, a touch never made one)
+    var inSide = function (e) { return !!(e.composedPath && e.composedPath().some(function (n) { return n && n.localName === 'hk-side-pane'; })); };
     ['click', 'pointerup', 'mouseup', 'touchend', 'contextmenu'].forEach(function (t) {
       ST.host.addEventListener(t, function (e) {
         e.stopPropagation();
         // (the music's panel: its taps are its own -- a click, a field focused)
-        if (t !== 'contextmenu' && inPanel(e)) return;
+        if (t !== 'contextmenu' && (inPanel(e) || inSide(e))) return;
         if (e.cancelable) e.preventDefault();
       });
     });

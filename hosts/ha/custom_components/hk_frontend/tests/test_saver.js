@@ -444,6 +444,15 @@ ok('a start by itself (hkSaver.start) turns the switch on', S.running() && calls
 push(hassWith('off'));
 ok('...and its own write echoing back late does not stop it', S.running());
 push(hassWith('on'));
+// THE SIDE PANE'S SECTIONS TAKE THEIR OWN TAPS (2026-11-28, the owner: "The items in the side pane for the screensaver, aren't
+// clickable"): a finger's touchend in one keeps its default -- prevented, no click ever came -- and anywhere else is still kept
+(function () {
+  var host = saverEl(), te = (host._l.touchend || [])[0], said = [];
+  var ev = function (path) { return { type: 'touchend', cancelable: true, composedPath: function () { return path; }, stopPropagation: function () {},
+                                      preventDefault: function () { said.push(path.length); } }; };
+  if (te) { te(ev([{ localName: 'button' }, { localName: 'hk-side-pane' }, host])); te(ev([{ localName: 'div' }, host, host])); }
+  ok('a touch in the screensaver\'s side pane keeps its click; anywhere else on it is kept from the page', !!te && said.length === 1 && said[0] === 3, said);
+})();
 calls = [];
 // a touch in the middle of the screen
 dispatchEvent({ type: 'pointerdown', clientX: 640, clientY: 400, pointerType: 'touch' });

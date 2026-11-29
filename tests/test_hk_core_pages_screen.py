@@ -104,10 +104,10 @@ def test_widgets_are_the_side_panes_sections():
     assert len(S.PAGES_SCREEN_WIDGETS) == 12 and len(set(S.PAGES_SCREEN_WIDGETS)) == 12
     pane = getattr(S, "PANE_SECTIONS", None)
     if pane is not None:
-        assert tuple(k for k in pane if k != "status") == S.PAGES_SCREEN_WIDGETS
+        assert tuple(k for k in pane if k not in ("status", "tv")) == S.PAGES_SCREEN_WIDGETS
 
 
 def test_the_widgets_are_the_side_panes_sections():
     """The Pages screen's widgets are drawn by the Side Pane (hkSidePane.section): the same kinds, by the same names."""
     from hk_core.settings import model as M
-    assert set(M.PAGES_SCREEN_WIDGETS) == set(M.PANE_SECTIONS) - {"status"}
+    assert set(M.PAGES_SCREEN_WIDGETS) == set(M.PANE_SECTIONS) - {"status", "tv"}

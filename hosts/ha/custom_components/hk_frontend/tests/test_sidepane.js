@@ -16,7 +16,8 @@ function ok(n, c, d) { if (c) { pass++; print('  PASS  ' + n); } else { fail++; 
 function eq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 
 var P = window.hkSidePane, X = P._;
-ok('the module is there, its thirteen sections in order', !!P && P.ORDER.length === 13 && P.ORDER[12] === 'status' && P.ORDER.every(function (k) { return !!P.KINDS[k]; }));
+ok('the module is there, its fourteen sections in order', !!P && P.ORDER.length === 14 && P.ORDER[12] === 'status' && P.ORDER[13] === 'tv' &&
+   P.ORDER.every(function (k) { return !!P.KINDS[k]; }));
 ok('four sizes and three widths', eq(P.SIZES, ['tiny', 'less', 'more', 'full']) && eq(P.WIDTHS, { narrow: 360, standard: 400, wide: 480 }));
 
 // ------------------------------------------------------------ the fit
@@ -118,8 +119,10 @@ ok('...with no page minimum beside a grid, a docked menu off the room first', X.
 ok('...a page that is no grid keeps 560 beside the pane', X.place(1180, 820, { width: 'wide', menu: 100 }).kind === 'side' &&
    X.place(1180, 820, { width: 'wide', menu: 200 }).kind === 'none');
 ok('...too little left beside it for the page: no pane', X.place(900, 700, { width: 'wide' }).kind === 'none');
-ok('...a tablet held upright: a band under the page, 276 tall', eq(X.place(820, 1180, {}), { kind: 'band', h: 276 }));
-ok('...the iPhone Duo open, 198', eq(X.place(669, 951, {}), { kind: 'band', h: 198 }));
+ok('...a tablet held upright: a band under the page, 276 tall', eq(X.place(820, 1180, {}), { kind: 'band', h: 276, at: 'bottom' }));
+ok('...the iPhone Duo open, 198', eq(X.place(669, 951, {}), { kind: 'band', h: 198, at: 'bottom' }));
+ok('...Where -> Place Top: the band across the top (2026-11-28)', eq(X.place(1080, 1920, { band: 'top' }), { kind: 'band', h: 276, at: 'top' }) &&
+   X.place(1280, 800, { band: 'top', width: 'standard' }).kind === 'side');
 ok('On the Dashboard: Off, Home Only, Every Page', !X.wants('off', true) && X.wants('home', true) && !X.wants('home', false) && X.wants('all', false));
 var spx = { dashboard: { show: 'home', sections: [{ kind: 'weather' }] }, saver: { show: 'same', sections: [{ kind: 'clock' }] } };
 ok('In the Screensaver: the Dashboard\'s sections', eq(X.saverList(spx), [{ kind: 'weather' }]));
@@ -152,8 +155,12 @@ X.publish('left', 400, 0);
 ok('...a left pane', de.style.getPropertyValue('--hk-pane-l') === '400px' && !de.style.getPropertyValue('--hk-pane-r') && de.getAttribute('hk-pane') === 'left');
 X.publish(null, 0, 276);
 ok('...a band: its height for the page\'s foot', de.style.getPropertyValue('--hk-pane-b') === '276px' && de.getAttribute('hk-pane') === 'band');
+X.publish(null, 0, 276, true);
+ok('...a band at the top: its height for the page\'s top, not its foot', de.style.getPropertyValue('--hk-pane-t') === '276px' && !de.style.getPropertyValue('--hk-pane-b') &&
+   de.getAttribute('hk-pane') === 'band' && de.hasAttribute('hk-pane-top'));
 X.publish(null, 0, 0);
-ok('...gone: nothing left on <html>', !de.style.getPropertyValue('--hk-pane-b') && !de.hasAttribute('hk-pane') && heard === 4);
+ok('...gone: nothing left on <html>', !de.style.getPropertyValue('--hk-pane-b') && !de.style.getPropertyValue('--hk-pane-t') && !de.hasAttribute('hk-pane') &&
+   !de.hasAttribute('hk-pane-top') && heard === 5);
 var flags = 0; window.addEventListener('hk-popup-flags', function () { flags++; });
 X.musicFlag(true);
 ok('Now Playing in the pane: the docked bar is told (hk-pane-music)', de.hasAttribute('hk-pane-music') && flags === 1);
@@ -175,6 +182,60 @@ P.ORDER.forEach(function (k) {
   });
 });
 ok('every section draws at every size, saying its kind and size', bad.length === 0, bad);
+// A SLOT THAT SWITCHES (2026-11-28, the owner: "maybe I want Now Playing for Music, but switch to a camera when there is motion")
+(function () {
+  var st = Object.assign({}, client.states), c2 = Object.assign({}, client, { states: st }), has = function (s) { return X.has(c2, s); };
+  st['binary_sensor.front_motion'] = { entity_id: 'binary_sensor.front_motion', state: 'off', attributes: { friendly_name: 'Front Motion' } };
+  var np = { kind: 'now_playing', size: 'less', place: 'bottom', swap: [{ kind: 'camera', entity: 'camera.front_door', size: 'more',
+             show: { entity: 'binary_sensor.front_motion', op: 'is', value: 'on' } }, { kind: 'timers' }, { kind: 'clock' }] };
+  var swap = function (s) { return X.swapped(s, c2, X.has); };
+  var sr = st['sensor.running_quick_timers'];
+  st['sensor.running_quick_timers'] = { state: '0', attributes: { running: [] } };
+  ok('Switch To: while no rule holds, the section itself', eq(X.shown([np], has, swap), [np]));
+  st['binary_sensor.front_motion'] = Object.assign({}, st['binary_sensor.front_motion'], { state: 'on' });
+  var got = X.shown([np], has, swap)[0];
+  ok('...motion: the camera in its place, at its own Size, at the slot\'s place', got.kind === 'camera' && got.entity === 'camera.front_door' && got.size === 'more' &&
+     got.place === 'bottom' && got.swapped === true, got);
+  st['binary_sensor.front_motion'] = Object.assign({}, st['binary_sensor.front_motion'], { state: 'off' });
+  st['sensor.running_quick_timers'] = sr;
+  got = X.shown([np], has, swap)[0];
+  ok('...with no rule, while it has something: a timer running brings the Timers, at the slot\'s Size', got.kind === 'timers' && got.size === 'less', got);
+  st['sensor.running_quick_timers'] = { state: '0', attributes: { running: [] } };
+  ok('...a kind that always has something (the Clock) never switches in without a rule', X.shown([np], has, swap)[0].kind === 'now_playing');
+  var quiet = { kind: 'now_playing', when: 'active', swap: [{ kind: 'camera', show: { entity: 'binary_sensor.front_motion', op: 'is', value: 'on' } }] };
+  var mp = states['media_player.kitchen'].state, npg2 = window.hkCards.menu.npGrace;
+  states['media_player.kitchen'].state = 'off'; window.hkCards.menu.npGrace = function () { return 0; };
+  ok('...a slot shown When There\'s Something stays away while it has nothing and no rule holds', X.shown([quiet], has, swap).length === 0);
+  st['binary_sensor.front_motion'] = Object.assign({}, st['binary_sensor.front_motion'], { state: 'on' });
+  ok('...and shows what it switched to while one does', X.shown([quiet], has, swap).length === 1 && X.shown([quiet], has, swap)[0].kind === 'camera');
+  states['media_player.kitchen'].state = mp; window.hkCards.menu.npGrace = npg2;
+  st['sensor.running_quick_timers'] = sr;
+})();
+// A TV (2026-11-28): the set hk-tv.js reads, what's on, its keys and apps; a tap opens the TV sheet
+(function () {
+  var was = window.hkTv, sent = [];
+  var set = { id: 'media_player.den_tv', tv: 'media_player.den_tv', player: 'media_player.den_apple_tv', room: 'Den', name: 'Den TV' };
+  var look = { on: true, tvOn: true, playerOn: true, onPlayer: true, title: 'The Great Bake', sub: 'StreamCo', playing: true, volume: { mode: 'step' }, arrows: 'player' };
+  window.hkTv = { setFor: function (c, k) { return !k || k === 'tablet_room' || k === set.tv ? set : null; }, look: function () { return look; },
+                  apps: function () { return [{ name: 'StreamCo', icon: '/app/streamco.png', now: true }, { name: 'Photos', glyph: 'mdi:image' }]; },
+                  isOn: function () { return look.on; }, playPause: function () { return [['media_player', 'media_play_pause', { entity_id: set.player }]]; },
+                  power: function () { return [['media_player', 'turn_off', { entity_id: set.player }]]; },
+                  volume: function (c, s, how) { return [['media_player', 'volume_' + how, { entity_id: set.tv }]]; },
+                  press: function (c, s, to, k) { return [['remote', 'send_command', { entity_id: 'remote.den', command: k }]]; },
+                  open: function (c, s, n) { return [['media_player', 'select_source', { entity_id: set.player, source: n }]]; } };
+  var tiny = X.SEC.tv('tiny', { kind: 'tv' }, client, ctx), less = X.SEC.tv('less', { kind: 'tv' }, client, ctx), more = X.SEC.tv('more', { kind: 'tv' }, client, ctx);
+  ok('TV: Tiny says what\'s on and the room', /The Great Bake/.test(tiny) && /Den/.test(tiny) && tiny.indexOf('data-size="tiny"') > 0, tiny);
+  ok('...Less: the open app\'s icon, the room over what\'s on, play / pause', /class="tvh ico"><img alt="" src="\/app\/streamco\.png"/.test(less) &&
+     /<i>Den<\/i><b>The Great Bake<\/b>/.test(less) && /data-tv="pp" aria-label="Pause"/.test(less) && less.indexOf('class="tvk"') < 0, less);
+  ok('...More: the remote\'s keys (the volume where it steps) and the apps', /data-tv="back"/.test(more) && /data-tv="vol\+"/.test(more) && /data-tv="remote"/.test(more) &&
+     /data-app="StreamCo"/.test(more) && /class="gl" data-act="tv" data-tv="app" data-app="Photos"/.test(more), more);
+  ok('...has something while it is on', X.has(client, { kind: 'tv' }) === true);
+  look.on = false; look.tvOn = false; look.playerOn = false; look.onPlayer = false; look.title = 'Off';
+  ok('...off: has nothing; Less offers its power', X.has(client, { kind: 'tv' }) === false && /data-tv="power" aria-label="Turn On Den"/.test(X.SEC.tv('less', { kind: 'tv' }, client, ctx)));
+  window.hkTv = null;
+  ok('...no hk-tv.js on the page: No TV', /No TV/.test(X.SEC.tv('less', { kind: 'tv' }, client, ctx)));
+  window.hkTv = was; void sent;
+})();
 // A STATUS (2026-11-06, the owner's Mail chip as a section): its entity, glyph, color, name and label; shown only while
 // its rule holds (the Screensaver's Shows When: is / is not / above / below, an unreadable entity never)
 (function () {

@@ -320,6 +320,16 @@
       ':host([pdown]) .ph[pw] .mowrap,:host([pdown]) .ph[pw] .phscrim,:host([pdown]) .ph[pw] .ttl,:host([pdown]) .ph[pw] .tb,' +
         ':host([pdown][pane]) .ck,:host([pdown][pane]) .en,:host([pdown][pane]) .wx,:host([pdown][pane]) .hkhol,:host([pdown][pane]) .lay,' +
         ':host([pdown][pane]) .fc,:host([pdown][pane]) .fcb,:host([pdown][pane]) .mu .mbody{bottom:var(--hk-pane-h,0px)}',
+      // ...AND ACROSS THE TOP ([ptop], 2026-11-28): the band at the top, its rule and its shadow toward the photos under it, and
+      // what stepped aside for it starting under it
+      ':host([pdown][ptop]) .pane{top:0;bottom:auto;border-top:0;border-bottom:1px solid rgba(255,255,255,0.10);' +
+        'box-shadow:0 18px 44px rgba(0,0,0,.42),0 3px 12px rgba(0,0,0,.26)}',
+      ':host([pdown][ptop]) .ph[pw] img.fg{top:var(--hk-pane-h,0px)}',
+      ':host([pdown][ptop]) .ph[pw] .mowrap,:host([pdown][ptop]) .ph[pw] .phscrim,:host([pdown][ptop]) .ph[pw] .ttl,:host([pdown][ptop]) .ph[pw] .tb,' +
+        ':host([pdown][ptop][pane]) .ck,:host([pdown][ptop][pane]) .en,:host([pdown][ptop][pane]) .wx,:host([pdown][ptop][pane]) .hkhol,' +
+        ':host([pdown][ptop][pane]) .fc,:host([pdown][ptop][pane]) .fcb,:host([pdown][ptop][pane]) .mu .mbody{top:var(--hk-pane-h,0px);bottom:0}',
+      // (the layout's pieces and a slide's corner are placed in the room under the band: their layers start under it)
+      ':host([pdown][ptop][pane]) .lay,:host([pdown][ptop][pane]) .scn{top:var(--hk-pane-h,0px);bottom:0}',
       // THE SIDE PANE'S OWN SECTIONS (cfg.pane_list): drawn by hk-sidepane.js
       // between Home Status and the pane's foot, on the pane's own background
       '.pane hk-side-pane{position:absolute;z-index:1;left:0;right:0;top:var(--hk-pane-top,' + PANE_TOP + 'px);bottom:var(--hk-pane-bottom,0px)}',

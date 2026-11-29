@@ -8,16 +8,42 @@ from typing import Any
 from .. import pane_status as PS
 from ..saver_layers import is_whole
 from .schema import _whole, CONF_DASHBOARD
-from .defaults import (PANE_CHOICES, PANE_DIM_GLASS, PANE_DIM_MAX, PANE_DIM_WORDS, PANE_FLAGS_ON, PANE_GROUPS,
+from .defaults import (PANE_BANDS, PANE_SWAPS, PANE_CHOICES, PANE_DIM_GLASS, PANE_DIM_MAX, PANE_DIM_WORDS, PANE_FLAGS_ON, PANE_GROUPS,
     PANE_MAX, PANE_OPTIONS, PANE_PLACES, PANE_SAVER_SHOWS, PANE_SECTIONS, PANE_SHOWS, PANE_SIDES, PANE_SIZES,
     PANE_TAPS, PANE_TAPS_OWN, PANE_WHEN, PANE_WIDTHS, SAVER_CAL_DAYS, SAVER_DEFAULTS, SIDE_PANE_DEFAULTS,)
 from .pages_screen_rules import merged
 
 
+def pane_swap(v: Any, strict: bool = False) -> list[dict[str, Any]] | None:
+    """A slot's Switch To (defaults.PANE_SWAPS): up to PANE_SWAPS sections it turns into, each a section of its own (no
+    swap of its own) with its rule, `show` (pane_status.show), or none -- while it has something. None when it is not a
+    list; strict, when anything in it can't be used, where the tolerant read leaves that one out."""
+    if not isinstance(v, list) or (strict and len(v) > PANE_SWAPS):
+        return None
+    out: list[dict[str, Any]] = []
+    for x in v:
+        if not isinstance(x, Mapping) or "swap" in x:
+            if strict:
+                return None
+            continue
+        rule = x.get("show") if x.get("kind") != "status" else None
+        got = pane_section({k: val for k, val in x.items() if not (k == "show" and x.get("kind") != "status")}, strict)
+        if got is None or (rule is not None and PS.show(rule) is None):
+            if strict:
+                return None
+            continue
+        for k in ("place", "when"):
+            got.pop(k, None)
+        if rule is not None:
+            got["show"] = PS.show(rule)
+        out.append(got)
+    return out[:PANE_SWAPS]
+
+
 def pane_section(v: Any, strict: bool = False) -> dict[str, Any] | None:
     """One section, as stored: {kind, size, when, its options}, with size More and when Always left out (they are what
     absent means). None when it is not a section; strict, also when any key or value is one it can't use (the form says
-    so), where the tolerant read leaves that key out. A Status's own options: pane_status.py."""
+    so), where the tolerant read leaves that key out. A Status's own options: pane_status.py. Its Switch To: pane_swap."""
     from .dashboard_rules import ENTITY_ID
     if not isinstance(v, Mapping) or v.get("kind") not in PANE_SECTIONS:
         return None
@@ -55,6 +81,9 @@ def pane_section(v: Any, strict: bool = False) -> dict[str, Any] | None:
         elif k in opts and isinstance(opts[k], str) and isinstance(val, str) \
                 and ENTITY_ID.match(val) and val.startswith(opts[k] + "."):
             out[k] = val
+        elif k == "swap" and pane_swap(val, strict) is not None:
+            if pane_swap(val, strict):
+                out[k] = pane_swap(val, strict)
         elif strict:
             return None
     return out
@@ -97,6 +126,8 @@ def pane_group(name: str, v: Any, strict: bool = False) -> Any:
     sections, a missing one (tolerantly) the default's."""
     if name == "side":
         return v if v in PANE_SIDES else None
+    if name == "band":
+        return v if v in PANE_BANDS else None
     if name == "width":
         return v if v in PANE_WIDTHS else None
     if name == "dim":

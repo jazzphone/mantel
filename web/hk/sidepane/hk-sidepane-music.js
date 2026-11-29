@@ -24,9 +24,13 @@
       var P = window.hkSaverPanel, HC = C();
       if (mpnl) { if (mpnl.p.tab() !== tab) mpnl.p.show(tab); else closeMusicPanel(); return; }
       if (!P || !pane || !pane.getBoundingClientRect) return;
-      var r = pane.getBoundingClientRect();
+      var r = roomFor(pane);
+      // (the screensaver's pane: over the screensaver, and a touch in it is somebody using the screensaver, not a wake --
+      // hk-saver.js reads data-hk-saver-control)
+      var saver = pane.getAttribute && pane.getAttribute('mode') === 'saver';
       var host = document.createElement('div');
-      host.style.cssText = 'position:fixed;inset:0;z-index:12;' + ((HC && HC.FONT_ROOT) || '');
+      host.style.cssText = 'position:fixed;inset:0;z-index:' + (saver ? 2147483100 : 12) + ';' + ((HC && HC.FONT_ROOT) || '');
+      if (saver) host.setAttribute('data-hk-saver-control', 'music');
       var sr = host.attachShadow({ mode: 'open' });
       var st = document.createElement('style');
       st.textContent = P.CSS + (HC && HC.shadeCss ? HC.shadeCss('.mpanel') : '') +
@@ -39,12 +43,19 @@
         '.mpanel.dr .mpmini .ia{width:60px;height:60px;border-radius:10px}.mpanel.dr .mpmini .tx b{font-size:17px}' +
         '.mpanel.dr .mphd{padding-top:14px}' +
         // (Flat: no blur, so nothing of the pane under it -- an opaque plate)
-        ':host([hk-flat]) .mpanel.pn.dr{background:rgb(18,20,24);-webkit-backdrop-filter:none;backdrop-filter:none}';
+        ':host([hk-flat]) .mpanel.pn.dr{background:rgb(18,20,24);-webkit-backdrop-filter:none;backdrop-filter:none}' +
+        // FROM A BAND (roomFor): a sheet rising from the band over the page, its rounded edge and its shadow toward the page
+        '.mpanel.pn.dr.bup{border-radius:' + ((HC && HC.R && HC.R.sheet) || 38) + 'px ' + ((HC && HC.R && HC.R.sheet) || 38) + 'px 0 0;' +
+          'box-shadow:0 -26px 70px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12)}' +
+        '.mpanel.pn.dr.bdown{border-radius:0 0 ' + ((HC && HC.R && HC.R.sheet) || 38) + 'px ' + ((HC && HC.R && HC.R.sheet) || 38) + 'px;' +
+          'box-shadow:0 26px 70px rgba(0,0,0,.5),inset 0 -1px 0 rgba(255,255,255,.12)}' +
+        // (the scrim over the page beside it: the page dimmed, so the sheet reads as over it)
+        '.scrim.band{background:rgba(0,0,0,.32)}';
       sr.appendChild(st);
       // A DARK MEDIA SURFACE IN BOTH FLAT THEMES, as the Music page's Now Playing is (2026-11-15: on a Flat Light
       // screen its words took Light's dark ink from the page and could not be read on it)
       if (HC && HC.flatSurface) HC.flatSurface(host, 'music');
-      var scrim = document.createElement('div'); scrim.className = 'scrim';
+      var scrim = document.createElement('div'); scrim.className = 'scrim' + (r.band ? ' band' : '');
       sr.appendChild(scrim);
       var me = { host: host, doneT: null, pane: pane };
       me.p = P.create({
@@ -70,9 +81,10 @@
           if (m && c.actions) c.actions.callService('media_player', k === 'pp' ? 'media_play_pause' : 'media_next_track', {}, { entity_id: m.key }).catch(function () { /* refused */ });
         }
       });
-      var el = me.p.el, drawer = how === 'drawer', inset = drawer ? 0 : 8;
+      var el = me.p.el, drawer = how === 'drawer' || !!r.band, inset = drawer ? 0 : 8;
       el.classList.add('up', 'pn');
       if (drawer) el.classList.add('dr');
+      if (r.band) el.classList.add(r.band);
       el.style.cssText = 'left:' + (r.left + inset) + 'px;top:' + (r.top + inset) + 'px;width:' + (r.width - 2 * inset) + 'px;height:' + (r.height - 2 * inset) + 'px';
       sr.appendChild(el);
       me.p.size(r.width - 2 * inset, r.height - 2 * inset, 1);
@@ -80,6 +92,8 @@
       scrim.addEventListener('click', closeMusicPanel);
       me.key = function (ev) { if (ev.key === 'Escape') closeMusicPanel(); };
       window.addEventListener('keydown', me.key);
+      // (the screensaver's: gone with it)
+      if (saver) { me.gone = function (ev) { if (!(ev && ev.detail && ev.detail.on) && mpnl === me) closeMusicPanel(); }; window.addEventListener('hk-saver', me.gone); }
       document.body.appendChild(host);
       mpnl = me;
       // FLIPPED OVER (Now Playing's When Tapped, 2026-10-31, item 44): the section turns over to the same panel;
@@ -88,9 +102,22 @@
         var fr = from.getBoundingClientRect();
         me.from = from; me.rect = { left: fr.left, top: fr.top, width: fr.width, height: fr.height };
         me.box = { x: r.left + inset, y: r.top + inset, w: r.width - 2 * inset, h: r.height - 2 * inset };
-        me.how = how;
+        me.how = drawer ? 'drawer' : how;
         if (drawer) drawerAnim(me, true); else turnAnim(me, true);
       }
+    }
+    // WHERE THE PANEL OPENS: the pane's own box down a side; FROM A BAND (2026-11-28, the owner, of a 1080 x 1920 tablet: "when
+    // the Now Playing card is select and you want to browse music, it doesn't expand correctly for you to pick and chose the
+    // music") the band is 276 px tall -- a list of two rows -- so the panel rises from it over the page, the band's width and
+    // most of the screen's height: up from a band at the foot ('bup'), down from one at the top ('bdown'), the rest of the
+    // page left showing beyond it so it reads as the band's own
+    var BAND_PANEL = 0.64, BAND_PANEL_MIN = 560, BAND_PANEL_MAX = 1240;
+    function roomFor(pane) {
+      var r = pane.getBoundingClientRect(), H = window.innerHeight || 0;
+      if (pane.getAttribute('side') !== 'band' || !(H > 0)) return { left: r.left, top: r.top, width: r.width, height: r.height, band: '' };
+      var h = Math.round(Math.max(r.height, Math.min(BAND_PANEL_MAX, Math.max(BAND_PANEL_MIN, H * BAND_PANEL), H - 40)));
+      var top = pane.hasAttribute('top');
+      return { left: r.left, top: top ? r.top : Math.max(0, r.bottom - h), width: r.width, height: Math.min(h, top ? H - r.top : r.bottom), band: top ? 'bdown' : 'bup' };
     }
     // THE SECTION IT ROSE FROM, DRAWN AGAIN (2026-11-15). The pane draws its sections again whenever what they show
     // changes -- the song's time, a minute gone -- and with the panel open that put a new Now Playing section, in full
@@ -110,6 +137,7 @@
       mpnl = null;
       clearTimeout(me.doneT);
       window.removeEventListener('keydown', me.key);
+      if (me.gone) window.removeEventListener('hk-saver', me.gone);
       var fin = function () { try { me.p.destroy(); } catch (e) { /* gone */ } me.host.remove(); if (me.from && me.from.isConnected) me.from.style.visibility = ''; };
       if (me.from) { (me.how === 'drawer' ? drawerAnim : turnAnim)(me, false, fin); return; }
       fin();

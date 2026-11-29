@@ -142,6 +142,8 @@
         // sections the Side Pane draws in it where they are not the older
         // calendar-and-music shape
         pane_side: raw.pane_side === 'left' ? 'left' : 'right', pane_width: raw.pane_width || 'standard',
+        // (an upright screen's band: across the foot or the top, the Side Pane's Where -> Place, 2026-11-28)
+        pane_band: raw.pane_band === 'top' ? 'top' : 'bottom',
         pane_list: Array.isArray(raw.pane_list) && raw.pane_list.length ? raw.pane_list.slice(0, 8) : null,
         // WHAT PLAYS, BIG: a slide among the photos (with the forecast, they
         // take turns) or over the forecast while music plays; and the music
@@ -302,7 +304,8 @@
       if (!raw || !sp) return raw;
       var secs = paneSecs(sp), old = olderPane(secs);
       var out = Object.assign({}, raw, { calendar: false, music_pane: false, pane_list: null,
-                                         pane_side: sp.side === 'left' ? 'left' : 'right', pane_width: sp.width || 'standard' });
+                                         pane_side: sp.side === 'left' ? 'left' : 'right', pane_width: sp.width || 'standard',
+                                         pane_band: sp.band === 'top' ? 'top' : 'bottom' });
       if (old) {
         out.calendar = old.calendar; out.music_pane = old.music;
         if (old.days) out.calendar_days = old.days;

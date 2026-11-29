@@ -854,8 +854,17 @@ ok('...every mode says what it costs', M.BLUR_MODES.every(function (m) { return 
 })();
 // ------------------------------------------------------------ the side pane (2026-10-30)
 (function () {
-  ok('Side Pane: thirteen kinds, four sizes, eight at most', M.PANE_KINDS.length === 13 && M.PANE_SIZES.length === 4 && M.PANE_MAX === 8 &&
-     eq(M.PANE_GROUPS, ['side', 'width', 'dashboard', 'saver', 'doorbell', 'headings', 'saver_headings', 'dim']));
+  ok('Side Pane: fourteen kinds, four sizes, eight at most', M.PANE_KINDS.length === 14 && M.PANE_SIZES.length === 4 && M.PANE_MAX === 8 &&
+     eq(M.PANE_GROUPS, ['side', 'width', 'dashboard', 'saver', 'doorbell', 'headings', 'saver_headings', 'dim', 'band']));
+  // AN UPRIGHT SCREEN'S BAND (2026-11-28): at the bottom unless set to the top; a TV may come twice, by its set
+  ok('...the band at the bottom or the top, Bottom by default', eq(M.PANE_BANDS, [['bottom', 'Bottom'], ['top', 'Top']]) && M.paneOf({}, null).band === 'bottom' &&
+     M.paneOf({ band: 'top' }, null).band === 'top' && eq(M.paneSet(M.paneOf({}, null), 'band', 'top', false), { 'side_pane.band': 'top' }));
+  ok('...a TV may be added again', M.secsMore({ show: 'home', sections: [{ kind: 'tv' }] }).some(function (k) { return k[0] === 'tv'; }));
+  // A SLOT THAT SWITCHES (2026-11-28): its row says what it switches to, and its Switch To is kept as saved
+  var sw = { kind: 'now_playing', swap: [{ kind: 'camera', show: { entity: 'binary_sensor.m', op: 'is', value: 'on' } }, { kind: 'timers' }] };
+  ok('...a slot\'s row says what it switches to', M.secSays(sw) === 'More · Switches to Camera and Timers', M.secSays(sw));
+  ok('...its Switch To set and taken away whole', eq(M.secSet({ show: 'home', sections: [{ kind: 'now_playing' }] }, 0, 'swap', sw.swap).sections[0], sw) &&
+     eq(M.secSet({ show: 'home', sections: [sw] }, 0, 'swap', null).sections[0], { kind: 'now_playing' }));
   // SECTION HEADINGS, each pane its own (2026-11-23): the screensaver's a group of its own, on unless set
   var hp = M.paneOf({ headings: false }, null);
   ok('Section Headings: the Dashboard\'s and the screensaver\'s apart, the screensaver\'s on by default', hp.headings === false && hp.saver_headings === true &&

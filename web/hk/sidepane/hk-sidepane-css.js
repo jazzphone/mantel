@@ -66,6 +66,9 @@
         ':host([side="right"]) .pane{border-left:1px solid ' + v('line') + ';box-shadow:-18px 0 44px rgba(0,0,0,.30)}',
         ':host([side="left"]) .pane{border-right:1px solid ' + v('line') + ';box-shadow:18px 0 44px rgba(0,0,0,.30)}',
         ':host([side="band"]) .pane{border-top:1px solid ' + v('line') + ';box-shadow:0 -18px 44px rgba(0,0,0,.30)}',
+        // (a band at the top: the same rule and shadow, toward the page under it)
+        ':host([side="band"][top]) .pane{border-top:0;border-bottom:1px solid ' + v('line') + ';box-shadow:0 18px 44px rgba(0,0,0,.30)}',
+        ':host([look="bright"][side="band"][top]) .pane{border-bottom:0;box-shadow:inset 0 -1.5px 0 rgba(255,255,255,0.22),0 18px 44px rgba(0,0,0,.18)}',
         // DIM (the pane's Dim, dress() below): a shade over the glass and the album art, under the words
         ':host([dim]) .pane::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:rgba(0,0,0,var(--pane-dim,0))}',
         ':host([dim]) .pin{z-index:2}',
@@ -87,8 +90,9 @@
         '.pin{position:absolute;left:0;top:0;transform-origin:0 0;box-sizing:border-box;display:flex;flex-direction:column;padding:30px 28px 26px}',
         // (a band's margins the same on every side, 2026-11-28, the owner: "equal margins on all sides")
         ':host([side="band"]) .pin{padding:20px}',
-        // (...the Dashboard's band less its 1 px rule along the top, which is in the pane's box)
+        // (...the Dashboard's band less its 1 px rule along the top, which is in the pane's box -- along the bottom, at the top)
         ':host([side="band"]:not([mode="saver"])) .pin{padding:19px 20px 21px}',
+        ':host([side="band"][top]:not([mode="saver"])) .pin{padding:21px 20px 19px}',
         ':host([mode="saver"]) .pin{padding:4px 28px 22px}',
         // (the screensaver's band: the Dashboard band's even margins -- the pane's 4 px top is for Home Status over it)
         ':host([mode="saver"][side="band"]) .pin{padding:20px}',
@@ -299,6 +303,35 @@
         '.st2 .tx b{display:block;font:600 19px/1.25 var(--hk-font-body,inherit);overflow:hidden;text-overflow:ellipsis}',
         '.st2 .tx i{display:block;font:500 15px/1.3 var(--hk-font-body,inherit);font-style:normal;color:' + v('ink-2') + ';overflow:hidden;text-overflow:ellipsis}',
         '.cd{font-variant-numeric:tabular-nums;color:#ff9f0a}',
+        // A TV (2026-11-28): what's on as a picture -- the open app's icon, its artwork, else the TV's glyph on a key -- the room
+        // over what's on, its main key at the right; under it the remote's keys (44 px places) and the apps, each its icon
+        '.r2.tvr{gap:16px}:host(:not([mode="widget"]):not([side="band"])) .r2.tvr{gap:16px}',
+        '.tvh{flex:none;width:56px;height:56px;border-radius:22%;display:grid;place-items:center;overflow:hidden;background:' + v('key-strong') + ' center/cover no-repeat;color:' + v('ink-2') + '}',
+        '.tvh hk-icon{--mdc-icon-size:30px;width:30px;height:30px}.tvh.lit{color:' + v('ink') + '}',
+        '.tvh img{width:100%;height:100%;object-fit:cover;display:block}.tvh.ico,.tvh.art{box-shadow:0 2px 8px rgba(0,0,0,.3)}',
+        '.sec[data-k="tv"]:not([data-size="less"]) .tvh{width:72px;height:72px}',
+        '.tvr .tx{display:grid;gap:2px}.tvr .tx>b{font:600 19px/1.25 var(--hk-font-body,inherit);overflow:hidden;text-overflow:ellipsis}',
+        '.tvr .tx>i{font:500 13px/1.3 var(--hk-font-body,inherit);font-style:normal;color:' + v('ink-2') + ';overflow:hidden;text-overflow:ellipsis}',
+        '.tvr .pp.tvpw{color:' + v('ink-2') + '}.tvr .pp.tvpw.on{color:' + v('ink') + '}',
+        '.tvk{display:flex;justify-content:space-between;gap:6px}',
+        '.tvk button{all:unset;cursor:pointer;box-sizing:border-box;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:' + v('key-strong') + '}',
+        '.tvk hk-icon{--mdc-icon-size:22px;width:22px;height:22px}.tvk button:active,.tva button:active{opacity:.6}',
+        '.tva{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}',
+        '.tva button{all:unset;cursor:pointer;box-sizing:border-box;aspect-ratio:1;border-radius:22%;overflow:hidden;display:grid;place-items:center;' +
+          'background:' + v('key-strong') + ';box-shadow:0 1px 4px rgba(0,0,0,.25)}',
+        '.tva img{width:100%;height:100%;object-fit:cover;display:block}.tva hk-icon{--mdc-icon-size:26px;width:26px;height:26px}',
+        '.tva .nm span{font:600 11px/1.15 var(--hk-font-body,inherit);text-align:center;padding:4px;overflow:hidden}',
+        '.tva .now{box-shadow:0 0 0 2px ' + v('ink') + '}',
+        '.tvk button:focus-visible,.tva button:focus-visible{outline:2px solid ' + v('ink-2') + ';outline-offset:2px}',
+        // (in a band: the picture as large as Now Playing's cover; at Full the apps in one row of up to eight)
+        ':host([side="band"]) .sec[data-k="tv"] .tvh{width:80px;height:80px}',
+        ':host([side="band"]) .sec[data-k="tv"][data-size="full"] .tva{grid-template-columns:repeat(8,minmax(0,1fr))}',
+        // (in a band: the keys and the apps at its foot, where the cover's row ends the top; Less's one row in the middle)
+        ':host([side="band"]) .sec[data-k="tv"]{display:flex;flex-direction:column;gap:12px;container-type:inline-size}',
+        '@container (max-width:299px){:host([side="band"]) .sec[data-k="tv"] .tvh{width:56px;height:56px}:host([side="band"]) .sec[data-k="tv"] .r2.tvr{gap:12px}}',
+        ':host([side="band"]) .sec[data-k="tv"]>.tvk{margin-top:auto}',
+        ':host([side="band"]) .sec[data-k="tv"]>.tva:not(.tvk~.tva){margin-top:auto}',
+        ':host([side="band"]) .sec[data-k="tv"][data-size="less"]{justify-content:center}',
         // A TIMER'S ROW: the ring (the pause) at the left, the time over its name, the red Stop at the right
         '.tmr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"r t s" "r n s";column-gap:12px;align-items:center;--ring:56px}',
         '.tmr hk-countdown{grid-area:t;align-self:end;font:400 24px/1.15 var(--hk-font-body,inherit);font-variant-numeric:tabular-nums;color:' + v('ink') + '}',
@@ -398,7 +431,21 @@
         '.np2 .art{width:88px;height:88px;border-radius:12px}.np2 .tx > b{font-size:20px}',
         // (IN A BAND the cover as large as the band's height leaves it -- the owner, 2026-11-28: "the album art could be
         // bigger": 104 px over the keys alone (the last song, a speaker with no volume), 80 px with the volume under them)
-        ':host([side="band"]) .sec[data-k="now_playing"] .r2.np .art{width:80px;height:80px;border-radius:12px}',
+        ':host([side="band"]) .sec[data-k="now_playing"] .r2.np .art{width:72px;height:72px;border-radius:12px}',
+        // NOW PLAYING IN A BAND, EVERY SIZE A PLAYER (2026-11-28, the owner: the cards in the band "all look good"): the band's
+        // 236 px held the cover over the keys and the volume by 2 px too few, so the fit stepped it down to a bare line at every
+        // Size. Now the cover is 72 over the keys (the song's progress only where it fits, beside a big cover); in a share 520
+        // px and wider the cover is the band's whole height at the left, the song, its progress, the keys and the volume beside it
+        ':host([side="band"]) .sec[data-k="now_playing"] .hks{margin-top:0}',
+        ':host([side="band"]) .sec[data-k="now_playing"] span.art{background:' + v('key-strong') + '}',
+        '@container (max-width:519px){:host([side="band"]) .sec[data-k="now_playing"] .hks .mprog{display:none}}',
+        '@container (min-width:520px){:host([side="band"]) .sec[data-k="now_playing"]>.r2.np{position:relative;padding-left:calc(var(--hk-band-in,204px) + 20px);' +
+          'min-height:0}',
+        '  :host([side="band"]) .sec[data-k="now_playing"]>.r2.np>.art{position:absolute;left:0;top:0;width:var(--hk-band-in,204px)!important;' +
+          'height:var(--hk-band-in,204px)!important;border-radius:14px}',
+        '  :host([side="band"]) .sec[data-k="now_playing"]>.r2.np>.art hk-icon{--mdc-icon-size:64px;width:64px;height:64px}',
+        '  :host([side="band"]) .sec[data-k="now_playing"]>.hks{margin-left:calc(var(--hk-band-in,204px) + 20px)}',
+        '  :host([side="band"]) .sec[data-k="now_playing"] .r2.np .tx>b{font-size:22px}}',
         ':host([side="band"]) .sec[data-k="now_playing"]:not(:has([data-act=vol])) .r2.np .art{width:104px;height:104px;border-radius:14px}',
         ':host([side="band"]) .sec[data-k="now_playing"] .r2.np .tx>b{font-size:19px}',
         // (A NARROW SHARE, under 300 px: the cover large at the left of its own row with the room beside it, the song under

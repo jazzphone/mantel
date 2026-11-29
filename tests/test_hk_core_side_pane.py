@@ -28,9 +28,9 @@ def test_all_screens_has_the_defaults_until_one_is_chosen():
         [("clock", "tiny"), ("calendar", "more"), ("now_playing", "less")]
 
 
-def test_the_thirteen_sections_four_sizes_and_widths():
-    assert len(M.PANE_SECTIONS) == 13 and "todo" in M.PANE_SECTIONS and "notifications" in M.PANE_SECTIONS
-    assert M.PANE_SECTIONS[-1] == "status"
+def test_the_fourteen_sections_four_sizes_and_widths():
+    assert len(M.PANE_SECTIONS) == 14 and "todo" in M.PANE_SECTIONS and "notifications" in M.PANE_SECTIONS
+    assert M.PANE_SECTIONS[-2:] == ("status", "tv")
     assert M.PANE_SIZES == ("tiny", "less", "more", "full")
     assert M.PANE_WIDTHS == {"narrow": 360, "standard": 400, "wide": 480}
     assert M.PANE_MAX == 8
@@ -388,3 +388,48 @@ def test_two_statuses_are_told_apart_by_their_id():
     assert M.pane_sections([MAIL, other], strict=True) == [MAIL, other]
     assert M.pane_sections([MAIL, dict(other, id="m1")], strict=True) is None
     assert M.pane_sections([MAIL, dict(other, id="m1")]) == [MAIL]
+
+
+def test_an_upright_screen_s_band_sits_at_the_bottom_or_the_top():
+    # (2026-11-28, the owner: "the side pane (bottom or top) ... The top isn't an option yet, but we need to add it!")
+    assert M.SIDE_PANE_DEFAULTS["band"] == "bottom" and "band" in M.PANE_GROUPS and M.PANE_BANDS == ("bottom", "top")
+    assert M.pane_group("band", "top") == "top" and M.pane_group("band", "left") is None
+    assert M.side_pane({"band": "top"}, strict=True)["band"] == "top"
+    assert M.side_pane_own({"band": "top"}) == {"band": "top"}
+    b, err = C.apply_board({}, {"side_pane": {"band": "top"}})
+    assert err == {} and M.board(b)["side_pane"] == {"band": "top"}
+    b, err = C.apply_board({}, {"side_pane": {"band": "middle"}})
+    assert "side_pane" in err
+
+
+def test_a_tv_section_names_its_tv_or_its_player():
+    assert M.pane_section({"kind": "tv", "entity": "media_player.living_room_tv", "size": "less"}, strict=True) == \
+        {"kind": "tv", "entity": "media_player.living_room_tv", "size": "less"}
+    assert M.pane_section({"kind": "tv", "entity": "camera.front"}, strict=True) is None
+    assert M.pane_section({"kind": "tv"}, strict=True) == {"kind": "tv"}
+
+
+RULE = {"entity": "binary_sensor.front_door_motion", "op": "is", "value": "on"}
+
+
+def test_a_slot_switches_to_another_section_while_its_rule_holds():
+    # (2026-11-28, the owner: "maybe I want Now Playing for Music, but switch to a camera when there is motion")
+    cam = {"kind": "camera", "entity": "camera.front_door", "show": RULE}
+    tim = {"kind": "timers", "size": "less"}
+    np = {"kind": "now_playing", "swap": [cam, tim]}
+    assert M.pane_section(np, strict=True) == np
+    assert M.pane_sections([np, {"kind": "weather"}], strict=True) == [np, {"kind": "weather"}]
+    b, err = C.apply_board({}, {"side_pane": {"dashboard": {"show": "home", "sections": [np]}}})
+    assert err == {} and M.board(b)["side_pane"]["dashboard"]["sections"] == [np]
+    # a Status switched to says its own rule; a swap's place and when are its slot's
+    st = {"kind": "status", "id": "m1", "entity": "sensor.mail", "show": {"entity": "sensor.mail", "op": "is", "value": "Mail"}}
+    assert M.pane_section({"kind": "clock", "swap": [st]}, strict=True)["swap"] == [st]
+    assert M.pane_section({"kind": "clock", "swap": [dict(tim, place="bottom", when="active")]})["swap"] == [tim]
+    # no swap of its own, no more than three, a rule it can use
+    assert M.pane_section({"kind": "clock", "swap": [dict(cam, swap=[tim])]}, strict=True) is None
+    assert M.pane_section({"kind": "clock", "swap": [tim] * 4}, strict=True) is None
+    assert M.pane_section({"kind": "clock", "swap": [dict(cam, show={"entity": "x", "op": "is", "value": "on"})]}, strict=True) is None
+    assert M.pane_section({"kind": "clock", "swap": [dict(cam, show={"entity": "x", "op": "is", "value": "on"}), tim]}) == \
+        {"kind": "clock", "swap": [tim]}
+    # an empty Switch To is none
+    assert M.pane_section({"kind": "clock", "swap": []}, strict=True) == {"kind": "clock"}

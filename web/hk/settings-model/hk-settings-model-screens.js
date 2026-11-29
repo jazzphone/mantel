@@ -226,10 +226,15 @@
       ['security', 'Security', 'mdi:shield-home', '#30b0c7'], ['camera', 'Camera', 'mdi:cctv', '#636366'],
       ['timers', 'Timers', 'mdi:timer-outline', '#ff9500'], ['energy', 'Energy', 'mdi:lightning-bolt', '#34c759'],
       ['climate', 'Climate', 'mdi:thermostat', '#007aff'], ['people', 'Who’s Home', 'mdi:account', '#5856d6'],
-      ['todo', 'To-do', 'mdi:clipboard-check', '#ff9500'], ['notifications', 'Notifications', 'mdi:bell', '#ff3b30'], ['status', 'Status', 'mdi:card-text-outline', '#5ac8fa']];
+      ['todo', 'To-do', 'mdi:clipboard-check', '#ff9500'], ['notifications', 'Notifications', 'mdi:bell', '#ff3b30'], ['status', 'Status', 'mdi:card-text-outline', '#5ac8fa'],
+      ['tv', 'TV', 'mdi:television', '#8e8e93']];
     var PANE_SIZES = [['tiny', 'Tiny'], ['less', 'Less'], ['more', 'More'], ['full', 'Full']];
     var PANE_WHEN = [['always', 'Always'], ['active', 'When There’s Something']];
     var PANE_SIDES = [['left', 'Left'], ['right', 'Right']];
+    // AN UPRIGHT SCREEN'S BAND (settings.py PANE_BANDS, 2026-11-28): across the foot of the screen or its top
+    var PANE_BANDS = [['bottom', 'Bottom'], ['top', 'Top']];
+    // A SLOT THAT SWITCHES (settings.py PANE_SWAPS): up to three sections it turns into, the first whose rule holds
+    var PANE_SWAPS = 3;
     var PANE_WIDTHS = [['narrow', 'Narrow'], ['standard', 'Standard'], ['wide', 'Wide']];
     var PANE_SHOWS = [['off', 'Off'], ['home', 'Home Only'], ['all', 'Every Page']];
     var PANE_SAVER_SHOWS = [['off', 'Off'], ['same', 'Same as the Dashboard'], ['own', 'Its Own Sections']];
@@ -237,12 +242,12 @@
     // ...or 'glass' (2026-11-01, the default): Same as the Glass, Bright Glass's Dim (BRIGHT_DIM_MAX, look.bright_dim)
     var PANE_DIM_MAX = 60, PANE_DIM_WORDS = { none: 0, low: 16, medium: 30, high: 45 }, PANE_DIM_GLASS = 'glass', BRIGHT_DIM_MAX = 60;
     function paneDim(v) { return typeof v === 'string' ? (PANE_DIM_WORDS[v] || 0) : Math.max(0, Math.min(PANE_DIM_MAX, Math.round(Number(v) || 0))); }
-    var PANE_GROUPS = ['side', 'width', 'dashboard', 'saver', 'doorbell', 'headings', 'saver_headings', 'dim'];
+    var PANE_GROUPS = ['side', 'width', 'dashboard', 'saver', 'doorbell', 'headings', 'saver_headings', 'dim', 'band'];
     var PANE_MAX = 8;
     var PANE_DEFAULTS = { side: 'right', width: 'standard',
       dashboard: { show: 'off', sections: [{ kind: 'weather' }, { kind: 'calendar' }, { kind: 'now_playing', when: 'active' }] },
       saver: { show: 'off', sections: [{ kind: 'clock', size: 'tiny' }, { kind: 'calendar' }, { kind: 'now_playing', size: 'less', when: 'active' }] },
-      doorbell: true, headings: true, saver_headings: true, dim: 0 };
+      doorbell: true, headings: true, saver_headings: true, dim: 0, band: 'bottom' };
     function paneCopy(v) { return JSON.parse(JSON.stringify(v)); }
     function paneKind(k) { return PANE_KINDS.filter(function (x) { return x[0] === k; })[0] || null; }
     // a section as stored: More and Always are what absent means
@@ -315,13 +320,14 @@
     // the kinds not yet in a group (a camera or a list may come twice, by its entity; a Status (its id), any number)
     function secsMore(grp) {
       var have = grp.sections.map(function (s) { return s.kind; });
-      return grp.sections.length >= PANE_MAX ? [] : PANE_KINDS.filter(function (k) { return have.indexOf(k[0]) < 0 || k[0] === 'camera' || k[0] === 'todo' || k[0] === 'status'; });
+      return grp.sections.length >= PANE_MAX ? [] : PANE_KINDS.filter(function (k) { return have.indexOf(k[0]) < 0 || k[0] === 'camera' || k[0] === 'todo' || k[0] === 'status' || k[0] === 'tv'; });
     }
     // A SECTION'S ROW SAYS its size and when: "More", "Tiny · When There's Something"
     function secSays(s) {
       var size = choiceLabel(PANE_SIZES, s.size || 'more');
-      return [size, s.kind === 'status' ? (s.show ? 'While Its Rule Holds' : '') : s.when === 'active' ? 'When There’s Something' : '', s.place === 'bottom' ? 'At the Bottom' : ''].filter(
-        Boolean).join(' · ');
+      var sw = (s.swap || []).length;
+      return [size, s.kind === 'status' ? (s.show ? 'While Its Rule Holds' : '') : s.when === 'active' ? 'When There’s Something' : '', s.place === 'bottom' ? 'At the Bottom' : '',
+        sw ? 'Switches to ' + listText(s.swap.map(function (x) { return (paneKind(x.kind) || [0, x.kind])[1]; })) : ''].filter(Boolean).join(' · ');
     }
     // WHERE A SECTION SITS and WHAT A TAP DOES (settings.py PANE_PLACES, PANE_TAPS; 2026-10-30)
     var PANE_PLACES = [['top', 'Top'], ['bottom', 'Bottom']];
@@ -547,7 +553,7 @@
     K.lookSays = lookSays; K.lookUndo = lookUndo; K.npShowAs = npShowAs; K.PANE_CAMERA_NAMES = PANE_CAMERA_NAMES;
     K.PANE_DEFAULTS = PANE_DEFAULTS; K.PANE_DIM_GLASS = PANE_DIM_GLASS; K.PANE_DIM_MAX = PANE_DIM_MAX;
     K.PANE_GROUPS = PANE_GROUPS; K.PANE_KINDS = PANE_KINDS; K.PANE_MAX = PANE_MAX; K.PANE_PLACES = PANE_PLACES;
-    K.PANE_SAVER_SHOWS = PANE_SAVER_SHOWS; K.PANE_SHOWS = PANE_SHOWS; K.PANE_SIDES = PANE_SIDES;
+    K.PANE_SAVER_SHOWS = PANE_SAVER_SHOWS; K.PANE_SHOWS = PANE_SHOWS; K.PANE_SIDES = PANE_SIDES; K.PANE_BANDS = PANE_BANDS; K.PANE_SWAPS = PANE_SWAPS;
     K.PANE_SIZES = PANE_SIZES; K.PANE_TAPS = PANE_TAPS; K.PANE_WHEN = PANE_WHEN; K.PANE_WIDTHS = PANE_WIDTHS;
     K.paneDim = paneDim; K.paneGroupSays = paneGroupSays; K.paneHasMusic = paneHasMusic; K.paneKind = paneKind;
     K.paneOf = paneOf; K.paneReset = paneReset; K.paneSaverSummary = paneSaverSummary; K.paneSection = paneSection;

@@ -92,7 +92,7 @@
       } else {
         if (ST.host.style.removeProperty) PANE_VARS.forEach(function (v) { if (PANE_OWN.indexOf(v) < 0) ST.host.style.removeProperty(v); });
         ST.paneW = 0; ST.paneH = 0;
-        ST.host.removeAttribute('pdown');
+        ST.host.removeAttribute('pdown'); ST.host.removeAttribute('ptop');
         if (ST.paneT) { clearInterval(ST.paneT); ST.paneT = null; }
       }
       // Home Status and the timers: into the pane or back to their corners;
@@ -189,7 +189,7 @@
       setPane(list.length > 0);
       var w = ST.paneW || Math.round(PANE_W * scaleOf());
       // (upright: the band the Dashboard's pane is, layoutPane)
-      sidePane.show({ list: list, place: ST.paneH ? { kind: 'band', h: ST.paneH } : { kind: 'side', w: w }, side: ST.cfg.pane_side });
+      sidePane.show({ list: list, place: ST.paneH ? { kind: 'band', h: ST.paneH, at: bandTop() ? 'top' : 'bottom' } : { kind: 'side', w: w }, side: ST.cfg.pane_side });
       if (!sideT) sideT = setInterval(function () { if (ST.on && ST.cfg && ST.cfg.pane_list) sideSections(); }, 1500);
     }
     function dropSide() {
@@ -205,10 +205,12 @@
       var z = scaleOf(), SP = window.hkSidePane, bh = bandH(), w = bh ? 0 : Math.round(((SP && SP.WIDTHS[ST.cfg.pane_width]) || PANE_W) * z);
       // the list scaled with the screen (its card may arrive after the width)
       if (ST.paneCard && (ST.paneCard.style.zoom || '1') !== String(z)) ST.paneCard.style.zoom = z === 1 ? '' : String(z);
-      var sideNow = (ST.cfg && ST.cfg.pane_side) || 'right';
+      var sideNow = ((ST.cfg && ST.cfg.pane_side) || 'right') + (bh && bandTop() ? '|top' : '');
       if (w === ST.paneW && bh === ST.paneH && sideNow === paneSide && ST.host.style.getPropertyValue && ST.host.style.getPropertyValue('--hk-pane-w')) return;
       ST.paneW = w; ST.paneH = bh; paneSide = sideNow;
       setAttr(ST.host, 'pdown', !!bh);
+      // (...across the top instead: [ptop], the Side Pane's Where -> Place Top, 2026-11-28)
+      setAttr(ST.host, 'ptop', !!bh && bandTop());
       if (bh) {
         // UPRIGHT (2026-11-28, the owner: the screensaver's pane "doesn't work the same way as the dashboard"): the pane is the
         // Dashboard's band across the foot of the screen (hk-sidepane.js placement), the photos, faces and music above it, what
@@ -275,10 +277,14 @@
         bare = !ST.cards.some(function (c) { return c.localName === 'hk-screensaver-status-card'; });
       if (st && pr && pr.width > 1 && (mid < pr.left || mid > pr.right)) { st = null; bare = true; }
       setAttr(ST.host, 'pbare', bare);   // (pbare: no rule over the list)
-      // (upright: the corners above the band, nothing in the pane's foot)
+      // (upright: the corners above the band, nothing in the pane's foot; a band at the top leaves the foot's corners where
+      // they are and puts Home Status under it)
       if (ST.paneH) {
+        var foot = bandTop() ? 0 : ST.paneH;
         set('--hk-pane-top', '0px'); set('--hk-pane-bottom', '0px');
-        set('--hk-ss-timers-bottom', (ST.paneH + pad) + 'px'); set('--hk-ss-now-bottom', (ST.paneH + pad + (tH ? tH + gap : 0)) + 'px');
+        set('--hk-ss-timers-bottom', (foot + pad) + 'px'); set('--hk-ss-now-bottom', (foot + pad + (tH ? tH + gap : 0)) + 'px');
+        if (bandTop()) set('--hk-ss-status-top', (ST.paneH + Math.round(26 * z)) + 'px');
+        else if (ST.host.style.getPropertyValue('--hk-ss-status-top')) ST.host.style.removeProperty('--hk-ss-status-top');
         return;
       }
       set('--hk-pane-top', (bare ? (sidePane ? 0 : Math.round(26 * z)) : Math.max(Math.round(PANE_TOP * z), st ? Math.round(st.bottom + 16 * z) : 0)) + 'px');
@@ -516,6 +522,8 @@
       var SP = window.hkSidePane, p = SP && SP.placement ? SP.placement(window.innerWidth || 0, window.innerHeight || 0, {}) : null;
       return p && p.kind === 'band' ? p.h : 0;
     }
+    // ...and whether it goes across the top (the Side Pane's Where -> Place)
+    function bandTop() { return !!(ST.cfg && ST.cfg.pane_band === 'top'); }
     function scaleOf() {
       var W = window.innerWidth || 0, H = window.innerHeight || 0;
       if (!W) return 1;

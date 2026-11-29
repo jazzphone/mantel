@@ -347,7 +347,8 @@ PAGES_SCREEN_PILL = ("auto", "on", "off")
 # background?" -- Off unless chosen)
 PAGES_SCREEN_CLOCK = ("off", "on")
 
-# the Side Pane's twelve sections (Phase A2's PANE_SECTIONS, in its order): one list once both are in
+# the Side Pane's twelve sections (Phase A2's PANE_SECTIONS, in its order): one list once both are in (a Status and a TV,
+# 2026-11-06 and 2026-11-28, are the pane's alone: an owner's entity and rule, a room's TV and its remote)
 PAGES_SCREEN_WIDGETS = ("clock", "weather", "calendar", "now_playing", "security", "camera", "timers", "energy",
                         "climate", "people", "todo", "notifications")
 
@@ -598,7 +599,7 @@ SAVER_INTS = {"starts_after": SAVER_STARTS, "each_photo": SAVER_EACH, "forecast_
 # As: Side Pane (now_playing.style / .side, a screen's np_style / np_side),
 # moved over once by side_pane_lifted. A Status (2026-11-06): pane_status.py.
 PANE_SECTIONS = ("clock", "weather", "calendar", "now_playing", "security", "camera", "timers", "energy",
-                 "climate", "people", "todo", "notifications", "status")
+                 "climate", "people", "todo", "notifications", "status", "tv")
 
 # a section's Size: one line, the gist, the whole section, and the whole
 # section taking the room the pane has left (one Full at a time); absent is More
@@ -644,6 +645,18 @@ PANE_FLAGS_ON: dict[str, tuple[str, ...]] = {"clock": ("ampm",), "now_playing": 
 
 PANE_SIDES = ("right", "left")
 
+# WHERE AN UPRIGHT SCREEN'S BAND GOES (2026-11-28, the owner, of a 1080 x 1920 wall tablet: "the side pane (bottom or top)
+# ... The top isn't an option yet, but we need to add it!"): across the foot of the screen, or across its top. A screen
+# held upright has no side for the pane; one held sideways keeps its Pane Side and never reads this
+PANE_BANDS = ("bottom", "top")
+
+# A SLOT THAT SWITCHES (2026-11-28, the owner: "maybe I want Now Playing for Music, but switch to a camera when there is
+# motion"): a section's `swap`, up to PANE_SWAPS other sections it turns into, the first whose rule holds -- a Status's
+# rule (pane_status.show: an entity is / is not / above / below a value), or none: while that section has something
+# (a timer running, music playing). Each is a section of its own kind and options (no swap of its own); where none
+# holds, the section itself
+PANE_SWAPS = 3
+
 PANE_WIDTHS = {"narrow": 360, "standard": 400, "wide": 480}
 
 # DIM (2026-11-01, the owner: "with this background, it's just a bit too light to see the text"): a shade over the
@@ -668,13 +681,15 @@ PANE_MAX = 8
 # headings (2026-10-30): a small title over each section but the Clock and the Weather (they say what they are) -- the
 # Dashboard's pane's; saver_headings (2026-11-23) the screensaver's, its own (the owner: headings on the screensaver's
 # pane but not the dashboard's)
-PANE_GROUPS = ("side", "width", "dashboard", "saver", "doorbell", "headings", "saver_headings", "dim")
+PANE_GROUPS = ("side", "width", "dashboard", "saver", "doorbell", "headings", "saver_headings", "dim", "band")
 
 # each kind's own options: the calendar's days (1-7), the camera's and the
 # to-do list's entity, the to-do list's Show Completed
 # (the clock's Flashing Colon: off unless set)
+# (a TV's: its TV or its player, a media_player -- absent, the wall tablet's room's, else the first; hk-tv.js setFor)
 PANE_OPTIONS: dict[str, dict[str, Any]] = {"calendar": {"days": SAVER_CAL_DAYS}, "camera": {"entity": "camera"},
-                                           "todo": {"entity": "todo", "completed": bool}, "clock": {"colon": bool}}
+                                           "todo": {"entity": "todo", "completed": bool}, "clock": {"colon": bool},
+                                           "tv": {"entity": "media_player"}}
 
 SIDE_PANE_DEFAULTS: dict[str, Any] = {
     "side": "right", "width": "standard",
@@ -686,6 +701,7 @@ SIDE_PANE_DEFAULTS: dict[str, Any] = {
     "headings": True,
     "saver_headings": True,
     "dim": PANE_DIM_GLASS,
+    "band": "bottom",
 }
 
 DEFAULTS["side_pane"] = copy.deepcopy(SIDE_PANE_DEFAULTS)
