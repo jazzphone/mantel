@@ -407,6 +407,45 @@ def allowed(role: str, state: str) -> bool:
     return role in LIVE or (role != "smart" and settable(state))
 
 
+def panel(m: Mapping[str, Any], entries: Mapping[str, Mapping[str, Any]], states: Mapping[str, Any], state: str) -> dict[str, Any]:
+    """What a screen shows of a machine's controls (hk-laundry.js `panel`, the same rows; the iPhone's Laundry and CarPlay read it
+    from /api/app/laundry and send each change through the app's command route). Each row: {role, name, entity, can} and its
+    value -- `on` for a switch or a light, `value` + `word` + `choices` [[value, words]] for a select, `value` for a number or a time."""
+    ctl = controls_found(m, entries, states)
+    who = {"dryer": "dryer"}.get(str(m.get("kind")), "washer")
+
+    def row(role: str) -> dict[str, Any] | None:
+        eid = ctl.get(role)
+        st = states.get(eid) if eid else None
+        if not eid or not st:
+            return None
+        d, raw = eid.split(".", 1)[0], st.get("s")
+        r: dict[str, Any] = {"role": role, "name": CONTROL_NAMES[role], "entity": eid, "can": allowed(role, state) and raw != "unavailable"}
+        if d == "select":
+            ch = choices(st)
+            if not ch:
+                return None
+            r.update(value=raw, word=choice_word(raw) or "", choices=[list(c) for c in ch])
+        elif d in ("number", "time"):
+            r["value"] = raw
+        else:
+            r["on"] = is_on(st)
+        return r
+
+    def rows(roles: Any) -> list[dict[str, Any]]:
+        return [r for r in (row(x) for x in roles) if r]
+    power, start = row("on_off"), None
+    if ctl.get("start"):
+        ok, why = may_start(ctl, state, states), None
+        if not ok and settable(state):
+            why = (f"Turn the {who} on first." if power and not power["on"] else
+                   f"Turn on Smart Control at the {who} to start it here." if ctl.get("smart") else f"Start it at the {who}.")
+        start = {"entity": ctl["start"], "ok": ok, "why": why}
+    return {"power": power, "start": start, "locked": not settable(state), "live": rows(("wrinkle", "light")),
+            "settings": rows(("cycle", "temperature", "spin", "dry_level", "dry_time")), "options": rows(OPTIONS),
+            "when": rows(("delay", "finish_by"))}
+
+
 # ------------------------------------------------------------ Done, held
 def settled(was_running: bool, state: str) -> bool:
     """Running before and not now: it finished (a machine that stopped while no one watched isn't guessed at)."""

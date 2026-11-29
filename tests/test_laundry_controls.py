@@ -155,3 +155,19 @@ def test_the_page_finds_and_reads_the_controls_as_python_does():
     assert not any(out["runCan"])
     assert out["live"] == [["wrinkle", True], ["light", True]] and out["power"] is True
     assert out["call"] == ["select", "select_option", {"entity_id": "select.combo_wash_temperature", "option": "warm"}]
+
+
+def test_the_apps_panel():
+    p = LA.panel(M, ENTRIES, STATES, "off")
+    assert p["power"]["on"] is True and p["start"] == {"entity": "button.combo_start", "ok": True, "why": None} and not p["locked"]
+    assert [r["role"] for r in p["settings"]] == ["temperature", "spin", "dry_level", "dry_time"]
+    t = p["settings"][0]
+    assert t["value"] == "tap_cold" and t["word"] == "Tap Cold" and t["choices"][1] == ["cold", "Cold"] and t["can"]
+    assert [r["role"] for r in p["live"]] == ["wrinkle", "light"] and [r["role"] for r in p["when"]] == ["delay", "finish_by"]
+    run = LA.panel(M, ENTRIES, STATES, "drying")
+    assert run["locked"] and run["start"]["ok"] is False and run["start"]["why"] is None
+    assert not any(r["can"] for r in run["settings"] + run["options"] if r["role"] != "wrinkle") and all(r["can"] for r in run["live"])
+    off = LA.panel(M, ENTRIES, {**STATES, "binary_sensor.combo_smart_control": {"s": "off"}}, "off")
+    assert off["start"]["why"] == "Turn on Smart Control at the washer to start it here."
+    dark = LA.panel(M, ENTRIES, {**STATES, "switch.combo_power": {"s": "off"}}, "off")
+    assert dark["start"]["why"] == "Turn the washer on first."

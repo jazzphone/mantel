@@ -471,7 +471,7 @@
   // OPTIONS and WHEN (delay, finish by), changed only while the machine waits for a load; START with the reason it can't
   function panel(client, m, o) {
     var ctl = controlsOf(client, m), state = o ? (o.machine || o.state) : stateOf(client, m), kind = (o && o.kind) || m.kind;
-    var who = String((KIND_NAMES[kind] || 'machine')).toLowerCase().replace('washer & dryer', 'washer');
+    var who = kind === 'dryer' ? 'dryer' : 'washer';
     var row = function (role) {
       var id = ctl[role], st = stOf(client, id);
       if (!id || !st) return null;
