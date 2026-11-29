@@ -19,7 +19,7 @@ import time
 from typing import Any, Mapping, TYPE_CHECKING
 
 from hk_core.house import State
-from hk_core.notifications import accessories as NA, banner as NB, dnd as ND
+from hk_core.notifications import accessories as NA, banner as NB, dnd as ND, laundry as NL
 
 from .settings import LOG_KEEP, MUTES_DOC
 
@@ -48,6 +48,12 @@ class Notifier:
         self.mutes: dict[str, float] = {}
         self.sent: deque = deque(maxlen=LOG_KEEP)
         self.known: set[str] = set()
+        # LAUNDRY (hk_core/notifications/laundry.py): a machine is a virtual accessory, `laundry.<id>`, whose state is worked out from the
+        # entities that say what it does, so it is followed here rather than through ``cache``
+        self.vcache: dict[str, State | None] = {}     # machine -> the state it had at the last change
+        self.laundry_roles: set[str] = set()          # the entities whose change can change one
+        self.laundry_sig: tuple[str, ...] = ()        # which machines there were when the categories were last worked out
+        self.laundry_on = False                       # some notification is a Laundry one
         self.direct: Any = None             # protect_connector.ProtectConnector: takes(eid) -> bool
         self._reworked = float("-inf")       # when on_change last worked the categories out (REWORK_EVERY_S)
         self._rework_due = False             # first states came since, inside the window: one rework follows
@@ -63,10 +69,43 @@ class Notifier:
         h = self.host.house
         self.watched = {str(it["id"]): list(NA.members(h, it)) for it in self.items if it.get("id")}
         ids = set().union(*self.watched.values()) if self.watched else set()
-        self.cache = {eid: h.state(eid) for eid in ids}
+        self.cache = {eid: h.state(eid) for eid in ids if not NL.is_machine(eid)}
+        self._refresh_laundry(ids)
         # what the categories were worked out from: a state for anything else (the first states after a start
         # or a reconnect, which come after the registries; a new device) works them out again (on_change)
         self.known = set(self.host.hub.store.states)
+
+    def _refresh_laundry(self, ids: set[str]) -> None:
+        h = self.host.house
+        self.laundry_on = any(it.get("category") == "laundry" for it in self.items)
+        self.laundry_sig = NL.signature(h) if self.laundry_on else ()
+        before, self.vcache = self.vcache, {}
+        ms = [m for m in NL.machines(h) if NL.vid(m) in ids]
+        self.laundry_roles = NL.roles(ms)
+        for m in ms:
+            vid = NL.vid(m)
+            self.vcache[vid] = before.get(vid) or NL.read(h, m)
+
+    def _laundry(self, changed: set[str]) -> None:
+        """A machine's change of what it is doing (Is Done, Needs Help, Starts), by the same rules as any accessory's."""
+        h = self.host.house
+        if NL.signature(h) != self.laundry_sig:
+            self._rework()                                      # a machine came or went: the category's members change
+        if not changed & self.laundry_roles:
+            return
+        for m in NL.machines(h):
+            vid = NL.vid(m)
+            if vid not in self.vcache or not changed & NL.watches(m):
+                continue
+            old = self.vcache[vid]
+            new = NL.read(h, m, old)
+            self.vcache[vid] = new
+            if old is new:
+                continue
+            fired = NB.goes_off(h, self.items, self.watched, vid, old, new, last=self.last, mute=self.mutes,
+                                now=self.host.monotonic(), epoch=self.host.epoch())
+            for item in fired:
+                self.deliver(item, new, vid)
 
     def on_change(self, changed: set[str]) -> None:
         if not self.host.on("notifications"):
@@ -95,13 +134,15 @@ class Notifier:
                                 now=self.host.monotonic(), epoch=self.host.epoch())
             for item in fired:
                 self.deliver(item, new, eid)
+        if self.laundry_on:
+            self._laundry(changed)
 
     def _rework(self) -> None:
         """The categories worked out again; what was already watched keeps the state it had (on_change)."""
         self._rework_due = False
         self._reworked = self.host.monotonic()
         before = self.cache
-        self.refresh()
+        self.refresh()                                           # (the machines keep their states: _refresh_laundry)
         for eid, st in before.items():
             if eid in self.cache:
                 self.cache[eid] = st

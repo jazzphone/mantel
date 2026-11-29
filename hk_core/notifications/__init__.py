@@ -7,6 +7,8 @@ every host. The host watches, stores and delivers; everything it decides is deci
     accessories.py  what a notification watches, found in the house: names, cameras, categories
     banner.py       what goes to the screens (build, build_action), and which changes set one off
                     -- Only When, Mute 1 Hour, Not Again For (goes_off)
+    laundry.py      Laundry (phase 37): a machine as a virtual accessory (`laundry.<id>`), its state, Is Done / Needs Help /
+                    Starts and their words
     calendars.py    the calendars' look-ahead: which events are due, each sent once
     migrate.py      stored options moved forward (Tap Opens, Wakes the Screen)
     settings.py     the HK Settings page: what it shows, and its checks, refused by field

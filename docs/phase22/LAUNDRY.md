@@ -69,6 +69,10 @@ It is shared as Mantel's own `sensor.laundry_done` (`machines: {id: {since, word
 
 **HK Frontend inside Home Assistant** has no server: a machine there is Done only while it says so itself.
 
+## Notifications (phase 37)
+
+Settings -> Notifications -> Laundry (`hk_core/notifications/laundry.py`; offered where the house has a machine, so on Mantel Server only: Home Assistant's House answers no machines). Each machine is a virtual accessory, `laundry.<machine id>`, whose state is what it is doing (`hk_core.laundry.state_of`, a held Done over off). **Is Done** (the default) goes off when that state becomes `done` (the server's `sensor.laundry_done` lists the machine, or the machine says done itself), **Needs Help** on `error`, **Starts** when a ready machine runs. The words are "Washer & Dryer is done" and the cycle's name ("Towels") when the machine says it in words. A tap opens the Laundry page (Tap Opens: A Page, `laundry`); Its Sheet opens the Laundry sheet. Only When, Not Again For and Mute 1 Hour work as for any accessory; a machine left unticked in the category is quiet.
+
 ## Build order (one session)
 
 1. `hk_core/laundry.py`: the states, the table, the machine settings and their checks; `features.laundry` and `features.laundry_clear`.
