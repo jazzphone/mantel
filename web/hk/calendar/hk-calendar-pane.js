@@ -150,12 +150,15 @@
         return Array.isArray(own) && own.length ? own.filter(function (id) { return h.states[id]; }) : calIds(h);
       }
       // (a block with no `days` of its own reads the week ahead, 2026-11-07: its rows fill the height, the rest counted at the foot)
-      _days() { var n = Number((this._config || {}).days), z = this._cellSize(); return n >= 1 && n <= 7 ? Math.round(n) : (z && z !== 'XL' && z !== 'FT') || this._view() === 'next' ? 7 : 2; }
+      _days() {
+        var n = Number((this._config || {}).days), z = this._cellSize();
+        return n >= 1 && n <= 7 ? Math.round(n) : (z && z !== 'XL' && z !== 'FT' && z !== 'FM') || this._view() === 'next' ? 7 : 2;
+      }
       // WHAT IT SHOWS (2026-11-29, the owner: "the calendar cards probably need more configuration options"): `show` -- Up Next (a
       // list at every size), Month, Week (the calendar week, a row a day: Tall and up) -- else Automatic, each size its own; the
       // older Month View switch (`month`) is Month
       _view() { var c = this._config || {}; return c.show === 'next' || c.show === 'month' || c.show === 'week' ? c.show : c.month ? 'month' : 'auto'; }
-      _weekOn() { var z = this._cellSize(); return this._view() === 'week' && (z === 'T' || z === 'L' || z === 'XL' || z === 'FT'); }
+      _weekOn() { var z = this._cellSize(); return this._view() === 'week' && (z === 'T' || z === 'L' || z === 'XL' || z === 'FT' || z === 'FM'); }
       // what to read: today and the coming days, or (Month View, Extra Large) the weeks the month's grid shows
       _range() {
         var now = new Date();
@@ -163,7 +166,7 @@
         if (this._view() === 'next') return [day0(now), addDays(day0(now), this._days())];
         // (Extra Large: the month it shows, turned with its arrows)
         // (Large too, drawn by the kit: its month, whatever `month` says)
-        if (this._cellSize() === 'XL' || this._cellSize() === 'FT' || (this._cellSize() === 'L' && this._kitOn())) { var m = this._mon || now,
+        if (/^(XL|FT|FM)$/.test(this._cellSize() || '') || (this._cellSize() === 'L' && this._kitOn())) { var m = this._mon || now,
           // (a week past the grid: the days after the chosen one)
           w = weekStart(new Date(m.getFullYear(), m.getMonth(), 1)); return [w, addDays(w, 49)];
           }
@@ -232,7 +235,7 @@
         // (the kit's Calendar, below; the older drawings stay for what it draws none of: Month View on a Tall block)
         if (this._kitOn() && this._renderKit(sized, d0)) return;
         if (this._kitHtml && window.hkKit) window.hkKit.forget(this);
-        if ((sized === 'XL' || sized === 'FT') && this._view() !== 'next') { this._renderMonthDay(); return; }
+        if ((sized === 'XL' || sized === 'FT' || sized === 'FM') && this._view() !== 'next') { this._renderMonthDay(); return; }
         if (this._month() && sized !== 'S' && sized !== 'W') { this._renderMonth(sized, d0); return; }
         this._renderNext(sized, d0);
       }
@@ -377,7 +380,8 @@
           return done(o, label);
         }
         // the month (Large; Extra Large's left 405)
-        if (sized === 'FT') return done(this._kitTall(K, k, now, bar, none), 'Calendar');
+        // (Full Width Medium, three rows: Full Width Tall's month and list, in less height)
+        if (sized === 'FT' || sized === 'FM') return done(this._kitTall(K, k, now, bar, none), 'Calendar');
         var mon = this._mon || new Date(now.getFullYear(), now.getMonth(), 1), xl = sized === 'XL', sel = xl ? (this._sel || day0(now)) : null;
         var M = monthModel(this._evs, h, mon, now, sel), lw = xl ? 405 : w;
         o = K.head(k, { g: gl, title: M.name, sub: String(M.year) }) + monthHtml(K, M, E, 70, lw - 2 * E, ht - 70 - E, xl);
@@ -446,7 +450,8 @@
           var ty = y + (dh - used * LH) / 2, dim = gone ? 'opacity:.5;' : '';
           o += '<button type="button" class="hit" data-notap data-day="' + ymd(d) + '" aria-label="' + esc2(DOW_LONG[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate() +
             (evs.length ? ', ' + evs.length + (evs.length === 1 ? ' event' : ' events') : '')) + '" style="' + K.st(E, y, w - 2 * E, dh) + 'border-radius:12px"></button>';
-          o += K.tx(X, ty + (lcls === 'kl' ? 2 : 0), lw - 6, lcls, esc2(DOW_LONG[d.getDay()].slice(0, 3) + ' ' + d.getDate()), 'pointer-events:none;' + dim + (today ? 'color:' + CAL_RED + ';font-weight:700' : ''));
+          o += K.tx(X, ty + (lcls === 'kl' ? 2 : 0), lw - 6, lcls, esc2(DOW_LONG[d.getDay()].slice(0, 3) + ' ' + d.getDate()),
+            'pointer-events:none;' + dim + (today ? 'color:' + CAL_RED + ';font-weight:700' : ''));
           // (a Tall block's week, 196 px: the title alone, no time)
           for (var j = 0; j < n; j++) {
             var e = evs[j], c = Math.floor(j / lines), r = j % lines, when = whenShort(e, d, true).replace(/:00 (AM|PM)$/, ' $1');

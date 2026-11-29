@@ -45,6 +45,22 @@
       '.ck.split .d3{' + C.typeCss('figure') + ';font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:8px}' +
       '.ck.split.xw .d3{' + C.typeCss('figure-l') + ';font-weight:600}' +
       '.ck.split.t .d3{margin-top:4px}';
+    // THE PLACED CLOCK (2026-11-29, the owner: "alignment, size of clock within the card ... whether you want date and weather added
+    // to card ... makes it easier to place"): any face in a box of its own, at its Clock Size and Alignment (_fillWatch), the date
+    // and the weather on lines under it, aligned as it is. Digital is drawn here as a face of its own (the time and AM / PM).
+    var FRAME_CSS = '.ck.fr{display:flex;flex-direction:column;gap:6px;padding:' + C.blockPad('14px') + ';text-shadow:' + v('glow') + '}' +
+      '.ck.fr .cf{position:relative;flex:1 1 0;min-height:0;min-width:0}' +
+      '.ck.fr .ci{flex:none;display:flex;flex-direction:column;gap:2px;min-width:0;color:' + v('ink') + '}' +
+      '.ck.fr.a-left .ci{align-items:flex-start;text-align:left}.ck.fr.a-center .ci{align-items:center;text-align:center}.ck.fr.a-right .ci{align-items:flex-end;text-align:right}' +
+      '.ck.fr .dt{' + C.typeCss('title') + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}' +
+      '.ck.fr .wx{display:flex;align-items:center;gap:6px;' + C.typeCss('headline') + ';color:' + v('ink-2') + ';white-space:nowrap;max-width:100%}' +
+      '.ck.fr .wx b{color:' + v('ink') + ';font-weight:600}.ck.fr .wx .wg{flex:none;width:28px;height:28px;display:flex}.ck.fr .wx .cn{overflow:hidden;text-overflow:ellipsis}' +
+      '.ck.fr .dg{display:flex;align-items:baseline;gap:3px;color:' + v('ink') + ';white-space:nowrap}' +
+      // (the hero's 44 and the body's 15 as drawn: the fit scales the face to its size, so only their ratio shows)
+      '.ck.fr .dg .tm{font-size:44px;font-weight:600;letter-spacing:-1px;line-height:1;font-variant-numeric:tabular-nums}.ck.fr .dg .ap{font-size:15px;font-weight:600}' +
+      '.ck.fr .ckroot{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}';
+    // Clock Size: the face's share of what Fill gives it
+    var CLOCK_SIZE = { large: 0.85, medium: 0.68, small: 0.5 };
     // ===================================================== the clock, in the kit (round 12, 2026-11-23)
     // The owner: "Your clock is good." and, of Double Extra Large: "If we are doing Double extra large...for some cards, we need to make it worth
     // it...maybe for clock we would have the calendar?" The Analog and Analog Numbers faces are drawn from the kit's parts: the face (numerals
@@ -127,7 +143,7 @@
     }
 
     class HkGridClockCard extends HkGridFull {
-      static get CSS() { return FULL_CSS + CLOCK_CSS + SPLIT_CSS; }
+      static get CSS() { return FULL_CSS + CLOCK_CSS + SPLIT_CSS + FRAME_CSS; }
       getCardSize() { return 2; }
       // (the plate's tap, hk-base.js openTarget) a clock leads to the Timers page, as iOS's clock widget opens Clock
       _tapTarget() { return [{ page: 'timers' }]; }
@@ -141,14 +157,24 @@
         if ((this._config || {}).bare) return true;
         try { return getComputedStyle(this).getPropertyValue('--hk-bare').trim() === '1'; } catch (e) { return false; }
       }
-      _sigOf() { var c = this._config || {}; return JSON.stringify([c.clock_style || '', this._bare(), sizeOf(this), this._h24()]); }
+      _sigOf() { var c = this._config || {}; return JSON.stringify([c.clock_style || '', this._bare(), sizeOf(this), this._h24(), this._frame()]); }
+      // placed: Alignment, Clock Size, Show Date or Show Weather chosen -> { align, size, date, weather }, else null (the face as before)
+      _frame() {
+        var c = this._config || {};
+        if (!c.clock_align && !c.clock_size && !c.date && !c.weather) return null;
+        return { align: c.clock_align === 'left' || c.clock_align === 'right' ? c.clock_align : 'center', size: CLOCK_SIZE[c.clock_size] ? c.clock_size : '', date: !!c.date,
+                 weather: !!c.weather };
+      }
       _render() {
         // (the kit's clock, _renderKit; the older drawing below for what the kit does not draw)
         if (this._kitOn()) { if (this._renderKit()) return; } else if (window.hkKit) window.hkKit.forget(this);
         var c = Object.assign({}, this._config || {}, { bare: this._bare() }), style = c.clock_style || '', key = this._sigOf(), self = this;
-        if (this._built && this._key === key) { if (this._face && this._face.setClient) this._face.setClient(this.client); if (this._go) this._go(); return; }
+        // (its weather read when it is told, here, as every card's states are -- the minute's tick only rewrites the time and the date)
+        if (this._built && this._key === key) { if (this._face && this._face.setClient) this._face.setClient(this.client); if (this._wxNow) this._wxNow(); if (this._go) this._go(); return; }
         this._key = key; this._built = true; this._kids = [];
         if (this._face) { try { this._face.destroy(); } catch (e) { /* gone */ } this._face = null; }
+        var fr = this._frame();
+        if (fr) { this._renderFrame(c, style, fr); return; }
         if (!style) {
           // HK's clock: its own plate, or none and the header's glow to read on the wallpaper
           this._root.innerHTML = '<div class="body"></div>';
@@ -167,10 +193,62 @@
           self._fillWatch(box, !!c.bare, style, split);
         });
       }
-      // ---- THE KIT'S CLOCK (round 12; ckLayout above). The block's own sizes only, no Hide Box (that is the face on the wallpaper).
+      // THE PLACED CLOCK (FRAME_CSS): the face in its box -- a screensaver face, or Digital's time drawn here -- and the date and
+      // weather lines; the face fitted at its size and alignment (_fillWatch), the lines kept to the minute
+      _renderFrame(c, style, fr) {
+        var self = this, run = this._run = (this._run || 0) + 1;
+        this._root.innerHTML = '<div class="ck fr a-' + fr.align + (c.bare ? '' : ' plate') + '"><div class="cf"></div>' + (fr.date || fr.weather ? '<div class="ci">' +
+          (fr.date ? '<div class="dt"></div>' : '') + (fr.weather ? '<div class="wx"></div>' : '') + '</div>' : '') + '</div>';
+        var ck = this._root.querySelector('.ck'), box = ck.querySelector('.cf'), wx = '';
+        // the weather now: the house's (hkSettings.weatherId / nowTemp), its glyph the header's, read when the card is told
+        this._wxNow = function () {
+          var el = ck.querySelector('.wx');
+          if (!el) return;
+          var HS = window.hkSettings, HH = window.hkHeader, st = (self.client && self.client.states) || {}, wid = HS && HS.weatherId ? HS.weatherId(st) : null, w = wid && st[wid];
+          var t = w && HS.nowTemp ? HS.nowTemp(st, wid) : null, night = !!(HH && HH.isNight && HH.isNight(st));
+          var html = !w ? '' : (HH && HH.wxSvg ? '<span class="wg">' + HH.wxSvg(w.state, 28, { night: night }) + '</span>' : '') + (t != null ? '<b>' + Math.round(t) + '°</b>' : '') +
+            '<span class="cn">' + String(HH && HH.conditionName ? HH.conditionName(w.state) : w.state).replace(/[&<>"]/g, function (ch) { return '&#' + ch.charCodeAt(0) + ';'; }) +
+            '</span>';
+          if (html !== wx) { wx = html; el.innerHTML = html; }
+        };
+        var L = window.hkLocale, S = window.hkStats;
+        this._go = function () {
+          if (!ck.isConnected) return;
+          var d = new Date(), tag, zone;
+          try { tag = L && L.tag ? L.tag() : undefined; zone = S && S.tz ? S.tz() : undefined; } catch (e) { tag = undefined; zone = undefined; }
+          var f = function (o) { try { return new Intl.DateTimeFormat(tag, Object.assign({ timeZone: zone }, o)).format(d); } catch (e) { return new Intl.DateTimeFormat(tag, o).format(d); } };
+          // (a block under 300 px wide, a Small or a Tall: "Sun, Nov 29", whole)
+          var narrow = ck.clientWidth && ck.clientWidth < 300, dt = ck.querySelector('.dt');
+          var when = f(narrow ? { weekday: 'short', month: 'short', day: 'numeric' } : { weekday: 'long', month: 'long', day: 'numeric' });
+          if (dt && dt.textContent !== when) dt.textContent = when;
+          var tm = ck.querySelector('.dg .tm');
+          if (tm) {
+            var parts = f({ hour: 'numeric', minute: '2-digit', hour12: !self._h24() }).split(' '), ap = ck.querySelector('.dg .ap');
+            if (tm.textContent !== parts[0]) { tm.textContent = parts[0]; ap.textContent = parts[1] || ''; if (self._fillNow) self._fillNow(); }
+          }
+        };
+        this._wxNow(); this._go();
+        clearInterval(this._tk);
+        this._tk = setInterval(this._go, 15000);
+        if (!style) {
+          box.innerHTML = '<div class="ckroot"><div class="face dg"><span class="tm"></span><span class="ap"></span></div></div>';
+          this._face = { destroy: function () {} };
+          this._go();
+          this._fillWatch(box, !!c.bare, 'digital', false, fr);
+          return;
+        }
+        clockModule().then(function (M) {
+          if (!M || run !== self._run || !box.isConnected) return;
+          // (Show Date: the face's own date line left out, the block's line in its place)
+          self._face = M.mount(box, { style: style, h24: self._h24(), bg: 'none', scrim: false, client: self.client, timeOnly: fr.date });
+          self._fillWatch(box, !!c.bare, style, false, fr);
+        });
+      }
+      // ---- THE KIT'S CLOCK (round 12; ckLayout above). The block's own sizes only, no Hide Box (that is the face on the wallpaper);
+      // a placed clock (_frame) is drawn as one, whatever its face
       _kitOn() {
         var st = (this._config || {}).clock_style || '', sz = sizeOf(this);
-        return !!(window.hkKit && sz && !this._bare() && (st === 'analog' || st === 'numbers' || (st === '' && sz === 'XXL')));
+        return !!(window.hkKit && sz && !this._bare() && !this._frame() && (st === 'analog' || st === 'numbers' || (st === '' && sz === 'XXL')));
       }
       // may the second hand move: Motion on, the Background's Animations on, no reduced motion, this card not held still
       _kitMoves() {
@@ -353,7 +431,7 @@
       // height is wider than a Tall block. Measured again as the block
       // resizes and once the face's fonts are in.
       // (Analog Numbers bare fills its block to the edge of its disc, as HomeView's does)
-      _fillWatch(box, bare, style, split) {
+      _fillWatch(box, bare, style, split, fr) {
         var root = box.querySelector('.ckroot'), self = this;
         if (!root) return;
         var fill = function () {
@@ -366,12 +444,33 @@
             l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); btm = Math.max(btm, q.bottom);
           });
           if (!(r > l && btm > t)) return;
-          var m = split ? 0.98 : bare ? (style === 'numbers' ? 1 : 0.92) : 0.8, k = Math.min(b.width * m / (r - l), b.height * m / (btm - t), 3);
+          var m = split ? 0.98 : fr ? 0.98 : bare ? (style === 'numbers' ? 1 : 0.92) : 0.8, k = Math.min(b.width * m / (r - l), b.height * m / (btm - t), 3);
+          // (placed: the face at its Clock Size of what fits, at the box's left, middle or right -- the drawing's own edge on the
+          // box's, worked out from the root's own middle, the transform's origin)
+          if (fr) {
+            k *= CLOCK_SIZE[fr.size] || 1;
+            var rb = root.getBoundingClientRect(), ox = rb.left + rb.width / 2, oy = rb.top + rb.height / 2, hw = k * (r - l) / 2;
+            var gx = fr.align === 'left' ? b.left + hw : fr.align === 'right' ? b.right - hw : b.left + b.width / 2;
+            var fx = gx - (ox + k * ((l + r) / 2 - ox)), fy = (b.top + b.height / 2) - (oy + k * ((t + btm) / 2 - oy));
+            var put = function () { root.style.transform = 'translate(' + fx.toFixed(1) + 'px,' + fy.toFixed(1) + 'px) scale(' + k.toFixed(3) + ')'; };
+            put();
+            // (measured again where it landed, and moved by what is left: a face whose own CSS places it -- the Analog face -- landed
+            // 40 px off when worked out alone)
+            var l2 = Infinity, t2 = Infinity, r2 = -Infinity, b2 = -Infinity;
+            face.querySelectorAll('*').forEach(function (e) {
+              var q = e.getBoundingClientRect();
+              if (!q.width || !q.height || q.width >= b.width * 0.999 && q.height >= b.height * 0.999) return;
+              l2 = Math.min(l2, q.left); t2 = Math.min(t2, q.top); r2 = Math.max(r2, q.right); b2 = Math.max(b2, q.bottom);
+            });
+            if (r2 > l2 && b2 > t2) { fx += gx - (l2 + r2) / 2; fy += (b.top + b.height / 2) - (t2 + b2) / 2; put(); }
+            return;
+          }
           // centred on the drawing's own middle, not the block's
           var dx = (b.left + b.width / 2) - (l + r) / 2, dy = (b.top + b.height / 2) - (t + btm) / 2;
           if (Math.abs(k - 1) > 0.02) root.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + k.toFixed(3) + ')';
         };
         root.style.transformOrigin = '50% 50%';
+        this._fillNow = fill;
         if (this._fillRO) this._fillRO.disconnect();
         if (typeof ResizeObserver !== 'undefined') { this._fillRO = new ResizeObserver(function () { fill(); }); this._fillRO.observe(box); }
         [60, 700, 2500].forEach(function (ms) { setTimeout(function () { if (self._face) fill(); }, ms); });

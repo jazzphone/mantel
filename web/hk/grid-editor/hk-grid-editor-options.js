@@ -245,6 +245,17 @@
           }
           // WHAT A CALENDAR SHOWS (2026-11-29): Automatic (each size its own), Up Next, Month or Week -- Month the older `month` switch's
           // place too, so the switch itself is not offered again; Show Finished Events only where a list is drawn
+          // WHERE A CLOCK SITS, AND HOW LARGE (2026-11-29): Center and Fill store nothing
+          if (kind === 'clock_align') {
+            rows.push(K.seg({ label: 'Alignment', value: opts[key] || 'center', options: [['left', 'Left'], ['center', 'Center'], ['right', 'Right']],
+              onChange: (v) => set(key, v === 'center' ? null : v) }));
+            return;
+          }
+          if (kind === 'clock_size') {
+            rows.push(K.seg({ label: 'Clock Size', value: opts[key] || 'fill', options: [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large'], ['fill', 'Fill']],
+              onChange: (v) => set(key, v === 'fill' ? null : v) }));
+            return;
+          }
           if (kind === 'calendar_show') {
             var cv = opts.show || (opts.month ? 'month' : 'auto');
             rows.push(K.seg({ label: 'Show', value: cv, options: [['auto', 'Automatic'], ['next', 'Up Next'], ['month', 'Month'], ['week', 'Week']],

@@ -59,8 +59,10 @@ TABLET_ROOM = "tablet_room"
 # cell's top or bottom half -- its place a third number, 1 the bottom ([c, r, 1]) -- two of them sharing a cell
 # FT, Full Width Tall (2026-11-28, the owner, of a 1080 x 1920 wall tablet: a bigger Calendar block, "XXL"): the grid's
 # whole width (0, as F's) by four rows -- six columns on a landscape grid, four or three on an upright one. Calendar alone
+# FM, Full Width Medium (2026-11-29, the owner: "a calendar card that is 3 Rows High and 4 Columns wide"): FT's width by three
+# rows -- 4 x 3 on the upright kitchen tablet's grid. Calendar alone
 SIZES: dict[str, tuple[int, int]] = {"S": (1, 1), "W": (2, 1), "T": (1, 2), "L": (2, 2), "XL": (3, 2), "XXL": (6, 2),
-                                     "F": (0, 0), "C": (3, 1), "XS": (1, 1), "FT": (0, 4)}
+                                     "F": (0, 0), "C": (3, 1), "XS": (1, 1), "FT": (0, 4), "FM": (0, 3)}
 TINY = "XS"
 FULL = "F"
 
@@ -104,7 +106,7 @@ CATALOG: dict[str, dict[str, Any]] = {
                           "members": "security_members", "lit": "security_lit", "height": "tile_height", "glyphs": "glyph_color"}},
     "timers": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"tap": "tap_target"}},
     "weather": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"entity": "weather", "sky": "boolean", "big": "boolean", "tap": "tap_target"}},
-    "calendar": {"sizes": ("S", "W", "T", "L", "XL", "FT"), "sources": (),
+    "calendar": {"sizes": ("S", "W", "T", "L", "XL", "FM", "FT"), "sources": (),
                  "opts": {"calendars": "calendars", "days": "days", "month": "boolean", "show": "calendar_show", "past": "boolean",
                           "all_day": "boolean", "location": "boolean", "tap": "tap_target"}},
     "battery": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"tap": "tap_target"}},
@@ -118,7 +120,9 @@ CATALOG: dict[str, dict[str, Any]] = {
     # SWIPE (2026-11-11, the owner: "a Swipe card in general ... any card we could swipe between with all its settings"): its pages are
     # other cards, each with its own options, in the block's size; never a Swipe inside a Swipe. Made for Show When too (TV and music).
     "swipe": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"pages": "swipe_pages"}},
-    "clock": {"sizes": ("S", "W", "T", "L", "XL", "XXL"), "sources": (), "opts": {"clock_style": "clock_style", "bare": "boolean", "tap": "tap_target"}},
+    "clock": {"sizes": ("S", "W", "T", "L", "XL", "XXL"), "sources": (),
+              "opts": {"clock_style": "clock_style", "bare": "boolean", "clock_align": "clock_align", "clock_size": "clock_size",
+                       "date": "boolean", "weather": "boolean", "tap": "tap_target"}},
     "power": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"tap": "tap_target"}},
     # show (2026-10-31, the owner): what it shows -- Recently Played (none stored), the Music page's playlists (presets), or
     # one playlist, named by `playlist` (its name in Music's settings)
@@ -584,6 +588,24 @@ def _alert_color(v: Any) -> str:
     return v
 
 
+# where a Clock block's face sits and how large (2026-11-29, the owner: "alignment, size of clock within the card ... makes
+# it easier to place"): Center and Fill are the defaults, stored as no option
+CLOCK_ALIGNS = ("left", "right")
+CLOCK_SIZES = ("large", "medium", "small")
+
+
+def _clock_align(v: Any) -> str:
+    if v not in CLOCK_ALIGNS:
+        raise GridInvalid("grid_option")
+    return v
+
+
+def _clock_size(v: Any) -> str:
+    if v not in CLOCK_SIZES:
+        raise GridInvalid("grid_option")
+    return v
+
+
 def _clock_style(v: Any) -> str:
     if v not in CLOCK_FACES:
         raise GridInvalid("grid_option")
@@ -624,6 +646,8 @@ OPTION_KINDS = {
     "music_show": _music_show,
     "timeline_show": _timeline_show,
     "calendar_show": _calendar_show,
+    "clock_align": _clock_align,
+    "clock_size": _clock_size,
     "music_playlist": _music_playlist,
     # where a music block's tap plays (2026-10-31, the owner): a speaker or a speaker group, else this screen's music
     "music_speaker": _music_speaker,
