@@ -125,7 +125,7 @@ def word(value: Any) -> str | None:
 # ------------------------------------------------------------ the saved machines
 def machine(v: Any) -> dict[str, Any]:
     """One machine as the Accessories page saves it, checked; Invalid names why not."""
-    if not isinstance(v, dict) or set(v) - ({"id", "name", "kind", "area", "watts"} | set(ROLES)):
+    if not isinstance(v, dict) or set(v) - ({"id", "name", "kind", "area", "watts"} | set(ROLES) | set(CONTROLS)):
         raise Invalid("choice")
     mid, name, kind = v.get("id"), v.get("name"), v.get("kind")
     if not isinstance(mid, str) or not SLUG.match(mid):
@@ -145,6 +145,14 @@ def machine(v: Any) -> dict[str, Any]:
         e = v.get(role)
         if e in (None, ""):
             out[role] = None
+            continue
+        m = ENTITY.match(e) if isinstance(e, str) else None
+        if not m or m.group(1) not in domains:
+            raise Invalid("entity")
+        out[role] = e
+    for role, (domains, _rx) in CONTROLS.items():      # a control picked by hand; one left out is found on the machine's device
+        e = v.get(role)
+        if e in (None, ""):
             continue
         m = ENTITY.match(e) if isinstance(e, str) else None
         if not m or m.group(1) not in domains:
@@ -260,6 +268,143 @@ def ends_at(m: Mapping[str, Any], states: Mapping[str, Any], now: float) -> floa
     u = str(a.get("unit_of_measurement") or "min").lower()
     secs = n if re.match(r"^(s|sec|seconds?)$", u) else n * 3600 if re.match(r"^(h|hr|hours?)$", u) else n * 60
     return now + secs
+
+
+# ------------------------------------------------------------ the controls (phase 37, 2026-11-29)
+# The owner, 2026-11-29: "we need controls as well...more than just pause and stop", then "Don't forget the Power Button!". What a
+# machine offers is read from its own device (each role's domain and words, CONTROLS), or picked by hand in Accessories -> Laundry: a
+# brand whose own select says codes (a Samsung cycle select reads "ad", "a8", ...) has its options' words on a helper the person picks.
+# They are grouped by when they make sense:
+#   - while it runs, LIVE: Pause / Stop (hk-laundry.js `controls`, from the status select or the device's buttons), the power (`on_off`:
+#     `power` is the watts the machine draws), the drum
+#     light and wrinkle prevent; a load's settings are shown, never changed (a machine takes them before it starts)
+#   - when it is ready, SETTINGS: the cycle, temperature, spin, dry level, dry time, the options, when to start; and Start, only where
+#     the machine allows a start from away (its Smart Control or Remote Control is on): a brand that refuses one never shows the key
+# hk-laundry.js keeps a copy between its `CONTROLS-BEGIN` / `CONTROLS-END` marks; tests/test_laundry_controls.py holds them the same.
+# CONTROLS-BEGIN
+CONTROLS: dict[str, tuple[tuple[str, ...], str]] = {
+    "on_off": (("switch",), r"(^|_)power$"),
+    "start": (("button",), r"(^|_)start$"),
+    "cycle": (("select",), r"(cycle|course|program)(_name)?$"),
+    "temperature": (("select",), r"(^|_)(wash_|water_)?temp(erature)?(_name)?$"),
+    "spin": (("select",), r"(^|_)spin(_speed|_level)?(_name)?$"),
+    "dry_level": (("select",), r"dry(ing)?_level(_name)?$|dryness"),
+    "dry_time": (("select",), r"dry(ing)?_time(_name)?$"),
+    "extra_rinse": (("switch",), r"extra_rinse"),
+    "soak": (("switch",), r"(bubble_|pre_)?soak$"),
+    "wrinkle": (("switch",), r"wrinkle_(prevent|care)$|anti_crease$"),
+    "detergent": (("switch",), r"auto_(detergent|dispense)$"),
+    "softener": (("switch",), r"auto_softener$"),
+    "light": (("light", "switch"), r"drum_light$|(^|_)light$"),
+    "delay": (("number",), r"delay(_start|_end)?$"),
+    "finish_by": (("time",), r"finish_by$|end_by$"),
+    "smart": (("binary_sensor",), r"smart_control$|remote_start$"),
+}
+LIVE = ("on_off", "light", "wrinkle")                     # changed while it runs; every other control waits for a ready machine
+OPTIONS = ("extra_rinse", "soak", "wrinkle", "detergent", "softener")
+CONTROL_NAMES = {"on_off": "Power", "start": "Start", "cycle": "Cycle", "temperature": "Temperature", "spin": "Spin",
+                 "dry_level": "Dry Level", "dry_time": "Dry Time", "extra_rinse": "Extra Rinse", "soak": "Bubble Soak",
+                 "wrinkle": "Wrinkle Prevent", "detergent": "Auto Detergent", "softener": "Auto Softener", "light": "Drum Light",
+                 "delay": "Delay Start", "finish_by": "Finish By", "smart": "Smart Control"}
+# CONTROLS-END
+_CODE = re.compile(r"^[0-9a-f]{2}$")
+_HMS = re.compile(r"^(\d\d):(\d\d):(\d\d)$")
+
+
+def choice_word(v: Any) -> str | None:
+    """An option as the screens say it: "extra_high" -> "Extra High", "00:20:00" -> "20 min", "01:30:00" -> "1 h 30 min".
+    A code no one could read ("ad", "5b") says nothing: None."""
+    s = str(v if v is not None else "").strip()
+    if not s or _CODE.match(s.lower()):
+        return None
+    t = _HMS.match(s)
+    if t:
+        h, mi = int(t.group(1)), int(t.group(2))
+        return "Off" if not h and not mi else (f"{h} h {mi} min" if h and mi else f"{h} h" if h else f"{mi} min")
+    if s != s.lower() or " " in s:
+        return s                                           # a helper's own words ("AI OptiWash+Dry", "Extra High")
+    return " ".join(w.capitalize() for w in tidy(s).split("_") if w)
+
+
+def choices(st: Mapping[str, Any] | None) -> list[tuple[str, str]]:
+    """A select's options worth showing, (value, words); none unless at least two read as words and most of them do (a
+    select of codes, or of one option, is no choice: the Samsung soil level offers only "normal")."""
+    o = ((st or {}).get("a") or {}).get("options")
+    if not isinstance(o, list):
+        return []
+    out = [(str(x), w) for x in o for w in (choice_word(x),) if w]
+    return out if len(out) >= 2 and len(out) * 2 > len(o) else []
+
+
+def controls_found(m: Mapping[str, Any], entries: Mapping[str, Mapping[str, Any]],
+                   states: Mapping[str, Any]) -> dict[str, str]:
+    """{control: entity}: the ones picked on the machine, the rest from its status's device by CONTROLS' words. A select with
+    nothing to choose is left out; a picked one is kept whatever it says (the person chose it)."""
+    out = {k: v for k in CONTROLS for v in (m.get(k),) if isinstance(v, str) and v}
+    anchor = next((m.get(r) for r in ("status", "phase", "time") if m.get(r) and entries.get(m.get(r) or "")), None)
+    dev = (entries.get(anchor or "") or {}).get("device_id")
+    if not dev:
+        return out
+    mine = sorted(e for e, x in entries.items() if x.get("device_id") == dev and not x.get("disabled_by"))
+    for role, (domains, rx) in CONTROLS.items():
+        if role in out:
+            continue
+        pat = re.compile(rx)
+        for e in mine:
+            d, oid = e.split(".", 1)
+            if d not in domains or not pat.search(oid) or "diagnos" in oid:
+                continue
+            if d == "select" and not choices(states.get(e)):
+                continue
+            out[role] = e
+            break
+    return out
+
+
+def settable(state: str) -> bool:
+    """A load's settings change only while the machine waits for one: off (ready) or done (unloaded next)."""
+    return state in ("off", "done")
+
+
+def may_start(ctl: Mapping[str, str], state: str, states: Mapping[str, Any]) -> bool:
+    """Start from a screen: the machine has a start, waits for a load, is on, and says a start from away is allowed now (its
+    Smart Control). One with no word on it never offers the key: several brands refuse a remote start, and the machine is the
+    place to say yes."""
+    if not ctl.get("start") or not settable(state):
+        return False
+    pw = _s(states, ctl.get("on_off"))
+    if pw is not None and not is_on(pw):
+        return False
+    return is_on(_s(states, ctl.get("smart")))
+
+
+def control_call(ctl: Mapping[str, str], role: str, value: Any) -> tuple[str, str, dict[str, Any]] | None:
+    """(domain, service, data) for one control set to a value; None when the value isn't one it takes. The hosts send it (Mantel
+    through the gateway and its audit, HK Frontend through Home Assistant) and decide nothing else."""
+    eid = ctl.get(role)
+    if not eid or role not in CONTROLS or role == "smart":
+        return None
+    d = eid.split(".", 1)[0]
+    if d == "button":
+        return ("button", "press", {"entity_id": eid}) if value in (True, None, "press") else None
+    if d in ("switch", "light"):
+        if not isinstance(value, bool):
+            return None
+        return (d, "turn_on" if value else "turn_off", {"entity_id": eid})
+    if d == "select":
+        return ("select", "select_option", {"entity_id": eid, "option": value}) if isinstance(value, str) and value else None
+    if d == "number":
+        n = _num(value)
+        return ("number", "set_value", {"entity_id": eid, "value": n}) if n is not None and 0 <= n <= 24 else None
+    if d == "time":
+        return ("time", "set_value", {"entity_id": eid, "time": value}) if isinstance(value, str) and _CLOCK.match(value) else None
+    return None
+
+
+def allowed(role: str, state: str) -> bool:
+    """Whether a control may be changed in this state: the live ones always (but Power off mid-cycle asks first: the screens'
+    rule), the rest only while the machine waits for a load."""
+    return role in LIVE or (role != "smart" and settable(state))
 
 
 # ------------------------------------------------------------ Done, held
