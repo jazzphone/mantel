@@ -1251,3 +1251,21 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   128 px cap), 54738b37 (a bigger cover in the band). All ship. Web only; landscape panes draw as before.
 - Before: `tools/ci.py quick` 7/7 and `full --only hk-frontend-js --only side-pane` 5/5 from local disk.
 - Hotfix `0.1.170-main.54738b377`: healthy, no error in the log, Mantel Link and HK Frontend reconnected, disk 45%.
+
+## Hotfix 0.1.170-main.50f140900 (2026-11-28)
+
+- The owner: "When you are done, please push to github, and hotfix the house." The house ran hotfix
+  0.1.170-main.54738b377; main since then: 7576dc62 and this session's work, all of which ships. Web, `hk_core` settings
+  and one test file:
+  - Side Pane on upright screens: the band at the bottom or the top (Where -> Place), Switch To on a section, a TV
+    section, Now Playing as a player at every Size in a band, Browse/Speakers/Queue rising from the band over most of
+    the screen, and taps in the screensaver's band (a camera, the weather, an event wake it and open their page).
+  - Flat: Landscapes fade as a page swipes (the incoming page's own accent tints its photo), speaker pills keep a
+    hairline over a full volume fill.
+  - Upright pages and slides: the iPad's page layouts at 1,024-1,400 px upright (`data-hk-tall`), the Music page's
+    player across the foot, Live TV two across, the music, timer, weather and energy slides laid out for upright.
+- Before: `tools/ci.py full` 98/99 from local disk (types-py was over its ruff baseline since 35fe10b5; fixed in
+  50f14090, then 1/1), quick 7/7 at the push.
+- Hotfix `0.1.170-main.50f140900`: healthy, no error in the log, Mantel Link and HK Frontend reconnected, disk 45%. No
+  Kiosk Satellite tablet to reload. DESIGN.md could not be read (/Volumes/config not mounted). Not yet seen on the
+  upright tablet itself.
