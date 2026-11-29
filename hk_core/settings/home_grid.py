@@ -104,7 +104,9 @@ CATALOG: dict[str, dict[str, Any]] = {
                           "members": "security_members", "lit": "security_lit", "height": "tile_height", "glyphs": "glyph_color"}},
     "timers": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"tap": "tap_target"}},
     "weather": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"entity": "weather", "sky": "boolean", "big": "boolean", "tap": "tap_target"}},
-    "calendar": {"sizes": ("S", "W", "T", "L", "XL", "FT"), "sources": (), "opts": {"calendars": "calendars", "days": "days", "month": "boolean", "tap": "tap_target"}},
+    "calendar": {"sizes": ("S", "W", "T", "L", "XL", "FT"), "sources": (),
+                 "opts": {"calendars": "calendars", "days": "days", "month": "boolean", "show": "calendar_show", "past": "boolean",
+                          "all_day": "boolean", "location": "boolean", "tap": "tap_target"}},
     "battery": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"tap": "tap_target"}},
     "people": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"tap": "tap_target", "map": "boolean"}},
     # Large and Extra Large (2026-10-24): its controls with Clean Areas
@@ -410,6 +412,16 @@ def _music_show(v: Any) -> str:
 
 
 TIMELINE_SHOWS = ("auto", "latest", "digest")
+# what a calendar block shows (2026-11-29, the owner: "the calendar cards probably need more configuration options"):
+# Automatic is left out (each size its own); Month is also the older `month` switch
+CALENDAR_SHOWS = ("next", "month", "week")
+
+
+def _calendar_show(v: Any) -> str:
+    if v not in CALENDAR_SHOWS:
+        raise GridInvalid("grid_option")
+    return v
+
 
 
 def _timeline_show(v: Any) -> str:
@@ -611,6 +623,7 @@ OPTION_KINDS = {
     "tv_channel": _tv_channel,
     "music_show": _music_show,
     "timeline_show": _timeline_show,
+    "calendar_show": _calendar_show,
     "music_playlist": _music_playlist,
     # where a music block's tap plays (2026-10-31, the owner): a speaker or a speaker group, else this screen's music
     "music_speaker": _music_speaker,

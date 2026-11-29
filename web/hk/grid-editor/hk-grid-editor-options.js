@@ -36,6 +36,7 @@
           { size: o.size, fields: (c, v, sv) => self.fields(c, v, sv, { size: o.size, hide: { tap: 1 } }) }));
         Object.keys(kinds).forEach(function (key) {
           if (hide[key]) return;
+          if (card === 'calendar' && key === 'month') return;                      // (Show's Month, below)
           var kind = kinds[key], label = KIND_LABELS[kind] || NAME_LABELS[key] || key.charAt(0).toUpperCase() + key.slice(1);
           if (kind === 'surface') return;                                         // Appearance, its own group
           if (kind === 'glyph_color') { var gr = glyphRow(); if (gr) rows.push(gr); return; }
@@ -240,6 +241,14 @@
             var left = doors.filter((op) => mem.indexOf(op[0]) < 0);
             if (mem.length < G.SHEET.max && left.length) rows.push(K.select({ label: 'Add Entry', value: '', options: [['', 'Choose…']].concat(left),
               onChange: (v) => { if (v) set(key, mem.concat([v])); } }));
+            return;
+          }
+          // WHAT A CALENDAR SHOWS (2026-11-29): Automatic (each size its own), Up Next, Month or Week -- Month the older `month` switch's
+          // place too, so the switch itself is not offered again; Show Finished Events only where a list is drawn
+          if (kind === 'calendar_show') {
+            var cv = opts.show || (opts.month ? 'month' : 'auto');
+            rows.push(K.seg({ label: 'Show', value: cv, options: [['auto', 'Automatic'], ['next', 'Up Next'], ['month', 'Month'], ['week', 'Week']],
+              onChange: (v) => { var out = copy(opts); delete out.month; if (v === 'auto') delete out.show; else out.show = v; save(out); } }));
             return;
           }
           if (kind === 'days') {

@@ -192,9 +192,12 @@
       var id = o.entity || ctx.weather;
       return id ? Object.assign({ type: 'custom:hk-weather-band-card', section: 'hero', entity: id, sky: o.sky === true }, o.big ? { big: true } : {})
                 : stand('Weather', 'hk:weather-partly-cloudy', 'Choose a weather entity in Settings → Weather.'); } },
-    calendar: { sizes: ['S', 'W', 'T', 'L', 'XL', 'FT'], sources: [], opts: { calendars: 'calendars', days: 'days', month: 'boolean', tap: 'tap_target' }, card: function (s, o) {
-      return Object.assign({ type: 'custom:hk-calendar-pane-card' }, o.calendars ? { calendars: o.calendars } : {}, o.days ? { days: o.days } : {},
-                           o.month ? { month: true } : {}); } },
+    calendar: { sizes: ['S', 'W', 'T', 'L', 'XL', 'FT'], sources: [],
+      opts: { calendars: 'calendars', days: 'days', month: 'boolean', show: 'calendar_show', past: 'boolean', all_day: 'boolean', location: 'boolean', tap: 'tap_target' },
+      card: function (s, o) {
+        return Object.assign({ type: 'custom:hk-calendar-pane-card' }, o.calendars ? { calendars: o.calendars } : {}, o.days ? { days: o.days } : {},
+                             o.month ? { month: true } : {}, o.show ? { show: o.show } : {}, o.past ? { past: true } : {}, o.all_day ? { all_day: true } : {},
+                             o.location ? { location: true } : {}); } },
     battery: { sizes: ['S', 'W', 'T', 'L', 'XL'], sources: [], opts: { tap: 'tap_target' }, card: function (s, o, ctx) {
       // the house battery the Energy feature names (hk-energy.js), sized to the block (G2)
       var B = ctx.battery;
