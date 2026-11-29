@@ -622,6 +622,11 @@
       '  opacity:1;transform:none;clip-path:inset(100% var(--bar-gap,0px) 0 var(--bar-gap,0px) round 28px 28px 0 0);',
       '  transition:clip-path .4s ' + EASE + ',visibility 0s linear .4s}',
       '.root.joined .sheet.open{clip-path:inset(0 0 0 0 round 28px 28px 0 0);transition:clip-path .42s ' + EASE + '}',
+      // (Back at the bar's left, held upright: the row centers Back and the bar together, so the bar's middle is half Back and
+      // the gap right of the row's -- More and Rooms over the bar, not the row: 2026-11-29, the owner: "the pop out menu doesn't
+      // follow the navbar when it moves to the right to make room for the back arrow")
+      '.root.hasback.backshown .sheet{translate:calc((var(--bh) + ' + GAP + 'px) / 2) 0}',
+      '.root.hasback.backshown.small .sheet{translate:calc((var(--bh) - 6px + ' + GAP + 'px) / 2) 0}',
       // the content is there from the start, uncovered as the shape opens
       // (a fade after the clip read as an empty slab, then a pop-in)
       '.root.joined.sheeted .pill{border-radius:0 0 calc(var(--bh) / 2) calc(var(--bh) / 2);border-top-color:transparent;',
@@ -1312,6 +1317,7 @@
       if (S.backBtn) {
         var home = (S.tabs[0] && H.isHere(S.tabs[0], path)) || !C.backPath || C.backPath(null, path) === path.replace(/\/$/, '');
         S.backBtn.classList.toggle('home', !!home);
+        S.root.classList.toggle('backshown', !home);
       }
       S.roomsBtn.classList.toggle('here', inRoom && S.roomsMode === 'button');
       Object.keys(S.sheets).forEach(function (k) {
@@ -1750,6 +1756,7 @@
       var cls = ['root', 'on', mat];
       if (S.roomsMode === 'button' && S.rooms.length) cls.push('hasrooms');
       if (S.backOn) cls.push('hasback');
+      if (S.backOn && S.backBtn && !S.backBtn.classList.contains('home')) cls.push('backshown');
       if (S.tight) cls.push('tight');
       if (S.big) cls.push('bigsheet');
       if (S.mode === 'small') cls.push('small');
