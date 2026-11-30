@@ -1333,6 +1333,16 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Hotfix `0.1.170-main.0e267045c`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
   disk 47%.
 
+## Hotfix 0.1.170-main.1b39c6d17 (2026-11-29)
+
+- The owner: "Yes go ahead and hotfix". The house ran hotfix 0.1.170-main.7ec361c46 (read on the LXC before building); main
+  since then carries only these, and all ship:
+  - Menu: the Timeline can be placed -- Top of Menu, Categories, Not in Menu (480ed20b).
+  - Upright: the Security keypad 60 px shorter, clear of the locks; Plays on's speakers open upward at the player's foot
+    (1b39c6d1).
+- Before: hk-frontend-js on each, quick 7/7 on both (the pre-push runs); both upright fixes checked in the twin at 720 x 1280.
+- Hotfix `0.1.170-main.1b39c6d17`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log, disk 47%.
+
 ## Hotfix 0.1.170-main.7ec361c46 (2026-11-29)
 
 - The owner: "Yes, hotfix it". The house ran hotfix 0.1.170-main.ec429361c (read on the LXC before building); main since then
