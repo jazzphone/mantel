@@ -69,6 +69,9 @@
       };
       g.setTimeout(tell, 3000);
       g.setInterval(tell, 60000);
+      // the screen on or off by itself (the power button, Android's own timeout): Sleep Screen reads the app's screen
+      // from its status (features/sleep.py APP_SCREEN), so it hears at once, not within the minute
+      ['kiosksatellite:screenon', 'kiosksatellite:screenoff'].forEach((t) => g.addEventListener(t, tell));
     };
     attach();
   }

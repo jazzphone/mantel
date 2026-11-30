@@ -120,6 +120,15 @@ command and drawn only when the app reports it (the app's `Options.kt` and `Page
 Home Assistant has Keep Awake, Keep Screen On and Adaptive Brightness as switches and Scale as a select (`page_scale`);
 wireless debugging is Mantel Settings' only.
 
+**Sleep Screen without Home Assistant** (the owner, 2026-11-29: "I thought we could do all of this in Mantel though?"):
+a tablet whose Kiosk App is Mantel for Android and that has no Kiosk device (no ESPHome device in Home Assistant) has
+its display powered and its brightness set by Mantel's Sleep Screen through the same page commands (`screen`,
+`brightness`), each audited as `device.app_command` by Mantel features before it is sent. The engine reads the app's
+status as its kiosk's screen light (`features/sleep.py` `APP_SCREEN`, an id no Home Assistant entity has), and the page
+reports the status at once when the screen goes on or off by itself, not only every minute. A tablet with its ESPHome
+device chosen keeps Home Assistant's light, as before. With its page not connected, nothing is sent (the black can't
+be lifted then either).
+
 ## Updates
 
 Mantel serves the app: `GET /apps/android/latest.json` (version, size, SHA-256) and the APK beside it, from

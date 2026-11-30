@@ -117,7 +117,9 @@ export const host = {
   // a wall tablet's Home Assistant user is Mantel's (its 'tablet' group), not HK's Tablet User; the font and
   // glyphs are in Your Files (Mantel's data), not HK Frontend's folder; HA's sidebar entry is HK Frontend's
   // (setup: Mantel's own checklist, Set Up Mantel, stands for HK's Setup Check -- phase 32)
-  get owns() { return { tablet_user: true, files: ROUTE + '/files', sidebar: true, setup: true }; },
+  // app_screen: Sleep Screen powers a Mantel for Android tablet's display through the app itself when it has no Kiosk
+  // device (features/sleep.py APP_SCREEN); the name the Sleep Screen page gives it
+  get owns() { return { tablet_user: true, files: ROUTE + '/files', sidebar: true, setup: true, app_screen: 'Mantel for Android' }; },
   groups() {
     if (!me) return [];
     const out = [];

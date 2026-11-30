@@ -265,7 +265,7 @@ class FeatureHost:
         if self.on("sleep"):
             for eng in self.engines.values():
                 if eng.acting:
-                    out |= {e for e in eng.kiosk.values() if e.split(".", 1)[0] in KIOSK_DOMAINS}
+                    out |= {e for e in eng.kiosk.values() if e.split(".", 1)[0] in KIOSK_DOMAINS and e != eng.app_screen}
         if self.on("linked") and self.settings["linked"]["backlight"]:
             for tid in self.tablets:
                 if not self.mantel_owns(tid):
@@ -356,7 +356,7 @@ class FeatureHost:
                 # the kiosk's entities come from HA's registries, which can arrive after the engine was made
                 # (an App start): follow them, or the engine never finds the display to turn off or the
                 # kiosk's Black screensaver (every tablet after 0.1.29's start, 2026-10-19)
-                parts = SE.kiosk_parts(self.house, eng.o.get("kiosk") or "")
+                parts = eng.parts_now()          # (or Mantel for Android's own screen: MantelSleep.parts_now)
                 if parts != eng.kiosk:
                     log.info("Sleep Screen %s: its kiosk's entities now %s", tid, ", ".join(sorted(parts.values())) or "none")
                     eng.kiosk = parts

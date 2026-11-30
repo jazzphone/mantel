@@ -667,6 +667,86 @@ async def test_the_screens_are_told_when_a_black_is_confirmed(make_env, fast, mo
     assert len(frames) == n
 
 
+# MANTEL FOR ANDROID'S OWN SCREEN (2026-11-29): a tablet running the app with no Kiosk device in Home Assistant
+APP_TABLET = {**HK_BLACK, "app": "android_app", "device": "",
+              "sleep": {**HK_BLACK["sleep"], "dark_display": "off"}}
+APP_SCREEN = "mantel_app.hall_screen"
+
+
+class FakeAppPage:
+    """The tablet's page over the hub, answering for the app as mantel-native.js does (its status on every answer)."""
+
+    def __init__(self, app, device_id, screen=True, brightness=0.5):
+        from mantel_server.apps import tablet_app as TA
+        self.TA, self.app, self.gone, self.sent = TA, app, False, []
+        self.principal = type("P", (), {"device": type("D", (), {"id": device_id, "room": "hall"})()})()
+        self.status = {"screen": screen, "brightness": brightness, "curtain": False, "admin": True}
+
+    async def send(self, msg, count=True):
+        self.sent.append((msg["command"], msg["value"]))
+        if msg["command"] == "screen":
+            self.status["screen"] = msg["value"]
+        elif msg["command"] == "brightness":
+            self.status["brightness"] = msg["value"]
+        st = self.TA.apps_of(self.app)
+        st.waiting[msg["nonce"]].set_result({"ok": True, "status": dict(self.status), "message": ""})
+        st.heard(self.principal.device.id, dict(self.status))
+        await self.TA._tell(st, self.principal.device.id)
+
+
+async def _app_env(make_env, commands):
+    env = await make_env(commands=commands, settings={"sleep": {"enabled": True}}, tablet=APP_TABLET)
+    dev, _, _ = env.app["devices"].enroll("Hall Tablet", "wall_tablet", "hall", None)
+    page = FakeAppPage(env.app, dev)
+    env.app["hub"].sessions.add(page)
+    from mantel_server.apps import tablet_app as TA
+    TA.apps_of(env.app).heard(dev, dict(page.status))
+    return env, env.host.engines["hall"], page, dev
+
+
+async def test_an_android_app_tablet_with_no_kiosk_device_has_the_apps_own_screen(make_env, fast):
+    env, eng, page, dev = await _app_env(make_env, commands=True)
+    assert eng.kiosk == {"screen": APP_SCREEN} and eng.trusted()
+    assert APP_SCREEN not in eng.listens() and APP_SCREEN not in env.host.acting_entities(), "no Home Assistant entity"
+    st = eng._st(APP_SCREEN)
+    assert st.state == "on" and st.attributes["brightness"] == 128
+    await env.host.reload()                                  # a reload keeps it (the host's parts_now)
+    assert env.host.engines["hall"].kiosk == {"screen": APP_SCREEN}
+    # nobody here: HK's black, then the display off through the app, with its audit row first
+    task = asyncio.get_running_loop().create_task(eng.sleep(True))
+    assert await until(lambda: env.host.screens["hall"].black.on)
+    await env.host.page_says("hall", True)
+    await task
+    assert page.sent == [("screen", False)] and eng._st(APP_SCREEN).state == "off"
+    rows = env.audit(action="device.app_command")
+    assert rows and rows[-1]["actor"] == F.FEATURE_ACTOR and '"screen"' in rows[-1]["target"]
+    # somebody walks in: lit through the app at its brightness, and HK's black lifted
+    page.sent.clear()
+    await eng.wake()
+    assert page.sent == [("screen", True)], "no brightness to set (Brightness: Leave It)"
+    assert eng._st(APP_SCREEN).state == "on" and not env.host.screens["hall"].black.on
+    # a brightness (Day and Night) on a lit screen: the app's brightness only
+    page.sent.clear()
+    assert await eng._app_call("turn_on", {"entity_id": APP_SCREEN, "brightness": 174}) == "app"
+    assert page.sent == [("brightness", 0.682)] and eng._st(APP_SCREEN).attributes["brightness"] == 174
+
+
+async def test_the_apps_screen_with_commands_off_sends_nothing(make_env, fast):
+    env, eng, page, dev = await _app_env(make_env, commands=False)
+    assert await eng._app_call("turn_off", {"entity_id": APP_SCREEN}) == "would" and page.sent == []
+
+
+async def test_the_apps_screen_with_its_page_gone_sends_nothing(make_env, fast):
+    env, eng, page, dev = await _app_env(make_env, commands=True)
+    page.gone = True
+    assert await eng._app_call("turn_off", {"entity_id": APP_SCREEN}) == "failed:not_connected" and page.sent == []
+
+
+async def test_a_tablet_with_its_kiosk_device_keeps_home_assistants_screen(make_env, fast):
+    env = await make_env(settings={"sleep": {"enabled": True}}, tablet={**APP_TABLET, "device": KIOSK})
+    assert env.host.engines["hall"].kiosk == KP and env.host.engines["hall"].app_screen is None
+
+
 # ---------------------------------------------------------------------- clean areas, energy, live TV
 async def test_clean_areas_runs_as_the_person_who_asked(make_env):
     env = await make_env(commands=True, settings={"clean_areas": {"enabled": True}})

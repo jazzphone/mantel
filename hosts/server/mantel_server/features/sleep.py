@@ -4,21 +4,34 @@ from __future__ import annotations
 
 import asyncio
 from collections import deque
+import contextlib
 import copy
 from datetime import datetime
 import logging
 import time
 from typing import Any, Awaitable, Callable, TYPE_CHECKING
 
+from hk_core.house import State
 from hk_core.screensaver.black import Black
 from hk_core.sleep import engine as SE
 
+from ..apps import tablet_app as TA
 from ..house import HouseCommandRefused, HouseCommandsDisabled
+from ..storage import audit
 
 if TYPE_CHECKING:
     from .host import FeatureHost
 
 log = logging.getLogger("mantel.features")
+
+# MANTEL FOR ANDROID'S OWN SCREEN (the owner, 2026-11-29: "I thought we could do all of this in Mantel though?"): a
+# tablet that runs Mantel for Android and has no Kiosk device in Home Assistant gets its display powered and its
+# brightness set by the app itself, over its page's socket to Mantel (apps/tablet_app.py's `screen` and `brightness`:
+# the same Kiosk.kt steps the app's ESPHome screen light takes). The engine reads the app as its kiosk's screen light,
+# under an id no Home Assistant entity has; its state is the app's latest status.
+APP = "android_app"
+APP_SCREEN = "mantel_app.{}_screen"
+APP_WAIT_S = 4.0         # the app's answer to `screen` / `brightness`
 
 # -------------------------------------------------------------------------------- the Sleep Screen
 class MantelSleep(SE.Sleep):
@@ -44,11 +57,109 @@ class MantelSleep(SE.Sleep):
         self._side: set[asyncio.Task] = set()
         self._recent: list[float] = []
         self._closed = False
+        self._app_was: str | None = None
+        TA.apps_of(host.app).listeners.append(self.app_heard)
 
     def configure(self, board: dict[str, Any]) -> None:
         self.options(board)
         self.seed_presence()
         self.evaluate()
+
+    # Mantel for Android as the kiosk (APP_SCREEN)
+    def options(self, board: dict[str, Any]) -> None:
+        SE.Sleep.options(self, board)
+        self.kiosk = self.parts_now()
+
+    def parts_now(self) -> dict[str, str]:
+        """The kiosk's parts: its Kiosk device's entities, or -- none chosen, the tablet running Mantel for Android --
+        the app's own screen."""
+        dev = self.o.get("kiosk") or ""
+        if dev:
+            return SE.kiosk_parts(self.house, dev)
+        return {"screen": APP_SCREEN.format(self.tid)} if self._runs_app() else {}
+
+    def _runs_app(self) -> bool:
+        return (self.host.tablets.get(self.tid) or {}).get("app") == APP
+
+    @property
+    def app_screen(self) -> str | None:
+        eid = self.kiosk.get("screen")
+        return eid if eid == APP_SCREEN.format(self.tid) else None
+
+    def _app_devices(self) -> list[str]:
+        """The wall-tablet devices that speak for this tablet (its room's: devices.tablets_in), the latest heard first."""
+        room = (self.host.tablets.get(self.tid) or {}).get("room")
+        mgr, st = self.host.app.get("devices"), TA.apps_of(self.host.app)
+        if not room or mgr is None:
+            return []
+        rows = [r["id"] for r in mgr.list() if r["revoked"] is None and r["role"] == "wall_tablet" and r["room"] == room]
+        return sorted(rows, key=lambda d: -(st.status.get(d) or {}).get("at", 0.0))
+
+    def _app_state(self) -> State | None:
+        """The app's screen as a light: on or off, its brightness 0-255 (as its ESPHome light says it), from its latest
+        status -- None until one is heard, or once it is STALE with no page connected."""
+        st = TA.apps_of(self.host.app)
+        for dev in self._app_devices():
+            got = st.status.get(dev)
+            if not got or "screen" not in got["status"]:
+                continue
+            if st.clock() - got["at"] > TA.STALE and not TA.sessions_of(self.host.app, dev):
+                return None
+            s = got["status"]
+            on = bool(s["screen"]) and not (s.get("curtain") and s.get("admin") is False)
+            return State(APP_SCREEN.format(self.tid), "on" if on else "off",
+                         {"brightness": round(float(s.get("brightness", 1.0)) * 255), "friendly_name": "Mantel for Android"})
+        return None
+
+    def _st(self, eid: str | None) -> State | None:
+        if eid is not None and eid == self.app_screen:
+            return self._app_state()
+        return SE.Sleep._st(self, eid)
+
+    def trusted(self) -> bool:
+        return True if self.app_screen else SE.Sleep.trusted(self)
+
+    def listens(self) -> list[str]:
+        return [e for e in SE.Sleep.listens(self) if e != self.app_screen]
+
+    async def app_heard(self, device_id: str, status: dict) -> None:
+        """A status from the tablet's app (TabletApps.listeners): its screen as the engine knows it changed."""
+        if not self.app_screen or "screen" not in status or device_id not in self._app_devices():
+            return
+        new = self._app_state()
+        new_s = new.state if new is not None else None
+        if new_s != self._app_was:
+            self.display_changed(self.app_screen, self._app_was, new_s, False)
+            self._app_was = new_s
+            self.evaluate()
+
+    async def _app_call(self, service: str, data: dict[str, Any]) -> str:
+        """light.turn_on / turn_off on the app's screen, as the app's commands: the brightness (0-255 as a fraction),
+        then the screen on or off. Its outcome as _call records one."""
+        if not TA._commands_on(self.host.app):
+            return "would"
+        devs = [d for d in self._app_devices() if TA.sessions_of(self.host.app, d)]
+        if not devs:
+            return "failed:not_connected"
+        steps: list[tuple[str, Any]] = []
+        if service == "turn_on" and isinstance(data.get("brightness"), (int, float)):
+            steps.append(("brightness", round(max(1, min(255, data["brightness"])) / 255, 3)))
+        cur = self._app_state()
+        if service == "turn_off" or cur is None or cur.state != "on":
+            steps.append(("screen", service == "turn_on"))
+        for command, value in steps:
+            try:     # (house commands' rule: the row before the command, none and nothing is sent)
+                audit.config(None, self.host.caller.actor(), "device.app_command",
+                             {"device": devs[0], "tablet": self.tid, "command": command, "value": value, "why": "sleep"},
+                             app=self.host.app)
+            except audit.Unavailable:
+                return "failed:audit_unavailable"
+            ans = await TA.ask(self.host.app, devs[0], command, value, wait=APP_WAIT_S)
+            if ans is None:
+                return f"failed:{command}_unanswered"
+            if not ans.get("ok"):
+                return f"refused:{command}"
+        return "app"
 
     def awake_also(self) -> list[str]:
         """LIVE TV PLAYING ON THIS TABLET keeps it awake (2026-10-21), as a Keep Awake While entity would:
@@ -62,6 +173,8 @@ class MantelSleep(SE.Sleep):
 
     def unload(self) -> None:
         self._closed = True
+        with contextlib.suppress(ValueError):
+            TA.apps_of(self.host.app).listeners.remove(self.app_heard)
         if self._timer is not None:
             self._timer.cancel()
         if self._task is not None and not self._task.done():
@@ -152,6 +265,8 @@ class MantelSleep(SE.Sleep):
         if domain == "switch" and isinstance(eid, str) and own.get(eid) == "photos":
             await self.host.set_photos(self.tid, service == "turn_on")       # Mantel's own photos: no house call
             rec["outcome"] = "mantel"
+        elif domain == "light" and eid is not None and eid == self.app_screen:
+            rec["outcome"] = await self._app_call(service, data)              # the app's own screen: no house call
         else:
             try:
                 await asyncio.wait_for(self.house.call_service(domain, service, data, context=f"sleep:{self.tid}"), 10)

@@ -71,8 +71,13 @@
           if (x.tablet) {
             // the tablet's own Kiosk App and Device (its page's Setup)
             var kd = ks.filter(function (k) { return k.id === sl.kiosk; })[0];
-            c.appendChild(K.group({ header: 'Kiosk', footer: kfoot + (kd ? '' : ' Choose it on the tablet’s Advanced page: Kiosk App, Kiosk Satellite, and its Device.') }, [
-              K.nav({ label: 'Kiosk Satellite', value: kd ? kd.name : 'None', sk: 't:sleep.kiosk',
+            // THE TABLET APP WITH NO DEVICE: a host that drives the app's own screen names it (its owns.app_screen)
+            var hx = this.host(), tab = this.tabs()[x.tablet] || {};
+            var own = !kd && !sl.kiosk && tab.app === 'android_app' && hx && hx.owns && hx.owns.app_screen;
+            var kmore = kd ? '' : own ? ' ' + own + ': ' + PN() + ' powers its display and sets its brightness through the app itself.'
+              : ' Choose it on the tablet’s Advanced page: Kiosk App, Kiosk Satellite, and its Device.';
+            c.appendChild(K.group({ header: 'Kiosk', footer: kfoot + kmore }, [
+              K.nav({ label: 'Kiosk Satellite', value: kd ? kd.name : own || 'None', sk: 't:sleep.kiosk',
                       href: '#/house/tablets/' + encodeURIComponent(x.tablet) + '/advanced' })]));
           } else {
             c.appendChild(K.group({ header: 'Kiosk', footer: kfoot }, [
