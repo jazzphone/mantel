@@ -319,7 +319,8 @@
         // the owner, 2026-11-29 -- so a key gives way as a circle, its height its width)
         '.tvk button{all:unset;cursor:pointer;box-sizing:border-box;flex:0 1 44px;min-width:0;aspect-ratio:1;height:auto;max-height:44px;border-radius:50%;display:grid;place-items:center;' +
           'background:' + v('key-strong') + '}',
-        '.tvk hk-icon{--mdc-icon-size:22px;width:22px;height:22px}.tvk button:active,.tva button:active{opacity:.6}',
+        // (a flex box: the glyph's own drawing sat on a text baseline inside it, 2 px low -- off center in a small key, 2026-11-29)
+        '.tvk hk-icon{--mdc-icon-size:22px;width:22px;height:22px;display:flex;align-items:center;justify-content:center}.tvk button:active,.tva button:active{opacity:.6}',
         '.tva{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}',
         '.tva button{all:unset;cursor:pointer;box-sizing:border-box;aspect-ratio:1;border-radius:22%;overflow:hidden;display:grid;place-items:center;' +
           'background:' + v('key-strong') + ';box-shadow:var(--hk-look-shadow,0 1px 4px rgba(0,0,0,.25))}',

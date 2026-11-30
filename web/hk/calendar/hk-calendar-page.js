@@ -533,8 +533,20 @@
       // to four lines (~110); Next Week listed six whatever their height. Once drawn, each panel keeps the cards that end above its
       // Add (or its foot) with room for "+N more", and the rest are counted in it -- read all, then write: one layout.
       _fitCols() {
-        var wcs = this._root && this._root.querySelector && this._root.querySelector('.wcs');
+        var wcs = this._root && this._root.querySelector && this._root.querySelector('.wcs'), self = this;
         if (!wcs || !wcs.getBoundingClientRect || typeof getComputedStyle !== 'function') return;
+        // ...AND AGAIN WHEN IT IS SEEN (2026-11-29, the owner: "It looks ok sometimes, but then swiping between pages will force the
+        // same issue"): drawn again while its page was away (display none) every panel measured 0 and nothing was cut, and a swipe
+        // back showed that. The grid is watched: when it comes into view, or changes size, it is fitted then.
+        if (window.ResizeObserver && this._fitSeen !== wcs) {
+          if (this._fitRo) this._fitRo.disconnect();
+          this._fitSeen = wcs;
+          this._fitRo = new ResizeObserver(function () {
+            if (self._fitQ) return;
+            self._fitQ = requestAnimationFrame(function () { self._fitQ = 0; if (self._fitSeen === wcs && wcs.isConnected) self._fitCols(); });
+          });
+          this._fitRo.observe(wcs);
+        }
         var panels = Array.prototype.slice.call(wcs.querySelectorAll('.wcd, .wnx'));
         // (what an earlier fit hid, shown again: the panels may have grown)
         panels.forEach(function (p) { Array.prototype.forEach.call(p.querySelectorAll('[data-cut]'), function (e) { e.removeAttribute('data-cut'); e.style.display = ''; }); });
