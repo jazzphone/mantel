@@ -1333,6 +1333,19 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Hotfix `0.1.170-main.0e267045c`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
   disk 47%.
 
+## Hotfix 0.1.170-main.5adde1156 (2026-11-29)
+
+- The owner: "Yes, hotfix it". The house ran hotfix 0.1.170-main.790e14f05 (read on the LXC before building); main since then
+  carries its record (b85ab5e1) and these, which ship:
+  - The CarPlay app's routes on a HomeView: cameras and stills, TV remotes, calendar and to-dos, weather, timers, people,
+    the Timeline, recent alerts and their mute, vacuums and Clean Areas; /api/app/command with no entity (44649ca7).
+  - The timers route's HomePod timers as a list (78937ffe).
+  - Laundry and vacuum history and the vacuum's water tank report (5adde115).
+- Before: quick 7/7 on each of the three (the pre-push runs); the routes' own tests (test_app_carplay_routes,
+  test_hk_core_tv_remote, test_hk_core_runs). Weather, the calendar and camera stills were tested against stand-ins only.
+- Hotfix `0.1.170-main.5adde1156`: healthy (strict healthz 200), no traceback in the log, disk 47%; the 19 new app routes in the
+  image; the Kitchen tablet's camera stills 200 through the reworked still route right after the start.
+
 ## Hotfix 0.1.170-main.790e14f05 (2026-11-29)
 
 - The owner: "Yes, hotfix it". The house ran hotfix 0.1.170-main.3dca69113 (read on the LXC before building); main since then
