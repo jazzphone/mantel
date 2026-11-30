@@ -166,6 +166,9 @@
     '  background:rgba(36,24,52,.97);box-shadow:0 24px 60px rgba(0,0,0,.5);',
     '  transform-origin:top right;animation:pkin .22s cubic-bezier(.32,.72,0,1)}',
     '@keyframes pkin{from{opacity:0;transform:scale(.94) translateY(-6px)}to{opacity:1;transform:none}}',
+    // (opened upward, from a Plays on at the page's foot: grows from its foot)
+    '.pk.upw{transform-origin:bottom right;animation-name:pkup}',
+    '@keyframes pkup{from{opacity:0;transform:scale(.94) translateY(6px)}to{opacity:1;transform:none}}',
     '@media (prefers-reduced-motion:reduce){.pk{animation:none}}'
   ].join('');
 
@@ -1602,9 +1605,18 @@
       // -- the window's foot, or above a tab bar along the bottom -- so its
       // foot lines up with Now Playing's
       var foot = e.left.getBoundingClientRect().bottom || (window.innerHeight || 800) - 16;
-      var w = Math.min(380, Math.round(cr.width - 16)), h = Math.round(Math.max(320, foot - ar.bottom - 8));
+      var w = Math.min(380, Math.round(cr.width - 16)), below = foot - ar.bottom - 8, h = Math.round(Math.max(320, below));
       box.style.right = Math.max(0, Math.round(cr.right - ar.right)) + 'px';
-      box.style.top = Math.round(ar.bottom - cr.top + 8) + 'px';
+      // UPWARD FROM THE FOOT (2026-11-29, the owner, upright: "the speaker pop up, pops down and not up making it unusable on the
+      // music page" -- Plays on sits at the player's foot there, and the panel ran off the screen under the tab bar): where
+      // less than its 320 px is left below and more is above, it opens up over the page, its foot 8 px over the button, as
+      // tall as the room up to the card's top allows (at most 640)
+      var above = ar.top - Math.max(cr.top, 0) - 16;
+      if (below < 320 && above > below) {
+        h = Math.round(Math.min(640, Math.max(240, above)));
+        box.style.top = Math.round(ar.top - cr.top - 8 - h) + 'px';
+        box.classList.add('upw');
+      } else box.style.top = Math.round(ar.bottom - cr.top + 8) + 'px';
       box.style.width = w + 'px'; box.style.height = h + 'px';
       card.appendChild(scrim); card.appendChild(box);
       var o = this._panelOpts(['speakers'], true);

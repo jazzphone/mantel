@@ -136,12 +136,14 @@
         // UPRIGHT, AT THE FOOT (2026-11-29, the owner, of the 1080 x 1920 wall tablet: "read at the top, touch at the bottom"; `dock:
         // 'foot'`, the page's last card, held upright): the box sticks a gutter above the tab bar (hkLayout.footDock), full
         // width, the keys on the left and, on the right, the title and state, the field, the ways to arm and the entry points'
-        // line. Taller keys (56 px, 48 px ways to arm) for a hand that reaches up from below.
+        // line. Taller keys (72 px, 64 px ways to arm) for a hand that reaches up from below.
         ':host([data-hk-dock]){position:sticky;top:auto;bottom:calc(var(--hk-tabbar-h, 0px) + var(--hk-foot-gap, 24px));z-index:4;pointer-events:none}',
         ':host([data-hk-dock]) hk-plate.kp{pointer-events:auto}',
         'hk-plate.kp.dock{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:24px;',
         // (4 px in each side, on the page's edges as the cards in a column are: DESIGN.md "Page edges")
-        '  height:auto;margin:0 4px;--hk-kp-key:84px;--hk-kp-pill:72px;--hk-kp-a-fs:20px;--hk-kp-a-ic:26px}',
+        // (2026-11-29, the owner: "make the keypad a little smaller on the security page so that way it clears the locks nicely":
+        // keys 72 px, the ways to arm 64 -- 60 px less in all, a gutter clear of the locks' last row on the 720 px tablet)
+        '  height:auto;margin:0 4px;--hk-kp-key:72px;--hk-kp-pill:64px;--hk-kp-a-fs:20px;--hk-kp-a-ic:26px}',
         // (the owner, 2026-11-29: a panel for the upright wall tablet, the code's field over the keys, the ways to arm stacked
         // and tall on the right)
         '.dock .read{grid-column:1;grid-row:1;margin:0 0 12px}.dock .read .code{font-size:30px}.dock .read .code.ph{font-size:17px}',
