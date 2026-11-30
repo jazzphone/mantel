@@ -194,7 +194,10 @@ class Notifier:
                 woke.append(tid)
         self.sent.append({"at": time.time(), "item": item_id, "entity": eid, "title": payload["title"],
                           "message": payload["message"], "screens": screens, "woke": woke,
-                          "snap": payload.get("snap")})
+                          "snap": payload.get("snap"),
+                          # (who it was for and how to mute it: the app's Alerts, apps/app_activity.py)
+                          "users": list(payload.get("users") or []), "mute": payload.get("mute"),
+                          "important": bool(payload.get("important")), "icon": payload.get("icon")})
         self.host.to_phones(payload)
 
     def set_mute(self, key: str, seconds: int, actor: Any = None) -> float | None:

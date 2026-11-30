@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from aiohttp import web
 
-from . import app_api, app_auth, app_music, app_music_device, app_power, app_tv
+from . import app_activity, app_api, app_auth, app_house, app_music, app_music_device, app_power, app_today, app_tv, app_watch
 from .. import push
 from ..identity.guards import WHY_STATIC, open_route
 
@@ -72,3 +72,8 @@ def register(app: web.Application, hub=None) -> None:
     app_music_device.register(app, hub)   # the iPhone as a speaker (CarPlay, Apple HomeView): its Sendspin player
     app_tv.register(app, hub)       # phase 35: the Live TV widget's Play On (a channel on a paired AirPlay screen)
     app_power.register(app, hub)    # the HomeView's Power page: the battery, its mode and levels, the circuits and their switches
+    # the CarPlay app on a HomeView, everything the website does but the dashboard and the rooms (2026-11-29):
+    app_watch.register(app, hub)    # cameras as stills, TVs as remotes
+    app_today.register(app, hub)    # the calendar and to-dos, the weather, timers, who's home
+    app_activity.register(app, hub)  # the Timeline, recent alerts and their mute
+    app_house.register(app, hub)    # the vacuums and Clean Areas

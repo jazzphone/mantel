@@ -42,10 +42,14 @@ the server exactly as the screens' socket is:
   POST /api/app/push/register    the app's APNs token and notification key (apns.py); refused (409 push_off) once
                                  the person stopped this app in Mantel Settings, until the app asks again
                                  (``resume: true``: the person chose Turn On Notifications in the app)
-  POST /api/app/command          {domain, service, entity_id, data?}: ONE service call through the command
+  POST /api/app/command          {domain, service, entity_id?, data?}: ONE service call through the command
                                  gateway (gateway.py): RBAC on the target, the audit row first, the music engine for
                                  media players, the tunnel's switches. Off (503 commands_disabled) unless the server's
                                  operator turned commands on. The alarm keeps the house Alarm PIN (``data.code``).
+                                 With no ``entity_id`` the call has no target, as the screens send the house's own
+                                 scripts (a quick timer: script.quick_timer_start {duration, name?, rings_in?}, its
+                                 ring, a HomePod alarm) and Clean Areas (hk_frontend.clean_areas {areas}): the
+                                 gateway decides those exactly as it does for the screens' socket.
 
 The favorites live in user_data (``favorites``), the same list for the phone's widgets, Control Center, Siri and
 the Mac. The apps decide nothing: a refused command is the gateway's answer, audited like any other.
@@ -623,7 +627,7 @@ async def command(request: web.Request) -> web.Response:
         return error(400, "invalid_command")
     domain, service, eid, data = body.get("domain"), body.get("service"), body.get("entity_id"), body.get("data") or {}
     if not (isinstance(domain, str) and SERVICE.match(domain) and isinstance(service, str) and SERVICE.match(service)
-            and isinstance(eid, str) and ENTITY.match(eid) and isinstance(data, dict)):
+            and (eid is None or isinstance(eid, str) and ENTITY.match(eid)) and isinstance(data, dict)):
         return error(400, "invalid_command")
     principal = _principal(request)
     replies: list[dict] = []
@@ -631,7 +635,7 @@ async def command(request: web.Request) -> web.Response:
     async def send(msg: dict) -> None:
         replies.append(msg)
     msg = {"type": "command", "id": 1, "kind": "service", "domain": domain, "service": service,
-           "target": {"entity_id": eid}, "data": data}
+           "target": {"entity_id": eid} if eid is not None else {}, "data": data}
     try:
         await asyncio.wait_for(gw.handle(principal, msg, send), 30)
     except asyncio.TimeoutError:

@@ -245,13 +245,11 @@ def register(app: web.Application, hub: Any, authz: Any, token: Callable[[], str
     app["camera_stills"] = {"served": 0, "refused": 0}
     app["camera_still_share"] = shared = SharedStills()
 
-    @guard("signed_in", reads="view",
-           preview=True)          # any session; the roles decide each camera (authz.may_still)
-    async def still(request: web.Request) -> web.StreamResponse:
+    async def serve(request: web.Request, entity_id: str, query: Any) -> web.StreamResponse:
+        """One still of ``entity_id`` (a camera id already checked) for whoever asks, ``query`` its width and height
+        (and the screens' cache keys): ``authz.may_still`` decides. The screens' route below and the app's
+        (apps/app_watch.py) answer through this: the same policy, the same order, the same shared fetch."""
         stats = request.app["camera_stills"]
-        entity_id = request.match_info["entity_id"]
-        if not CAMERA_ID.match(entity_id):
-            return _error(404, "not_a_camera")
         principal = authz.principal(request)
         if authz.may_still(principal, entity_id) is not True:
             stats["refused"] += 1
@@ -259,10 +257,10 @@ def register(app: web.Application, hub: Any, authz: Any, token: Callable[[], str
             return _error(403, "forbidden")
         if entity_id not in hub.store.states:
             return _error(404, "unknown_camera")
-        if set(request.query) - {"width", "height", "v", "_hk"}:
+        if set(query) - {"width", "height", "v", "_hk"}:
             return _error(400, "bad_query")
         try:
-            width, height = _side(request.query.get("width")), _side(request.query.get("height"))
+            width, height = _side(query.get("width")), _side(query.get("height"))
         except ValueError:
             return _error(400, "bad_size")
         params = {}
@@ -294,5 +292,14 @@ def register(app: web.Application, hub: Any, authz: Any, token: Callable[[], str
         stats["served"] += 1
         return web.Response(body=body, headers={"Content-Type": ctype, "Cache-Control": "no-store",
                                                 "X-Content-Type-Options": "nosniff"})
+    app["camera_still_serve"] = serve
+
+    @guard("signed_in", reads="view",
+           preview=True)          # any session; the roles decide each camera (authz.may_still)
+    async def still(request: web.Request) -> web.StreamResponse:
+        entity_id = request.match_info["entity_id"]
+        if not CAMERA_ID.match(entity_id):
+            return _error(404, "not_a_camera")
+        return await serve(request, entity_id, request.query)
 
     app.router.add_get(PATH, still)

@@ -1117,6 +1117,17 @@
   "stream": "none",
   "who": "person"
  },
+ "GET /api/app/alerts": {
+  "csrf": "-",
+  "handler": "app_route.<locals>.wrapped",
+  "kind": "app_dpop",
+  "mcp": [],
+  "module": "mantel_server.apps.app_auth",
+  "preview": false,
+  "reads": "view",
+  "stream": "none",
+  "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
+ },
  "GET /api/app/art": {
   "csrf": "-",
   "handler": "app_route.<locals>.wrapped",
@@ -1126,6 +1137,39 @@
   "preview": false,
   "reads": "view",
   "stream": "bounded:one picture, 20 MB at most (camera_still.MAX_BYTES)",
+  "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
+ },
+ "GET /api/app/calendar": {
+  "csrf": "-",
+  "handler": "app_route.<locals>.wrapped",
+  "kind": "app_dpop",
+  "mcp": [],
+  "module": "mantel_server.apps.app_auth",
+  "preview": false,
+  "reads": "view",
+  "stream": "none",
+  "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
+ },
+ "GET /api/app/camera": {
+  "csrf": "-",
+  "handler": "app_route.<locals>.wrapped",
+  "kind": "app_dpop",
+  "mcp": [],
+  "module": "mantel_server.apps.app_auth",
+  "preview": false,
+  "reads": "view",
+  "stream": "none",
+  "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
+ },
+ "GET /api/app/cameras": {
+  "csrf": "-",
+  "handler": "app_route.<locals>.wrapped",
+  "kind": "app_dpop",
+  "mcp": [],
+  "module": "mantel_server.apps.app_auth",
+  "preview": false,
+  "reads": "view",
+  "stream": "none",
   "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
  },
  "GET /api/app/devices": {
@@ -1277,6 +1321,28 @@
   "stream": "none",
   "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
  },
+ "GET /api/app/people": {
+  "csrf": "-",
+  "handler": "app_route.<locals>.wrapped",
+  "kind": "app_dpop",
+  "mcp": [],
+  "module": "mantel_server.apps.app_auth",
+  "preview": false,
+  "reads": "view",
+  "stream": "none",
+  "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
+ },
+ "GET /api/app/person/picture": {
+  "csrf": "-",
+  "handler": "app_route.<locals>.wrapped",
+  "kind": "app_dpop",
+  "mcp": [],
+  "module": "mantel_server.apps.app_auth",
+  "preview": false,
+  "reads": "view",
+  "stream": "bounded:one picture, 20 MB at most (camera_still.MAX_BYTES)",
+  "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
+ },
  "GET /api/app/power": {
   "csrf": "-",
   "handler": "app_route.<locals>.wrapped",
@@ -1338,6 +1404,61 @@
   "stream": "none",
   "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
  },
+ "GET /api/app/timeline": {
+  "csrf": "-",
+  "handler": "app_route.<locals>.wrapped",
+  "kind": "app_dpop",
+  "mcp": [],
+  "module": "mantel_server.apps.app_auth",
+  "preview": false,
+  "reads": "view",
+  "stream": "none",
+  "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
+ },
+ "GET /api/app/timeline/pic": {
+  "csrf": "-",
+  "handler": "app_route.<locals>.wrapped",
+  "kind": "app_dpop",
+  "mcp": [],
+  "module": "mantel_server.apps.app_auth",
+  "preview": false,
+  "reads": "view",
+  "stream": "none",
+  "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
+ },
+ "GET /api/app/timeline/summary": {
+  "csrf": "-",
+  "handler": "app_route.<locals>.wrapped",
+  "kind": "app_dpop",
+  "mcp": [],
+  "module": "mantel_server.apps.app_auth",
+  "preview": false,
+  "reads": "view",
+  "stream": "none",
+  "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
+ },
+ "GET /api/app/timers": {
+  "csrf": "-",
+  "handler": "app_route.<locals>.wrapped",
+  "kind": "app_dpop",
+  "mcp": [],
+  "module": "mantel_server.apps.app_auth",
+  "preview": false,
+  "reads": "view",
+  "stream": "none",
+  "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
+ },
+ "GET /api/app/todo": {
+  "csrf": "-",
+  "handler": "app_route.<locals>.wrapped",
+  "kind": "app_dpop",
+  "mcp": [],
+  "module": "mantel_server.apps.app_auth",
+  "preview": false,
+  "reads": "view",
+  "stream": "none",
+  "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
+ },
  "GET /api/app/tv": {
   "csrf": "-",
   "handler": "app_route.<locals>.wrapped",
@@ -1346,6 +1467,50 @@
   "module": "mantel_server.apps.app_auth",
   "preview": false,
   "reads": "feature:live_tv",
+  "stream": "none",
+  "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
+ },
+ "GET /api/app/tv/icon": {
+  "csrf": "-",
+  "handler": "app_route.<locals>.wrapped",
+  "kind": "app_dpop",
+  "mcp": [],
+  "module": "mantel_server.apps.app_auth",
+  "preview": false,
+  "reads": "none",
+  "stream": "none",
+  "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session; an app's App Store icon: a picture of a public app, no entity, camera or person"
+ },
+ "GET /api/app/tvs": {
+  "csrf": "-",
+  "handler": "app_route.<locals>.wrapped",
+  "kind": "app_dpop",
+  "mcp": [],
+  "module": "mantel_server.apps.app_auth",
+  "preview": false,
+  "reads": "view",
+  "stream": "none",
+  "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
+ },
+ "GET /api/app/vacuums": {
+  "csrf": "-",
+  "handler": "app_route.<locals>.wrapped",
+  "kind": "app_dpop",
+  "mcp": [],
+  "module": "mantel_server.apps.app_auth",
+  "preview": false,
+  "reads": "view",
+  "stream": "none",
+  "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
+ },
+ "GET /api/app/weather": {
+  "csrf": "-",
+  "handler": "app_route.<locals>.wrapped",
+  "kind": "app_dpop",
+  "mcp": [],
+  "module": "mantel_server.apps.app_auth",
+  "preview": false,
+  "reads": "view",
   "stream": "none",
   "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
  },
@@ -3611,6 +3776,17 @@
   "stream": "none",
   "who": "owner"
  },
+ "POST /api/app/alerts/mute": {
+  "csrf": "own",
+  "handler": "app_route.<locals>.wrapped",
+  "kind": "app_dpop",
+  "mcp": [],
+  "module": "mantel_server.apps.app_auth",
+  "preview": false,
+  "reads": null,
+  "stream": "none",
+  "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
+ },
  "POST /api/app/command": {
   "csrf": "own",
   "handler": "app_route.<locals>.wrapped",
@@ -3735,6 +3911,17 @@
   "module": "mantel_server.apps.app_auth",
   "preview": false,
   "reads": "feature:live_tv",
+  "stream": "none",
+  "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
+ },
+ "POST /api/app/vacuums/clean": {
+  "csrf": "own",
+  "handler": "app_route.<locals>.wrapped",
+  "kind": "app_dpop",
+  "mcp": [],
+  "module": "mantel_server.apps.app_auth",
+  "preview": false,
+  "reads": null,
   "stream": "none",
   "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
  },

@@ -63,7 +63,12 @@ SIGNED_OUT = frozenset({
     "/device/claim",
     "/healthz", "/ingress/bootstrap", "/linked/pair", "/linked/ws", "/login", "/login/ha", "/login/login.css",
     "/login/login.js", "/logout", "/manifest.webmanifest", "/mcp", "/mcp/oauth/authorize", "/mcp/oauth/register",
-    "/mcp/oauth/revoke", "/mcp/oauth/token", "/sw.js", "/webauthn.js"})
+    "/mcp/oauth/revoke", "/mcp/oauth/token", "/sw.js", "/webauthn.js",
+    # the CarPlay app on a HomeView (apps/app_watch, app_today, app_activity, app_house: 2026-11-29)
+    "/api/app/alerts", "/api/app/alerts/mute", "/api/app/calendar", "/api/app/camera", "/api/app/cameras",
+    "/api/app/people", "/api/app/person/picture", "/api/app/timeline", "/api/app/timeline/pic",
+    "/api/app/timeline/summary", "/api/app/timers", "/api/app/todo", "/api/app/tv/icon", "/api/app/tvs",
+    "/api/app/vacuums", "/api/app/vacuums/clean", "/api/app/weather"})
 # /go2rtc/key/: a Live TV stream's own key (cameras/stream_keys.py), what an AirPlayed screen plays it by
 SIGNED_OUT_PREFIXES = frozenset({"/mcp/preview/", "/go2rtc/key/"})
 # what opens a stream in a handler's own source (R5): a heuristic over text, stated as one

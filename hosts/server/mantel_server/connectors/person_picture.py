@@ -50,6 +50,20 @@ def shape(entity_id: str, state: dict, base: str = "", ha_url: str = "") -> dict
 def register(app: web.Application, hub: Any, authz: Any, token: Callable[[], str] | str) -> None:
     get_token = token if callable(token) else lambda: token
 
+    async def serve(request: web.Request, entity_id: str) -> web.StreamResponse:
+        """A person's portrait (a ``person.*`` id already checked) for whoever asks: ``authz.may_see`` decides. The
+        screens' route below and the app's (apps/app_today.py) answer through this."""
+        if authz.may_see(authz.principal(request), entity_id) is not True:
+            return camera_still._error(403, "forbidden")
+        state = hub.store.states.get(entity_id) or {}
+        cfg = request.app["cfg"]
+        path = portrait_path((state.get("a") or {}).get("entity_picture"), cfg.ha_url)
+        if path is None:
+            return camera_still._error(404, "no_portrait")
+        return await camera_still.proxy_image(request, cfg.ha_url.rstrip("/") + path, {}, get_token(),
+                                              "person portrait", "portrait_unavailable", "no_portrait")
+    app["person_picture_serve"] = serve
+
     # any session; the roles decide each person (authz.may_see)
     @guard("signed_in", reads="view", preview=True,
            stream="bounded:one picture, 20 MB at most (camera_still.MAX_BYTES)")
@@ -61,12 +75,6 @@ def register(app: web.Application, hub: Any, authz: Any, token: Callable[[], str
             return camera_still._error(403, "forbidden")
         if set(request.query) - {"v", "_hk"}:
             return camera_still._error(400, "bad_query")
-        state = hub.store.states.get(entity_id) or {}
-        cfg = request.app["cfg"]
-        path = portrait_path((state.get("a") or {}).get("entity_picture"), cfg.ha_url)
-        if path is None:
-            return camera_still._error(404, "no_portrait")
-        return await camera_still.proxy_image(request, cfg.ha_url.rstrip("/") + path, {}, get_token(),
-                                              "person portrait", "portrait_unavailable", "no_portrait")
+        return await serve(request, entity_id)
 
     app.router.add_get("/api/person/{entity_id}/picture", picture)

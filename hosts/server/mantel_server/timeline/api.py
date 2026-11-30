@@ -429,11 +429,18 @@ async def api_summary(request: web.Request) -> web.Response:
 
 @guard("signed_in", device_ok=True, reads="view", sample="/api/timeline/pic/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")   # any session; the row's own rules decide (one 404 for everything)
 async def api_pic(request: web.Request) -> web.Response:
+    if set(request.query) - {"v"}:
+        return web.json_response(NOT_FOUND, status=404, headers={"Cache-Control": "no-store"})
+    return pic_answer(request, request.match_info["pic_id"])
+
+
+def pic_answer(request: web.Request, pid: str) -> web.Response:
+    """One Timeline picture for whoever asks (the screens' route above, the app's: apps/app_activity.py): the feature,
+    pictures at all, the row's own rules and the camera's still rule decide, one 404 for everything."""
     nothing = web.json_response(NOT_FOUND, status=404, headers={"Cache-Control": "no-store"})
-    pid = request.match_info["pic_id"]
     pics = request.app.get("timeline_pictures")
     from .pictures import PIC_ID
-    if pics is None or not PIC_ID.match(pid) or set(request.query) - {"v"}:
+    if pics is None or not isinstance(pid, str) or not PIC_ID.match(pid):
         return nothing
     tl = tl_of(request.app)
     r = tl.db.execute("SELECT p.camera, p.at AS pat, e.* FROM timeline_pics p JOIN timeline_events e "

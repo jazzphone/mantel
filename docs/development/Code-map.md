@@ -377,6 +377,7 @@ The decisions both hosts make the same way (Rule 2), in Python.
   - `pairing.py` — Pairing Mantel Link with Mantel, the words both sides use
   - `todo.py` — TO-DO LISTS (2026-10-30; the Side Pane's To-do section, docs/phase11/HOMEVIEW-LOOK.md "Phase A2").
   - `tv.py` — TVs
+  - `tv_remote.py` — THE TV REMOTE, as data (the iPhone app's CarPlay Watch tab, 2026-11-29)
   - `vacuum_water.py` — A vacuum's water tank that ran dry, held until someone clears it (2026-11-09, the owner), the rules with no host in them.
   - `your_files.py` — YOUR FILES' CHECKS, written once
 - **hk_core/art/**
@@ -521,14 +522,18 @@ Mantel Server.
 - **hosts/server/mantel_server/apps/**
   - `android.py` — Mantel for Android's updates, served by Mantel (docs/phase26/ANDROID-APP.md "Updates").
   - `apk_check.py` — What an uploaded APK is, read before any tablet is offered it (android.py)
+  - `app_activity.py` — THE APP'S ACTIVITY AND ALERTS (the iPhone app's CarPlay Today tab on a HomeView, 2026-11-29, the owner
   - `app_api.py` — What the apps' system surfaces ask the house (docs/phase10/APPLE-APPS.md §1, §6, §7; slice 10.3).
   - `app_auth.py` — Signing in the iPhone, iPad and Mac apps (docs/phase10/APPLE-APPS.md §2-§4, slice 10.2).
   - `app_crypto.py` — The cryptography the phone and Mac apps and Web Push share (docs/phase10/APPLE-APPS.md §3, §5).
+  - `app_house.py` — THE APP'S VACUUMS (the iPhone app's CarPlay House tab on a HomeView, 2026-11-29, the owner
   - `app_music.py` — The apps' music, over REST (docs/phase10/APPLE-APPS.md §12
   - `app_music_device.py` — The phone as a speaker
   - `app_power.py` — THE POWER PAGE FOR THE APP (2026-11-25, the owner, on the HomeView's CarPlay Home tab
   - `app_shell.py` — Phase 10
+  - `app_today.py` — THE APP'S TODAY TAB (the iPhone app's CarPlay page on a HomeView, 2026-11-29, the owner
   - `app_tv.py` — THE LIVE TV WIDGET'S PLAY ON (phase 35, docs/phase35/PLAN.md)
+  - `app_watch.py` — THE APP'S WATCH TAB (the iPhone app's CarPlay page on a HomeView, 2026-11-29, the owner
   - `tablet_app.py` — Mantel for Android, managed from Mantel Settings on the home network (docs/phase26/ANDROID-APP.md "Managing a tablet").
 - **hosts/server/mantel_server/cameras/**
   - `camera_setup.py` — RTSP CAMERAS
