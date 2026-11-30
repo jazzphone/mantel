@@ -1333,6 +1333,19 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Hotfix `0.1.170-main.0e267045c`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
   disk 47%.
 
+## Hotfix 0.1.170-main.5a522dcbe (2026-11-30)
+
+- The owner: "please push all the commits that have been made since the last hotfix". The house ran hotfix
+  0.1.170-main.ecdd990c8 (read on the LXC before building); main since then carries its record (35b53df2) and ships:
+  - Timeline: a new entity's first state works out its own member only, not the whole catalog on every batch while Home
+    Assistant starts (9d7f82c2; the stall the last hotfix met).
+  - Music page: the Library buttons first, above Your Playlists and the shelves (612c8b4d).
+  - Water: a room's other fixtures (Flowprint 0.2.16, on the house since 22:07 UTC) show and teach by their own name in
+    Not Found Yet (5a522dcb).
+- Before: quick 7/7 (the pre-push run on 5a522dcb); HK Frontend's jsc suites (hk-frontend-js) on the Water change.
+- Hotfix `0.1.170-main.5a522dcbe`: healthy in about 30 s (healthz 200), 4,563 states at start, Mantel Link and HK
+  Frontend linked, no traceback in the log, disk 46%.
+
 ## Hotfix 0.1.170-main.ecdd990c8 (2026-11-30)
 
 - The owner: "Yes, hotfix it". The house ran hotfix 0.1.170-main.5adde1156 (read on the LXC before building); main since then
