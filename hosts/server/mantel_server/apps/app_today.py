@@ -237,7 +237,11 @@ async def timers(request: web.Request) -> web.Response:
                "rooms": [r for r in a.get("rooms") or [] if isinstance(r, dict)],
                "running": [r for r in running if r.get("entity_id") in may],
                "ringing": [r for r in ringing if r.get("entity_id") in may],
-               "homepod": {"timers": homepod.get("timers") or [], "alarms": homepod.get("alarms") or []},
+               # (the sensor keys the HomePods' timers by speaker: the app reads a list, each row naming its HomePod)
+               "homepod": {"timers": [{"homepod": k, **v} if isinstance(v, dict) else {"homepod": k}
+                                      for k, v in (homepod.get("timers") or {}).items()]
+                           if isinstance(homepod.get("timers"), dict) else list(homepod.get("timers") or []),
+                           "alarms": [a for a in homepod.get("alarms") or [] if isinstance(a, dict)]},
                "can_start": "script.quick_timer_start" in states, "at": request.app["clock"]()})
 
 

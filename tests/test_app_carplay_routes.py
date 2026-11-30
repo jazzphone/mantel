@@ -29,7 +29,8 @@ HOUSE = {
     "vacuum.robo": {"s": "docked", "a": {"friendly_name": "Robo", "battery_level": 100}, "lc": 1.0, "lu": 1.0},
     "sensor.running_quick_timers": {"s": "1", "lc": 1.0, "lu": 1.0, "a": {
         "running": [{"entity_id": "timer.pasta", "name": "Pasta"}], "ringing": [],
-        "rooms": [{"id": "kitchen", "name": "Kitchen"}], "homepod": {"timers": [], "alarms": [{"id": "a1"}]}}},
+        "rooms": [{"id": "kitchen", "name": "Kitchen"}],
+        "homepod": {"timers": {"media_player.kitchen_homepod": {"room": "kitchen"}}, "alarms": [{"id": "a1"}]}}},
     "timer.pasta": {"s": "active", "a": {"friendly_name": "Pasta"}, "lc": 1.0, "lu": 1.0},
 }
 ENTITIES = [
@@ -123,6 +124,7 @@ async def test_the_timers_page_reads_its_presets_and_the_timers_one_may_see(mant
     assert got["presets"] == [5, 10, 15, 20, 30, 60] and got["names"][0] == "Pasta"
     assert [t["entity_id"] for t in got["running"]] == ["timer.pasta"] and got["rooms"][0]["name"] == "Kitchen"
     assert got["homepod"]["alarms"] == [{"id": "a1"}] and got["can_start"] is False
+    assert got["homepod"]["timers"] == [{"homepod": "media_player.kitchen_homepod", "room": "kitchen"}]   # a list
 
 
 async def test_a_timer_starts_through_the_command_route_with_no_entity(mantel, monkeypatch):
