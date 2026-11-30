@@ -1333,6 +1333,19 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Hotfix `0.1.170-main.0e267045c`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
   disk 47%.
 
+## Hotfix 0.1.170-main.3dca69113 (2026-11-29)
+
+- The owner: "Yes hotfix it with all the other changes too!" The house ran hotfix 0.1.170-main.1b39c6d17 (read on the
+  LXC before building); main since then carries only these, and all ship:
+  - Sleep Screen powers a Mantel for Android tablet's display itself when it has no Kiosk device in Home Assistant: the
+    app's own `screen` and `brightness` commands, each audited as `device.app_command` (9e328d33).
+  - The 720 x 1280 sweep: the Side Pane band whole on a tall tablet, round TV keys, Music's next row peeking, the
+    Calendar at Scale 80/90 % (c6ecdfa1, another session's; the same change as 374deca0, merged in 3dca6911).
+- Before: quick 7/7 on 3dca6911 from a local-disk worktree (the pre-push run), hk-frontend-js on 9e328d33.
+- Hotfix `0.1.170-main.3dca69113`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
+  disk 47%. The Kitchen Tablet's Sleep Screen read the app as its kiosk at once and sent the app `screen: false` on its
+  first sleep (audit 43808).
+
 ## Hotfix 0.1.170-main.1b39c6d17 (2026-11-29)
 
 - The owner: "Yes go ahead and hotfix". The house ran hotfix 0.1.170-main.7ec361c46 (read on the LXC before building); main
