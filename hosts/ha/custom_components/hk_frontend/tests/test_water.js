@@ -63,6 +63,12 @@ ok('a list\'s name: a bathroom fixture by its room\'s first word', W.brief('Mast
 ok('an unknown kind is Other', W.kindOf('rain').name === 'Other');
 
 window.hkStrategy.generate({ music: false }, hass).then(function (g) {
+  // NOT FOUND YET: a room's kind in its own word, taught by Flowprint's; a room's other fixture by its name (0.2.16)
+  var sink = W.notFound({ room: 'Hall Bath', kind: 'faucet', count: 1 }), disp = W.notFound({ room: 'Kitchen', kind: 'small', count: 1, name: 'Kitchen Fridge Dispenser' });
+  ok('not found yet: a sink is the room\'s Sink, taught as its Faucet', sink.label === 'Hall Bath Sink' && sink.say === 'Hall Bath sink' &&
+     sink.teach.name === 'Hall Bath Faucet' && sink.teach.kind === 'faucet', sink);
+  ok('...a room\'s other fixture is its own name, taught by it', disp.label === 'Kitchen Fridge Dispenser' && disp.say === 'Kitchen Fridge Dispenser' &&
+     disp.teach.name === 'Kitchen Fridge Dispenser' && disp.teach.kind === 'small', disp);
   print('\n=== the Water page with Flowprint ===');
   var w = g.views.filter(function (v) { return v.path === 'water'; })[0], j = JSON.stringify(w || {});
   var secs = (w ? w.cards : []).filter(function (c) { return c.type === 'grid' && c.cards && c.cards[0] && c.cards[0].type === 'custom:hk-heading-card'; });

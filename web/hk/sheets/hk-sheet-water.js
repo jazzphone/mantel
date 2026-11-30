@@ -213,9 +213,6 @@
     // one candidate at a time -- its recommendation, how sure, why -- Accept, Not a Fixture or Skip. Each answer is a
     // Flowprint service (audited like any command); the list is asked again after one.
     var CONF = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' };
-    // a kind as a room's own (Guest Bathroom Sink), and as its fixture's name (Guest Bathroom Faucet, Flowprint's)
-    var FOUND_WORD = { faucet: 'Sink', toilet: 'Toilet', shower: 'Shower', bath: 'Bath' };
-    var FIXTURE_WORD = { faucet: 'Faucet', toilet: 'Toilet', shower: 'Shower', bath: 'Bath' };
     // Flowprint's reasons, as a sentence: joined, the first letter up
     function why(r) { var t = ((r && r.reasons) || []).join('; '); return t.charAt(0).toUpperCase() + t.slice(1); }
     class WaterReviewPanel extends Panel {
@@ -308,8 +305,8 @@
         // NOT FOUND YET: Teach makes the next use of it a kept fixture, named for its room
         var nf = (this._data.not_found || []);
         if (nf.length) {
-          sure += '<div class="col"><div class="lab">Not Found Yet \u00b7 ' + nf.length + '</div><div class="crd">' + nf.map(function (x) {
-            return '<div class="nf"><span>' + esc(x.room + ' ' + (FOUND_WORD[x.kind] || x.kind)) + '</span><button type="button" data-teach="' + esc(x.room) + '|' + esc(x.kind) + '"' +
+          sure += '<div class="col"><div class="lab">Not Found Yet \u00b7 ' + nf.length + '</div><div class="crd">' + nf.map(function (x, i) {
+            return '<div class="nf"><span>' + esc(window.hkWater.notFound(x).label) + '</span><button type="button" data-teach="' + i + '"' +
               dis + '>Teach</button></div>';
           }).join('') + '</div>' + (this._teach ? '<div class="note">Turn on the ' + esc(this._teach) + ' now, and nothing else. Flowprint learns it when it stops.</div>' :
             '<div class="note">Tap Teach, then run it on its own: Flowprint keeps it from then on.</div>') + '</div>';
@@ -334,9 +331,11 @@
         this._root.innerHTML = '<div class="pn">' + sure + open + (this._err ? '<div class="err">' + esc(this._err) + '</div>' : '') + '</div>';
         this._root.querySelectorAll('[data-teach]').forEach(function (b) {
           b.addEventListener('click', function () {
-            var p = b.getAttribute('data-teach').split('|'), room = p[0], kind = p[1];
-            self._teach = room + ' ' + (FOUND_WORD[kind] || kind).toLowerCase();
-            self._do('teach', { name: room + ' ' + (FIXTURE_WORD[kind] || 'Fixture'), kind: kind });
+            var x = (self._data.not_found || [])[+b.getAttribute('data-teach')];
+            if (!x) return;
+            var n = window.hkWater.notFound(x);
+            self._teach = n.say;
+            self._do('teach', n.teach);
           });
         });
         this._root.querySelectorAll('[data-k]').forEach(function (b) {

@@ -100,6 +100,19 @@
              secondary: { mode: 'water' }, tap_action: { action: 'water_fixture', entity: id } };
   }
 
+  // WHAT A ROOM HAS THAT FLOWPRINT HASN'T FOUND YET (flowprint.get_fixtures' not_found), one to Teach: its label on the
+  // review (a room's own word, Guest Bathroom Sink), the words for "turn on the ... now", and the fixture teaching makes
+  // (Flowprint's name for it, Guest Bathroom Faucet). One said by name (a room's other fixture, Flowprint 0.2.16, Kitchen
+  // Fridge Dispenser) is that name throughout.
+  var FOUND_WORD = { faucet: 'Sink', toilet: 'Toilet', shower: 'Shower', bath: 'Bath' };
+  var FIXTURE_WORD = { faucet: 'Faucet', toilet: 'Toilet', shower: 'Shower', bath: 'Bath' };
+  function notFound(x) {
+    if (x && x.name) return { label: x.name, say: x.name, teach: { name: x.name, kind: x.kind } };
+    var word = FOUND_WORD[x.kind] || 'Fixture';
+    return { label: x.room + ' ' + word, say: x.room + ' ' + word.toLowerCase(),
+             teach: { name: x.room + ' ' + (FIXTURE_WORD[x.kind] || 'Fixture'), kind: x.kind } };
+  }
+
   // THE SHEETS (hk-sheet-water.js), from a pill, the header card or a chip
   function clientOf(client) {
     var C = global.hkCards;
@@ -130,6 +143,6 @@
 
   global.hkWater = {
     KINDS: KINDS, ORDER: ORDER, kindOf: kindOf, chartColor: chartColor, find: find, fixture: fixture, liters: liters, amount: amount,
-    line: line, brief: brief, tile: tile, open: open, review: review, now: now
+    line: line, brief: brief, tile: tile, notFound: notFound, open: open, review: review, now: now
   };
 })(globalThis);

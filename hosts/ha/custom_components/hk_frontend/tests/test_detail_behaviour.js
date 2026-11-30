@@ -1440,10 +1440,12 @@ print('\n=== a Flowprint fixture: a recent use that was another fixture is moved
   ok('...a pick is select.select_option', sent.length === 1 && sent[0][0] === 'select.select_option' && sent[0][1].option === 'Hall Faucet', sent);
   // NOT FOUND YET (0.2.8): what a room was said to have that isn't kept yet, each to Teach as a new fixture
   var rvp = panel('hk-detail-water-review', null, W);
-  rvp._data = { fixtures: [], not_found: [{ room: 'Guest Bath', kind: 'faucet', count: 1 }] };
+  rvp._data = { fixtures: [], not_found: [{ room: 'Guest Bath', kind: 'faucet', count: 1 },
+                                          { room: 'Kitchen', kind: 'small', count: 1, name: 'Kitchen Fridge Dispenser' }] };
   rvp._render();
-  ok('the review lists what isn\'t found yet, each with Teach', rvp._root._html.indexOf('Not Found Yet') > 0 &&
-     rvp._root._html.indexOf('Guest Bath Sink') > 0 && rvp._root._html.indexOf('data-teach="Guest Bath|faucet"') > 0, rvp._root._html.slice(0, 400));
+  ok('the review lists what isn\'t found yet, each with Teach (a room\'s other fixture by its name, 0.2.16)',
+     rvp._root._html.indexOf('Not Found Yet') > 0 && rvp._root._html.indexOf('Guest Bath Sink') > 0 &&
+     rvp._root._html.indexOf('Kitchen Fridge Dispenser') > 0 && rvp._root._html.indexOf('data-teach="1"') > 0, rvp._root._html.slice(0, 400));
   sent.length = 0;
   rvp._teach = 'guest bath sink';
   rvp._do('teach', { name: 'Guest Bath Faucet', kind: 'faucet' });
