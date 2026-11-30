@@ -97,6 +97,10 @@ each way (`tools/headless/side_pane_check.cjs` is the model).
   check failed and every tablet stopped loading. React to a registry load, a settings change, or the ids in the batch.
 - **A batch handler reads the batch's ids**, not every state. `tests/test_laundry_done.py` has the guard
   (`test_no_overlay_looks_at_every_state_per_batch_while_home_assistant_starts`).
+- **An entity seen for the first time is worked out alone**, never the whole catalog again. The Timeline worked out
+  every member each time a batch brought a new sensor (about 300 ms on a house of 6,400 entities, four times a second
+  while Home Assistant started: 2026-11-30); its guard is `tests/test_timeline_sources.py`
+  (`test_home_assistant_starting_works_out_only_each_batchs_new_entities`).
 
 ## A switch of its own
 

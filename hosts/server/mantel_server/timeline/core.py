@@ -111,6 +111,7 @@ class Timeline:
         self.settings = Settings(db, self.clock)
         self.folder = folder
         self.members: dict[str, C.Member] = {}
+        self.smart: set[str] = set()                     # cameras with smart detection (their motion isn't recorded)
         self.known: set[str] = set()
         self.person_user: dict[str, str] = {}          # person entity -> Mantel users.id
         self.last: dict[str, tuple[str | None, float]] = {}
@@ -146,8 +147,40 @@ class Timeline:
         return self.house
 
     def refresh(self) -> None:
-        """The catalog's members, worked out again (a registry reload, a state for an entity not seen before, a
-        change of the Owner's overrides)."""
+        """The catalog's members, worked out again over the whole house (a registry reload, a change of the Owner's
+        overrides). A state for an entity not seen before is ``take_in``'s: that entity's own member only."""
+        states = self.hub.store.states
+        entries = getattr(self.hub.registry, "entries", {}) or {}
+        overrides = self.settings.get("overrides") or {}
+        members, self.smart = self._work_out(set(states) | set(entries) | set(overrides), set())
+        self.members = members
+        # (what was seen stays seen: an id gone from the states, reported once as changed, never works the members out
+        # again on every batch after)
+        self.known |= set(states)
+        self.person_user = self._people({eid for eid, m in members.items() if m.family == "arrival"})
+        log.info("timeline: %d entities recorded (%s)", len(members),
+                 ", ".join(f"{f} {n}" for f, n in sorted(_counts(m.family for m in members.values()).items())))
+
+    def take_in(self, fresh: set[str]) -> None:
+        """Entities whose first state just came: their own members, worked out from their own state and the registry,
+        and nothing else (Home Assistant starting brings its states in hundreds of small batches; working out the
+        whole house again on each one held the event loop for minutes, 2026-11-30). A new smart detection takes its
+        camera's motion sensor out, as ``refresh`` would."""
+        new, smart = self._work_out(fresh, self.smart)
+        gained = smart - self.smart
+        self.smart |= smart
+        for eid in fresh:
+            self.members.pop(eid, None)
+            self.person_user.pop(eid, None)
+        if gained:
+            for eid in [e for e, m in self.members.items() if m.family == "motion" and m.camera in gained]:
+                del self.members[eid]
+        self.members.update(new)
+        self.person_user.update(self._people({eid for eid, m in new.items() if m.family == "arrival"}))
+
+    def _work_out(self, ids: set[str], smart_before: set[str]) -> tuple[dict[str, C.Member], set[str]]:
+        """The members among ``ids``, and the cameras with smart detection among them; a motion sensor is recorded
+        only on a camera with none (in ``smart_before`` or among ``ids``)."""
         states = self.hub.store.states
         reg = self.hub.registry
         entries = getattr(reg, "entries", {}) or {}
@@ -159,7 +192,7 @@ class Timeline:
         found: dict[str, tuple] = {}
         smart: set[str] = set()
         motions: list[tuple] = []
-        for eid in set(states) | set(entries) | set(overrides):
+        for eid in ids:
             domain, _, oid = eid.partition(".")
             if domain not in DOMAINS and eid not in overrides:
                 continue
@@ -198,16 +231,11 @@ class Timeline:
 
         for eid, (e, dc) in found.items():
             add(eid, e, dc)
+        every = smart_before | smart
         for eid, e, dc in motions:
             cam = NA.camera_for(house, eid)
-            add(eid, e, dc, motion_only=bool(cam) and cam not in smart)
-        self.members = members
-        # (what was seen stays seen: an id gone from the states, reported once as changed, never works the members out
-        # again on every batch after)
-        self.known |= set(states)
-        self.person_user = self._people({eid for eid, m in members.items() if m.family == "arrival"})
-        log.info("timeline: %d entities recorded (%s)", len(members),
-                 ", ".join(f"{f} {n}" for f, n in sorted(_counts(m.family for m in members.values()).items())))
+            add(eid, e, dc, motion_only=bool(cam) and cam not in every)
+        return members, smart
 
     def _people(self, entities: set[str]) -> dict[str, str]:
         """person entity -> Mantel person, by the entity's ``user_id`` (Home Assistant's user) and ha_links."""
@@ -240,8 +268,9 @@ class Timeline:
                 # (only an id the catalog could hold: a member is worked out from its own state and the registry, so a
                 # sensor's first state changes nothing -- and Home Assistant starting brings thousands, 2026-11-13)
                 overrides = self.settings.get("overrides") or {}
-                if any(e.partition(".")[0] in DOMAINS or e in overrides for e in fresh):
-                    self.refresh()
+                wanted = {e for e in fresh if e.partition(".")[0] in DOMAINS or e in overrides}
+                if wanted:
+                    self.take_in(wanted)
             hit = changed & self.members.keys()
             if hit:
                 states = self.hub.store.states

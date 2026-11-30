@@ -111,7 +111,7 @@ def test_the_tap_and_the_writer_stay_within_budget_on_a_5000_entity_house(tmp_pa
 
 def test_a_first_state_outside_the_catalogs_domains_does_not_work_it_out_again(tmp_path):
     """Home Assistant starting brings thousands of first states a few at a time; each one worked the whole catalog out
-    again (2026-11-13). Only an id the catalog could hold does now."""
+    again (2026-11-13). Not one does now: an id the catalog could hold works out its own member only (2026-11-30)."""
     areas, devices, entities, first = house()
     store = Store(tmp_path / "m.db")
     hub = SimpleNamespace(store=StateStore(), registry=Registry(), taps=[], ha=None)
@@ -124,7 +124,7 @@ def test_a_first_state_outside_the_catalogs_domains_does_not_work_it_out_again(t
     tl.tap(hub.store.apply_event({"a": {"sensor.new_power": {"s": "1", "a": {"device_class": "power"}, "lc": T0}}}))
     assert calls == []
     tl.tap(hub.store.apply_event({"a": {"binary_sensor.new_door": {"s": "off", "a": {"device_class": "door"}, "lc": T0}}}))
-    assert calls == [1] and "binary_sensor.new_door" in tl.members
+    assert calls == [] and "binary_sensor.new_door" in tl.members
     store.db.close()
 
 

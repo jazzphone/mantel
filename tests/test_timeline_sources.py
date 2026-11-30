@@ -295,3 +295,65 @@ def test_the_tap_is_cheap_for_changes_it_doesnt_record(env):
     for i in range(50):
         env.set("sensor.temperature", str(20 + i))
     assert env.rows() == [] and env.tl.status()["queued"] == 0
+
+
+def test_home_assistant_starting_works_out_only_each_batchs_new_entities(tmp_path, monkeypatch):
+    # 2026-11-30: Mantel started while Home Assistant did (327 first states, then the rest in small batches), and every
+    # batch with a new sensor worked the whole house's members out again: minutes of a held event loop
+    cams = 60
+    areas = [{"area_id": "hall", "name": "Hallway"}]
+    devices = [{"id": f"cam{i}", "name": f"Cam {i}"} for i in range(cams)]
+    entities, first = [], {}
+    for i in range(cams):
+        entities += [{"entity_id": f"camera.cam_{i}", "device_id": f"cam{i}"},
+                     {"entity_id": f"binary_sensor.cam_{i}_motion", "device_id": f"cam{i}",
+                      "original_device_class": "motion"}]
+        first[f"camera.cam_{i}"] = "idle"
+        first[f"binary_sensor.cam_{i}_motion"] = "off"
+        if i % 2:                                          # half have smart detection: their motion isn't recorded
+            entities.append({"entity_id": f"binary_sensor.cam_{i}_person_detected", "device_id": f"cam{i}",
+                             "original_device_class": "occupancy"})
+            first[f"binary_sensor.cam_{i}_person_detected"] = "off"
+    for i in range(400):
+        entities.append({"entity_id": f"binary_sensor.door_{i}", "area_id": "hall", "original_device_class": "door"})
+        first[f"binary_sensor.door_{i}"] = "off"
+    for i in range(1500):
+        entities.append({"entity_id": f"sensor.power_{i}", "area_id": "hall"})
+        first[f"sensor.power_{i}"] = "0"
+    first["person.emma"] = "home"                              # (no registry entry: a member from its state alone)
+    store = Store(tmp_path / "m.db")
+    hub = SimpleNamespace(store=StateStore(), registry=Registry(), taps=[], ha=None)
+    hub.registry.load(areas, devices, entities)
+    tl = Timeline({"cfg": None}, hub, store.db, clock=lambda: T0, folder=tmp_path / "timeline")
+    tl.refresh()                                               # the registries loaded first, as at the house
+    ids = sorted(first)
+    import random
+    random.Random(30).shuffle(ids)                             # (a camera's motion often comes before its detection)
+    state = lambda eid: {"s": first[eid], "a": {"friendly_name": eid.split(".")[1].replace("_", " ")}, "lc": T0}  # noqa: E731
+    tl.tap(hub.store.replace_all({"a": {eid: state(eid) for eid in ids[:30]}}))
+
+    worked = [0]
+    real = T.C.member
+
+    def member(*a, **kw):
+        worked[0] += 1
+        return real(*a, **kw)
+    monkeypatch.setattr(T.C, "member", member)
+    monkeypatch.setattr(tl, "refresh", lambda: pytest.fail("a batch worked out the whole house"))
+    most = 0
+    for i in range(30, len(ids), 7):
+        batch = ids[i:i + 7]
+        worked[0] = 0
+        tl.tap(hub.store.apply_event({"a": {eid: state(eid) for eid in batch}}))
+        most = max(most, worked[0])
+        assert worked[0] <= len(batch), f"{worked[0]} entities worked out for a batch of {len(batch)}"
+    assert most > 0
+    # ... and what it worked out a batch at a time is what the whole house worked out at once is
+    monkeypatch.undo()
+    taken_in = dict(tl.members)
+    tl.refresh()
+    assert taken_in == tl.members
+    assert tl.members["binary_sensor.cam_0_motion"].family == "motion"
+    assert "binary_sensor.cam_1_motion" not in tl.members and "binary_sensor.cam_1_person_detected" in tl.members
+    assert tl.members["binary_sensor.door_7"].label == "door 7" and "person.emma" in tl.members
+    store.db.close()
