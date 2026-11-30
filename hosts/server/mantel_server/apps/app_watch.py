@@ -2,8 +2,10 @@
 website does but the dashboard and the room pages): the house's cameras as stills, and its TVs as remotes.
 
   GET /api/app/cameras                    the house's cameras the person may see as stills: [{entity_id, name, area,
-                                          state}], A to Z by room then name; one per device (a camera's "low" stream
-                                          first, as the screens choose), never a tablet's or Live TV's
+                                          state, keys}], A to Z by room then name; one per device (a camera's "low" stream
+                                          first, as the screens choose), never a tablet's or Live TV's. ``keys`` are its
+                                          own light and lock the person may view (hk_core.device_parts, the camera
+                                          sheet's keys): [{entity_id, kind, name, state}]
   GET /api/app/camera?id=&width=&height=  one still (camera_still.py's rule and shared fetch: ``may_still``)
   GET /api/app/tvs                        every TV set the person may view (hk_core.tv_remote: a TV and the player in its
                                           room, Accessories -> TVs' wiring): what it shows now, its inputs, its apps, and
@@ -20,6 +22,7 @@ from typing import Any
 
 from aiohttp import web
 
+from hk_core import device_parts as DP
 from hk_core import tv as TV
 from hk_core import tv_remote as REM
 
@@ -27,6 +30,7 @@ from ..identity.guards import WHY_APP, open_route
 from ..identity.sessions import error, ok
 from .app_api import _principal, _visible
 from .app_auth import app_route
+from .app_parts import device_index
 
 CAMERA_ID = re.compile(r"^camera\.[a-z0-9_]+$")
 APP_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,159}$")
@@ -64,12 +68,18 @@ def house_cameras(app: web.Application, principal: Any) -> list[dict[str, Any]]:
         have = chosen.get(key)
         if have is None or ("low" in eid and "low" not in have):
             chosen[key] = eid
+    by_dev = device_index(app)
+    keys = {eid: DP.camera_keys(eid, entries, by_dev) for eid in chosen.values()}
+    wanted = sorted({k["entity_id"] for ks in keys.values() for k in ks})
+    may_keys = set(authz.may_read(principal, "view", wanted)) if wanted else set()
     out = []
     for eid in chosen.values():
         st = states.get(eid) or {}
         area = entity_area.get(eid)
+        mine = [{**k, "name": str(((states.get(k["entity_id"]) or {}).get("a") or {}).get("friendly_name") or k["kind"].title()),
+                 "state": (states.get(k["entity_id"]) or {}).get("s")} for k in keys[eid] if k["entity_id"] in may_keys]
         out.append({"entity_id": eid, "name": str((st.get("a") or {}).get("friendly_name") or eid),
-                    "area": area, "area_name": areas.get(area) if area else None, "state": st.get("s")})
+                    "area": area, "area_name": areas.get(area) if area else None, "state": st.get("s"), "keys": mine})
     out.sort(key=lambda c: (str(c["area_name"] or "~").lower(), c["name"].lower()))
     return out[:CAMERAS_MAX]
 

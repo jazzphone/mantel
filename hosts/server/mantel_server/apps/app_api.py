@@ -88,7 +88,9 @@ ATTRS = ("friendly_name", "unit_of_measurement", "device_class", "brightness", "
          # a timer's countdown and a thermostat's range (the widgets: a timer counts down on its own from finishes_at)
          "finishes_at", "remaining", "duration", "min_temp", "max_temp", "target_temp_step", "hvac_modes",
          # a thermostat's fan (the HomeView's Climate page: Fan, 2026-11-25)
-         "fan_mode", "fan_modes")
+         "fan_mode", "fan_modes",
+         # a fan's presets, a water heater's modes, an alarm's code (the HomeView's Climate and Security pages, 2026-11-30)
+         "preset_mode", "preset_modes", "operation_mode", "operation_list", "away_mode", "code_format", "code_arm_required")
 STATES_MAX = 24
 ENTITIES_MAX = 500          # every kind: the things one switches first, the readings after
 ENTITIES_KIND_MAX = 2000    # the kinds asked (a widget's Type): a house's 690 switches fit

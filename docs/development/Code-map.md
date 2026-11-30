@@ -368,6 +368,8 @@ The decisions both hosts make the same way (Rule 2), in Python.
 
 - **hk_core/**
   - `clean_areas.py` — CLEAN THESE AREAS -- one action, every vacuum, the house's own mapping.
+  - `device_parts.py` — A DEVICE'S OTHER PARTS (the iPhone app's CarPlay pages on a HomeView, 2026-11-30, the owner
+  - `flowprint.py` — THE WATER PAGE'S FIXTURES, FROM FLOWPRINT, for the iPhone app (its CarPlay Water page on a HomeView, 2026-11-30, the owner
   - `glyphs.py` — AN ACCESSORY'S GLYPH, as the screens draw it, for what draws it elsewhere (2026-11-24, the owner
   - `house.py` — THE HOUSE PORT
   - `laundry.py` — Laundry
@@ -386,6 +388,7 @@ The decisions both hosts make the same way (Rule 2), in Python.
   - `resize.py` — ALBUM ART SCALED TO THE TILE (moved here from HK Frontend's art.py, 2026-10-29, so Mantel scales it too).
 - **hk_core/energy/**
   - `const.py` — Energy's constants.
+  - `periods.py` — THIS WEEK AND THIS MONTH for the iPhone app's Energy page (its CarPlay page on a HomeView, 2026-11-30, the owner
   - `plan.py` — THE ENERGY PAGE'S PLAN, shared by every host (hk_core; was features/energy/plan.py).
   - `power.py` — THE POWER PAGE'S PLAN (PLAN-2026-10-12-home-power)
   - `rings.py` — TODAY'S ENERGY RINGS for the iPhone's Energy Rings widget (2026-11-24, the owner
@@ -530,6 +533,7 @@ Mantel Server.
   - `app_house.py` — THE APP'S VACUUMS (the iPhone app's CarPlay House tab on a HomeView, 2026-11-29, the owner
   - `app_music.py` — The apps' music, over REST (docs/phase10/APPLE-APPS.md §12
   - `app_music_device.py` — The phone as a speaker
+  - `app_parts.py` — WHAT THE APP'S PAGES STILL LACKED (the iPhone app's CarPlay pages on a HomeView, 2026-11-30, the owner
   - `app_power.py` — THE POWER PAGE FOR THE APP (2026-11-25, the owner, on the HomeView's CarPlay Home tab
   - `app_shell.py` — Phase 10
   - `app_today.py` — THE APP'S TODAY TAB (the iPhone app's CarPlay page on a HomeView, 2026-11-29, the owner

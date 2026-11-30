@@ -1139,6 +1139,17 @@
   "stream": "bounded:one picture, 20 MB at most (camera_still.MAX_BYTES)",
   "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
  },
+ "GET /api/app/batteries": {
+  "csrf": "-",
+  "handler": "app_route.<locals>.wrapped",
+  "kind": "app_dpop",
+  "mcp": [],
+  "module": "mantel_server.apps.app_auth",
+  "preview": false,
+  "reads": "view",
+  "stream": "none",
+  "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
+ },
  "GET /api/app/calendar": {
   "csrf": "-",
   "handler": "app_route.<locals>.wrapped",
@@ -1190,6 +1201,17 @@
   "who": "person"
  },
  "GET /api/app/energy": {
+  "csrf": "-",
+  "handler": "app_route.<locals>.wrapped",
+  "kind": "app_dpop",
+  "mcp": [],
+  "module": "mantel_server.apps.app_auth",
+  "preview": false,
+  "reads": "feature:energy",
+  "stream": "none",
+  "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
+ },
+ "GET /api/app/energy/period": {
   "csrf": "-",
   "handler": "app_route.<locals>.wrapped",
   "kind": "app_dpop",
@@ -1515,6 +1537,17 @@
   "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
  },
  "GET /api/app/vacuums/history": {
+  "csrf": "-",
+  "handler": "app_route.<locals>.wrapped",
+  "kind": "app_dpop",
+  "mcp": [],
+  "module": "mantel_server.apps.app_auth",
+  "preview": false,
+  "reads": "view",
+  "stream": "none",
+  "why": "the iPhone app's own routes: a DPoP-bound app credential (app_auth.app_route), not a session"
+ },
+ "GET /api/app/water": {
   "csrf": "-",
   "handler": "app_route.<locals>.wrapped",
   "kind": "app_dpop",
