@@ -315,7 +315,10 @@
         '.tvr .tx>i{font:500 13px/1.3 var(--hk-font-body,inherit);font-style:normal;color:' + v('ink-2') + ';overflow:hidden;text-overflow:ellipsis}',
         '.tvr .pp.tvpw{width:44px;height:44px;color:' + v('ink-2') + '}.tvr .pp.tvpw.on{color:' + v('ink') + '}',
         '.tvk{display:flex;justify-content:space-between;gap:8px}',  // 8 px clear between hit areas
-        '.tvk button{all:unset;cursor:pointer;box-sizing:border-box;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:' + v('key-strong') + '}',
+        // (round however narrow the row: six keys in a band's 220 px column were 44 tall and 30 wide -- "squished and look like eggs",
+        // the owner, 2026-11-29 -- so a key gives way as a circle, its height its width)
+        '.tvk button{all:unset;cursor:pointer;box-sizing:border-box;flex:0 1 44px;min-width:0;aspect-ratio:1;height:auto;max-height:44px;border-radius:50%;display:grid;place-items:center;' +
+          'background:' + v('key-strong') + '}',
         '.tvk hk-icon{--mdc-icon-size:22px;width:22px;height:22px}.tvk button:active,.tva button:active{opacity:.6}',
         '.tva{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}',
         '.tva button{all:unset;cursor:pointer;box-sizing:border-box;aspect-ratio:1;border-radius:22%;overflow:hidden;display:grid;place-items:center;' +
@@ -328,7 +331,8 @@
         ':host([side="band"]) .sec[data-k="tv"][data-size="full"] .tva{grid-template-columns:repeat(8,minmax(0,1fr))}',
         // (in a band: the keys and the apps at its foot, where the cover's row ends the top; Less's one row in the middle)
         ':host([side="band"]) .sec[data-k="tv"]{display:flex;flex-direction:column;gap:12px;container-type:inline-size}',
-        '@container (max-width:299px){:host([side="band"]) .sec[data-k="tv"] .tvh{width:56px;height:56px}:host([side="band"]) .sec[data-k="tv"] .r2.tvr{gap:12px}}',
+        '@container (max-width:299px){:host([side="band"]) .sec[data-k="tv"] .tvh{width:56px;height:56px}:host([side="band"]) .sec[data-k="tv"] .r2.tvr{gap:12px}' +
+          ':host([side="band"]) .sec[data-k="tv"] .tvk{gap:6px}:host([side="band"]) .sec[data-k="tv"] .tvk hk-icon{--mdc-icon-size:18px;width:18px;height:18px}}',
         ':host([side="band"]) .sec[data-k="tv"]>.tvk{margin-top:auto}',
         ':host([side="band"]) .sec[data-k="tv"]>.tva:not(.tvk~.tva){margin-top:auto}',
         ':host([side="band"]) .sec[data-k="tv"][data-size="less"]{justify-content:center}',
@@ -384,6 +388,10 @@
         // (Full's days: no room under the hours in a band -- the reading and the hours fill it)
         ':host([side="band"]) .sec[data-k="weather"]:not(.cmp)>.r2{display:none}',
         ':host([side="band"]) .sec[data-k="weather"] .hrs{margin-top:auto}',
+        // (a band's narrow column, 2026-11-29: five hours ran their labels together -- "12 AM1 AM" -- at 720 px; four there)
+        ':host([side="band"]) .sec[data-k="weather"]{container-type:inline-size}',
+        '@container (max-width:259px){:host([side="band"]) .sec[data-k="weather"] .hrs{grid-template-columns:repeat(4,1fr)}' +
+          ':host([side="band"]) .sec[data-k="weather"] .hrs>div:nth-child(n+5){display:none}}',
         ':host([side="band"]) .sec[data-k="weather"] .hrs b{font-size:17px}',
         // (the hours' labels on one line however narrow the share: a wrapped "10 PM" made the band too tall for its sections)
         ':host([side="band"]) .sec[data-k="weather"] .hrs>div{white-space:nowrap;min-width:0;overflow:hidden}',

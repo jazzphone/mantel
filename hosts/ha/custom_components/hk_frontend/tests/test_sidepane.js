@@ -121,6 +121,8 @@ ok('...a page that is no grid keeps 560 beside the pane', X.place(1180, 820, { w
 ok('...too little left beside it for the page: no pane', X.place(900, 700, { width: 'wide' }).kind === 'none');
 ok('...a tablet held upright: a band under the page, 276 tall', eq(X.place(820, 1180, {}), { kind: 'band', h: 276, at: 'bottom' }));
 ok('...the iPhone Duo open, 198', eq(X.place(669, 951, {}), { kind: 'band', h: 198, at: 'bottom' }));
+ok('...a 720 x 1280 wall tablet, narrow but tall: the whole band (2026-11-29)', eq(X.place(720, 1280, {}), { kind: 'band', h: 276, at: 'bottom' }) &&
+   eq(X.place(744, 1133, {}), { kind: 'band', h: 198, at: 'bottom' }));
 ok('...Where -> Place Top: the band across the top (2026-11-28)', eq(X.place(1080, 1920, { band: 'top' }), { kind: 'band', h: 276, at: 'top' }) &&
    X.place(1280, 800, { band: 'top', width: 'standard' }).kind === 'side');
 ok('On the Dashboard: Off, Home Only, Every Page', !X.wants('off', true) && X.wants('home', true) && !X.wants('home', false) && X.wants('all', false));
