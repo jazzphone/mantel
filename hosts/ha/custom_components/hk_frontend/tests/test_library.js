@@ -206,6 +206,23 @@ ok('no extra heading over the categories', body.indexOf('cats'), -1);
 ok('no shelves yet -> grid alone', painted(true, null).join('|'), 'grid cats');
 ok('all shelves empty -> grid alone',
    painted(true, [{ title: 'x', items: [] }]).join('|'), 'grid cats');
+// THE MUSIC PAGE (layout: music, 2026-11-30, the owner: "the Library buttons ... above the playlists ... I don't like them
+// at the bottom"): the Library heading and its buttons, then Your Playlists, then the shelves
+(function () {
+  var c = card('Kitchen');
+  c._config.layout = 'music';
+  c._e = { body: document.createElement('div') };
+  c._crumb = function () {}; c._peekSoon = function () {};
+  c.setAttribute = function () {}; c.removeAttribute = function () {}; c.dispatchEvent = function () {};
+  c._tile = function (n) { var d = document.createElement('div'); d.className = 'it'; d.textContent = n.title || n.name || ''; return d; };
+  c._ctx = { top: null, atRoot: true, mode: 'browse' };
+  c._items = [{ title: 'Artists', media_content_id: 'artists' }];
+  c._shown = 60; c._shelves = SH;
+  var yp = document.createElement('div'); yp.className = 'sec yp'; c.rootExtra = yp;
+  c._paint();
+  ok('the Music page: Library first, then Your Playlists, then the shelves',
+     c._e.body.children.map(function (x) { return x.className; }).join('|'), 'libh|grid cats|sec yp|shelves');
+})();
 // Inside a category there are no shelves at all: there you asked a question,
 // and suggestions are noise.
 ok('not at the root -> no shelves', painted(false, SH).join('|'), 'grid');

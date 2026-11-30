@@ -183,21 +183,22 @@
           return;
         }
 
-        // THE MUSIC PAGE'S FIRST LEVEL (`layout: music`): its own section
-        // first (Your Playlists, rootExtra), then Discover, then the categories
-        // under a Library heading -- what you play most, then suggestions, then
-        // everything
+        // THE MUSIC PAGE'S FIRST LEVEL (`layout: music`): the categories under a
+        // Library heading first, then its own section (Your Playlists,
+        // rootExtra), then Discover (2026-11-30, the owner: "across the board,
+        // i'd like the Library buttons to be above the playlists on the music
+        // page. I don't like them at the bottom")
         var music = this._config.layout === 'music' && atRoot;
         if (music) {
-          if (this.rootExtra) e.body.appendChild(this.rootExtra);
-          this._loadDiscover();
-          var sh1 = this._shelvesEl();
-          if (sh1) e.body.appendChild(sh1);
           var lh = document.createElement('h3');
           lh.className = 'libh';
           lh.textContent = 'Library';
           e.body.appendChild(lh);
           e.body.appendChild(this._grid(items, atRoot, top));
+          if (this.rootExtra) e.body.appendChild(this.rootExtra);
+          this._loadDiscover();
+          var sh1 = this._shelvesEl();
+          if (sh1) e.body.appendChild(sh1);
           this._peekSoon();
           return;
         }

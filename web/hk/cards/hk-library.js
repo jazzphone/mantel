@@ -513,6 +513,8 @@
         '@media (max-width:' + window.hkCards.BP.phone + 'px){:host([music]) [data-hk-role="body"]{padding-left:12px;padding-right:12px;margin:0 -12px}}',
         // ...its Your Playlists (the page's rootExtra): the categories' tile
         '.yp{margin:0 0 22px 0}',
+        // (under the Library's buttons, the Music page's first section: the shelves' own 26 above it, 2026-11-30)
+        '.grid.cats+.yp{margin-top:26px}',
         // the heading, and on its right where they play: one pill, like a
         // speaker picker -- Plays on <rooms> >, a tap is Change
         // ONE GAP DOWN THE COLUMN: the search to Plays on, Plays on to the
