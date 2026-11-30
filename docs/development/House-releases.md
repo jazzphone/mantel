@@ -1333,6 +1333,17 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Hotfix `0.1.170-main.0e267045c`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
   disk 47%.
 
+## Hotfix 0.1.170-main.790e14f05 (2026-11-29)
+
+- The owner: "Yes, hotfix it". The house ran hotfix 0.1.170-main.3dca69113 (read on the LXC before building); main since then
+  carries only its record (f8722f64) and this, which ships:
+  - Calendar fits again after a swipe back (its week fitted again when it comes into view), and the TV keys' glyphs centered
+    (790e14f0).
+- Before: hk-frontend-js, quick 7/7 on 790e14f0 (the pre-push run); on the Kitchen tablet with this build: Calendar, away,
+  Weather, a real swipe back, at 720, 800 and 900 px wide -- every day inside its panel; the TV keys 37 px, glyphs 0,0 off center.
+- Hotfix `0.1.170-main.790e14f05`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log, disk 47%;
+  web build 05e0d41b0aa75b2f, the one tried on the tablet.
+
 ## Hotfix 0.1.170-main.3dca69113 (2026-11-29)
 
 - The owner: "Yes hotfix it with all the other changes too!" The house ran hotfix 0.1.170-main.1b39c6d17 (read on the
