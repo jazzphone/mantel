@@ -27,7 +27,10 @@
     var DRAWN_W = 400;
     // a band under the page on a tablet held upright, and on a narrower one
     // (the iPhone Duo open); a phone (hkCards.BP.phone) never
-    var BAND_H = 276, BAND_SMALL = 198, BAND_SMALL_W = 760, PHONE_W = 640;
+    // (the small band where the screen is narrow AND short -- the Duo, an iPad mini upright: a 720 x 1280 wall tablet has the
+    // height for the whole band, and in the small one its sections were drawn at 85 % and stepped down, Now Playing's Full a
+    // row -- 2026-11-29, the owner: "some side pane cards aren't showing fully at all sizes...they stay shrunken")
+    var BAND_H = 276, BAND_SMALL = 198, BAND_SMALL_W = 760, BAND_SMALL_H = 1200, PHONE_W = 640;
     // the page beside the pane keeps at least this, else no pane; and the most
     // a Home Grid may leave it (wider than this, it takes its Width instead)
     var PAGE_MIN = 560;
@@ -103,7 +106,7 @@
     function place(W, H, o) {
       o = o || {};
       if (!(W >= PHONE_W)) return { kind: 'none' };
-      if (H > W) return { kind: 'band', h: W < BAND_SMALL_W ? BAND_SMALL : BAND_H, at: o.band === 'top' ? 'top' : 'bottom' };
+      if (H > W) return { kind: 'band', h: W < BAND_SMALL_W && H < BAND_SMALL_H ? BAND_SMALL : BAND_H, at: o.band === 'top' ? 'top' : 'bottom' };
       var room = W - (o.menu || 0), w = WIDTHS[o.width] || WIDTHS.standard;
       // ITS WIDTH, ALWAYS (2026-10-30; the owner: "I'm not sure the side pane
       // widths are working"): beside a Home Grid it once took whatever the grid

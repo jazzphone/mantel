@@ -495,7 +495,9 @@
             '<hk-countdown ' + clock + ' total="' + total + '">' + esc(left(paused ? { remaining: a.remaining || r.remaining } : r)) + '</hk-countdown>' +
             '<span class="tn">' + nm + '</span>' +
             (id ? '<button type="button" class="tst" data-act="tx" data-timer="' + esc(id) + '" aria-label="Stop ' + nm + '">' + icon('mdi:stop') + '</button>' : '') + '</div>';
-        }).join('')) + (s === 'full' ? keys : ''), 'shrink');
+        // (in a band's column the quick keys took the room and the running timers' list was squeezed to nothing, 2026-11-29: there
+        // the timers alone; the keys come back when none is running)
+        }).join('')) + (s === 'full' && !BAND ? keys : ''), 'shrink');
       },
       energy: function (s, sec, c) {
         var pid = setting('features.power', null), p = pid && states(c)[pid];

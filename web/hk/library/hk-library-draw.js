@@ -198,6 +198,7 @@
           lh.textContent = 'Library';
           e.body.appendChild(lh);
           e.body.appendChild(this._grid(items, atRoot, top));
+          this._peekSoon();
           return;
         }
 
@@ -228,6 +229,40 @@
           var shelves = this._shelvesEl();
           if (shelves) e.body.appendChild(shelves);
         }
+        this._peekSoon();
+      }
+      // A ROW PEEKING OVER THE PLAYER (2026-11-29, the owner, of the upright tablet's Music page: "we should [make] the album/
+      // covers slightly smaller or bigger so that way you can see part of another row so the user knows to scroll ... right now
+      // it looks like it just ends"): held upright (`foot`), the shelves' covers take the size near 150 px at which the list's
+      // room ends a third to two thirds of the way into a row -- read once drawn and whenever the room changes, then written
+      _peekSoon() {
+        var self = this, e = this._e;
+        if (!e || !e.body) return;
+        if (!this._peekRo && window.ResizeObserver) { this._peekRo = new ResizeObserver(function () { self._peekSoon(); }); this._peekRo.observe(e.body); }
+        if (this._peekQ) return;
+        this._peekQ = requestAnimationFrame(function () { self._peekQ = 0; self._peekFit(); });
+      }
+      _peekFit() {
+        var e = this._e, body = e && e.body, cur = this.style.getPropertyValue('--hk-lib-shelf');
+        var shelf = body && this.hasAttribute('foot') && body.querySelector('.shelves .shelf');
+        var tile = shelf && shelf.querySelector('.row > *');
+        if (!shelf || !tile || !body.clientHeight) { if (cur && !this.hasAttribute('foot')) this.style.removeProperty('--hk-lib-shelf'); return; }
+        var br = body.getBoundingClientRect(), sr = shelf.getBoundingClientRect(), t0 = tile.offsetWidth;
+        var top = sr.top - br.top + body.scrollTop, gap = parseFloat(getComputedStyle(shelf).marginBottom) || 0;
+        // (a row is its cover, its words and its heading: all but the cover stay as they are when the cover changes)
+        var over = shelf.offsetHeight + gap - t0, room = body.clientHeight - top;
+        if (!(t0 > 0) || !(room > 0)) return;
+        var best = null;
+        for (var d = 0; d <= 40; d += 2) {
+          [150 - d, 150 + d].forEach(function (t) {
+            if (best !== null) return;
+            var f = room / (t + over), part = f - Math.floor(f);
+            if (f >= 1 && part >= 0.3 && part <= 0.65) best = t;
+          });
+          if (best !== null) break;
+        }
+        var want = best === null ? '' : best + 'px';
+        if (want !== cur) { if (want) this.style.setProperty('--hk-lib-shelf', want); else this.style.removeProperty('--hk-lib-shelf'); }
       }
       _shelvesEl() {
         var self = this;

@@ -543,7 +543,10 @@
           if (!pr.height) return null;
           var nx = p.classList.contains('wnx'), items = Array.prototype.slice.call(p.querySelectorAll(nx ? '.it' : '.wce'));
           var mo = p.querySelector('.mo'), ad = p.querySelector('.ad2'), total = nx ? items.length : +(p.getAttribute('data-n') || items.length);
-          var limit = ad ? ad.getBoundingClientRect().top - 8 : pr.bottom - (parseFloat(getComputedStyle(p).paddingBottom) || 0);
+          // (where Add stands at the panel's foot -- not where it is: cards running past the panel push it down with them, and
+          // measured there everything "fit", at Scale 80 % and 90 % on the Kitchen tablet, 2026-11-29)
+          var foot = pr.bottom - (parseFloat(getComputedStyle(p).paddingBottom) || 0), ab = ad ? ad.getBoundingClientRect() : null;
+          var limit = ab ? Math.min(ab.top, foot - ab.height) - 8 : foot;
           var moH = mo && mo.style.display !== 'none' ? mo.getBoundingClientRect().height + 8 : 31;
           var bottoms = items.map(function (e) { return e.getBoundingClientRect().bottom; }), keep = items.length;
           while (keep > 0 && bottoms[keep - 1] + (!nx && keep < total ? moH : 0) > limit) keep--;
