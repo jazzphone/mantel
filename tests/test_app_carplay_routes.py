@@ -227,3 +227,36 @@ async def test_the_vacuums_and_clean_areas_off(mantel):
     assert r.status == 200 and got["vacuums"][0]["battery"] == 100 and got["configured"] is False
     r, got = await phone.call("POST", "/api/app/vacuums/clean", {"areas": ["kitchen"]})
     assert r.status == 409 and got["error"] == "not_set_up"
+
+
+async def test_a_vacuums_water_tank_report_and_its_week(mantel, monkeypatch):
+    m = mantel
+    m.app["hub"].store.states["sensor.vacuum_water_tanks"] = {"s": "1", "lc": 1.0, "lu": 1.0, "a": {
+        "tanks": {"vacuum.robo": {"since": 5.0, "words": "Water tank empty"}}}}
+    phone = await house(m)
+    r, got = await phone.call("GET", "/api/app/vacuums")
+    assert got["vacuums"][0]["water"] == {"since": 5.0, "words": "Water tank empty"}
+    now = m.now[0]
+
+    class Proxy:
+        asked = []
+
+        async def request(self, msg):
+            self.asked.append(msg["entity_ids"])
+            return {"vacuum.robo": [{"s": "cleaning", "lu": now - 7200}, {"s": "returning", "lu": now - 5400},
+                                    {"s": "docked", "lu": now - 5300}]}
+
+        async def close(self):
+            return None
+    monkeypatch.setattr(m.app["hub"], "readproxy", Proxy(), raising=False)
+    r, got = await phone.call("GET", "/api/app/vacuums/history?vacuum=vacuum.robo")
+    assert r.status == 200 and got["runs"][0]["minutes"] == 30 and got["runs"][0]["finished"] is True
+    assert len(got["days"]) == 7 and Proxy.asked == [["vacuum.robo"]]
+    r, _ = await phone.call("GET", "/api/app/vacuums/history?vacuum=light.kitchen")
+    assert r.status == 404
+    r, _ = await phone.call("GET", "/api/app/laundry/history?machine=nowhere")
+    assert r.status == 404
+    kid, _ = await sign_in_app(m, "kid", "child")
+    m.forget_cookies()
+    r, _ = await kid.call("GET", "/api/app/vacuums/history?vacuum=vacuum.robo")
+    assert r.status == 403

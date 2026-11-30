@@ -375,6 +375,7 @@ The decisions both hosts make the same way (Rule 2), in Python.
   - `live_tv_guide.py` — THE LIVE TV GUIDE, as plain functions, shared by every host (hk_core; was features/live_tv/guide.py).
   - `needs.py` — WHETHER A FEATURE HAS WHAT IT NEEDS (docs/phase16/FEATURES-ON-BY-DEFAULT.md "The needs check").
   - `pairing.py` — Pairing Mantel Link with Mantel, the words both sides use
+  - `runs.py` — RUNS FROM A STATE'S HISTORY (the iPhone app's CarPlay Laundry and Vacuum pages, 2026-11-29)
   - `todo.py` — TO-DO LISTS (2026-10-30; the Side Pane's To-do section, docs/phase11/HOMEVIEW-LOOK.md "Phase A2").
   - `tv.py` — TVs
   - `tv_remote.py` — THE TV REMOTE, as data (the iPhone app's CarPlay Watch tab, 2026-11-29)
