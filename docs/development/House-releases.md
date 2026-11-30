@@ -1333,6 +1333,22 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Hotfix `0.1.170-main.0e267045c`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
   disk 47%.
 
+## Hotfix 0.1.170-main.ecdd990c8 (2026-11-30)
+
+- The owner: "Yes, hotfix it". The house ran hotfix 0.1.170-main.5adde1156 (read on the LXC before building); main since then
+  carries its record (44be5335) and this, which ships:
+  - App routes for the HomeView pages' last gaps: energy's This Week and This Month (/api/app/energy/period), Flowprint's
+    fixtures (/api/app/water), Device Care's low batteries (/api/app/batteries), a camera's own light and lock (``keys`` in
+    /api/app/cameras), and a fan's presets, a water heater's modes and away mode, an alarm's code in the app's attributes
+    (ecdd990c).
+- Before: quick 7/7 (the pre-push run); the routes' own tests (test_app_carplay_parts), against a fictional house only.
+- The first start (20:50 UTC) met Home Assistant's own restart that minute (its fault log's time): 327 initial states, then
+  the rest trickling in, the server at 100-180% CPU and not answering /healthz for four minutes. Rolled back to 5adde1156
+  (healthy in 35 s, 4,559 states), then the same image again once Home Assistant was up: healthy in 35 s. The house's
+  pages were down about five minutes. The stall on a start during Home Assistant's own start is older than this change.
+- Hotfix `0.1.170-main.ecdd990c8`: healthy (healthz 200), 4,559 states at start, no traceback in the log, disk 46%; the new
+  routes answer 401 without the app's credential. No Kiosk Satellite tablet to reload.
+
 ## Hotfix 0.1.170-main.5adde1156 (2026-11-29)
 
 - The owner: "Yes, hotfix it". The house ran hotfix 0.1.170-main.790e14f05 (read on the LXC before building); main since then
