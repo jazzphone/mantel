@@ -73,6 +73,9 @@
     var TV_TRIES = [0];
     // (drawing a band: a section's own band forms, 2026-11-28)
     var BAND = false;
+    // (fonts that came in after a draw: the same words may now fit differently, so a drawing is not kept across them -- _draw)
+    var FONTS = { n: 0 };
+    try { document.fonts.addEventListener('loadingdone', function () { FONTS.n += 1; }); } catch (e) { /* no font loading API */ }
     // whether a pane draws them: a Pages-screen widget never; the screensaver's pane by its own switch (saver_headings,
     // 2026-11-23, the owner: headings on the screensaver's pane but not the dashboard's), every other by `headings`
     /** @param {string|null} mode @param {any} sp */
@@ -863,13 +866,28 @@
         };
         this._artBg(list, c);
         this._tone();
-        var sig = JSON.stringify([list, W, H, o.side, band, o.doorbell, HEAD_ON]) + '|' + this._dataSig(c);
+        var shape = JSON.stringify([list, W, H, o.side, band, o.doorbell, HEAD_ON]) + '|' + FONTS.n, data = this._dataSig(c);
+        var sig = shape + '|' + data;
         if (!again && sig === this._sig) {
           if (this._parked) { this._parked = false; this._fill(); this._cams(); }
           return;
         }
+        // THE SAME DRAWING AGAIN IS NOT DRAWN (2026-12-01, the performance pass): every 15 s (hk-sidepane.js) and at each
+        // half minute (_dataSig's clock) the pane drew all its sections again and fitted them -- a few layouts of the whole
+        // pane, about 130 ms at 4x CPU on the busy fixture, at rest, in a task a touch could land on. When nothing but the
+        // time has moved -- the same sections at the same size, the same states, the same fonts -- and every drawing the last
+        // fit tried comes out the same again, the fit would end where it did: what is on the screen is kept as it is.
+        var rest = data.slice(data.indexOf(','));
+        if (!again && !this._parked && this._tried && this._drawn === shape && this._rest === rest &&
+            this._tried.every(function (d) { return render(d.sizes, d.n) === d.html; })) {
+          this._sig = sig;
+          this._queue(c);
+          return;
+        }
         this._sig = sig;
         this._parked = false;
+        var tried = this._tried = [];
+        this._drawn = shape; this._rest = rest;
         // (each draw tried once: the fit asks again for the one it has just tried, and its answer is most often the
         // last draw -- everything fits -- drawn and laid out three times as the pane came back on Home, 2026-11-14)
         var drawn = null, wasOver = false, keyOf = function (sizes, n) { return sizes.slice(0, n).join(',') + '|' + n; };
@@ -877,7 +895,9 @@
           var k = keyOf(sizes, n);
           if (k === drawn) return wasOver;
           drawn = k;
-          self._secs.innerHTML = render(sizes, n);
+          var html = render(sizes, n);
+          tried.push({ sizes: sizes.slice(), n: n, html: html });
+          self._secs.innerHTML = html;
           self._fill();
           self._floors();
           wasOver = band ? self._secs.scrollWidth > self._secs.clientWidth + 1 || self._tallest() > self._secs.clientHeight + 1
@@ -887,7 +907,9 @@
         var got = fit(list, over);
         // (the last measured draw may be a step past the answer: draw the answer)
         if (drawn !== keyOf(got.sizes, got.n)) {
-          this._secs.innerHTML = render(got.sizes, got.n);
+          var last = render(got.sizes, got.n);
+          tried.push({ sizes: got.sizes.slice(), n: got.n, html: last });
+          this._secs.innerHTML = last;
           this._fill();
           this._floors();
         }
@@ -1331,6 +1353,7 @@
         this._wx = {};
         this._park();
         this._sig = null;
+        this._tried = null;
       }
     }
 
