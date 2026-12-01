@@ -1474,6 +1474,29 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Hotfix `0.1.170-main.87b0120e3`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
   disk 47%.
 
+## Hotfix 0.1.170-main.0ace3ae6d and Mantel Link 0.1.20 (2026-12-01)
+
+- The owner: "Yes, ship all three" (the hotfix, Mantel Link 0.1.20, HK Frontend 1.62.0), then "we probably should also
+  do a new release of mantel". The house ran hotfix 0.1.170-main.afa366e29 (read on the LXC first); main since then:
+  25f2679e (its record), 07d834f2 and 0ace3ae6 (the Dishwasher's and the Laundry's Done mirrored into Home Assistant
+  through Mantel Link, Clear as `mantel.clear_done`). All ship.
+- Before: quick 7/7 on 0ace3ae6 (from a local-disk worktree); Mantel Link's Home Assistant suite 90 passed.
+- Hotfix `0.1.170-main.0ace3ae6d`: healthy (strict healthz 200, Home Assistant connected), no traceback or error in the
+  log, disk 46%. Home Assistant had `sensor.hk_dishwasher` (off, the one dishwasher) and `sensor.laundry_done` at once,
+  through Mantel Link 0.1.19.
+- Before the components and the release: `tools/ci.py full --release` on 02d17932, 58 passed, 41 unchanged, 0 failed,
+  after 3cc8c7cd put types-py back under its baseline (five hk_core files over it since the last whole run) and taught
+  the Music page check the upright player (Plays on at the foot, 953eebaf).
+- mantel-link 0.1.20, commit `f4c8660`, tagged `mantel-link/v0.1.20`, copied with rsync --inplace (diff clean);
+  Home Assistant restarted; Mantel reconnected (strict health ok, connected again 321 s later). The tool stopped at its
+  revision check (the house ran a hotfix, not v0.1.170), as for 0.1.19; the tag and the public release were finished
+  by hand with its own functions: jazzphone/mantel-link main `004b441`, tagged `v0.1.20` and released on GitHub.
+- After all three (Mantel 0.1.171, HK Frontend 1.62.0 below): Home Assistant serves `/hk/modules/hk-dishwasher.js`
+  (with `clearCall`); `mantel.clear_done {kind: dishwasher, machine: dishwasher}` from Home Assistant reached Mantel and
+  answered `{cleared: false, reason: not_done}` (nothing held). Not yet seen on a Home Assistant dashboard by eye.
+- Mantel 0.1.171's first attempt stopped at `tools/ci.py versions` (the Mantel Link suite passed but took 73 s, over the
+  60 s limit, under load), before anything was pushed; run again from origin/main, it went through.
+
 ## Mantel 0.1.171 (2026-12-01)
 
 - Mantel 0.1.171, release commit `caf67b9`, tagged `v0.1.171`; the LXC 0.1.170 -> 0.1.171 (build `881a5323d1a1cd79`).
