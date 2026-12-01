@@ -1514,3 +1514,12 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Published to jazzphone/hk-frontend main as `298beae`, tagged `v1.62.0` and released on GitHub.
 - The Wiki pushed (publish.py had committed changes to it).
 - No Kiosk Satellite tablet found: nothing reloaded.
+
+## Hotfix 0.1.171-main.dd4812685 (2026-12-01)
+
+- The owner: "Go ahead and hotfix the camera route to the house". `packaging/lxc/mantel-hotfix.sh dd48126` over the
+  release 0.1.171 (`caf67b9`, read from `docker ps` first): `POST /api/app/camera/stream`, a camera live as HLS under
+  its own key for Mantel for Apple TV (phase 40 B3). Main beyond the release carried only release records and HK
+  Frontend's version note besides it.
+- Healthy about 25 s after the recreate; no "Traceback" or "ERROR" in Mantel's log; disk 46%. The route's module is in
+  the running image (and Mantel does not start with an undeclared route). Not yet played by an Apple TV: step 0.
