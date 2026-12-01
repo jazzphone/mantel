@@ -174,7 +174,16 @@ release waits for the owner's OK for that release.
 3. **What a TV may do:** view only; **view plus a short list: scenes, lights, a lock with a confirmation, never the
    alarm** (recommended); or whatever its role allows. And: music (MA) on the TV, yes or no?
 4. **The glance:** keep, drop or add to B4 1's list.
+   **Answered (2026-12-01), from Home A's review:** add a row of scenes (Movie Time, Good Night...); every plate and
+   row is a focus target and a click opens its page or sheet, or asks first ("Close Garage Door?"); the next calendar
+   event under the date; Inside beside the weather (Climate's plate gave its room to Now Playing); Now Playing (what
+   and where, Pause); Lights On in the running plate; a Done cleared with one click. **Safety alerts** (smoke or CO, a
+   leak, the alarm going off) take the clock's place on Home as a lit plate with the one action that helps ("Turn Off
+   Water"), the time moving to the tab bar's left: never full screen ("a user may use the app to look around at
+   what's going on"). No in-app doorbell takeover: the app is rarely open when it rings (phase 31 covers that).
 5. **Staying on:** **the tvOS screensaver as for any app** (recommended), or the glance kept on while Home is in front.
 6. **Which Apple TVs** get it first (step 0 runs on one).
 7. **The oldest tvOS** to support: the newest that every one of the house's Apple TVs runs (step 0 reads them).
 8. **Mockups first** for the TV's Home and Cameras (recommended, as phase 36), or build from this plan and adjust.
+   **Answered (2026-12-01): mockups made; the owner chose Home A** (the glance tiles: "Go with Home A ... Looks
+   great!"). Home B is not built.
