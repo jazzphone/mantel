@@ -1,8 +1,11 @@
 """THE APP'S VACUUMS (the iPhone app's CarPlay House tab on a HomeView, 2026-11-29, the owner: the app does everything the
 website does but the dashboard and the room pages).
 
-  GET  /api/app/vacuums          every vacuum the person may view (its state, battery, room) and, where Clean Areas is
-                                 on, the rooms they can be sent to (features/host.py ``coverage_for``: only through
+  GET  /api/app/vacuums          the house's vacuums the person may view (its state, battery, room), A to Z by entity
+                                 id: Status & Chips' "vacuums" kind (``settings.kind_lists()``, less Hidden
+                                 Accessories, as /api/app/states?kind=vacuums), or every vacuum.* Home Assistant
+                                 neither hides nor disables before Mantel has the house; and, where Clean Areas is on,
+                                 the rooms they can be sent to (features/host.py ``coverage_for``: only through
                                  vacuums this person may view) and how each vacuum takes part
   POST /api/app/vacuums/clean    {areas: [area ids], dry_run?}: clean those rooms (hk_core.clean_areas.async_clean, the
                                  screens' clean_areas_run): each robot's command through the gateway as the person,
@@ -41,6 +44,19 @@ WATER_SENSOR = "sensor.vacuum_water_tanks"
 PATHS = ("/api/app/vacuums", "/api/app/vacuums/clean", "/api/app/vacuums/history", "/api/app/laundry/history")
 
 
+def _vacuum_ids(app: web.Application) -> list[str]:
+    """The house's vacuums, A to Z: Status & Chips' "vacuums" kind (less Hidden Accessories) once Mantel has the house,
+    else every vacuum.* Home Assistant neither hides nor disables."""
+    states = app["hub"].store.states
+    settings = app.get("settings")
+    found = settings.kind_lists() if settings is not None else None
+    if found is not None:
+        return sorted({e for e in found.get("vacuums") or [] if isinstance(e, str) and e in states})
+    entries = getattr(getattr(app["hub"], "registry", None), "entries", {}) or {}
+    return sorted(e for e in states if e.startswith("vacuum.")
+                  and not ((entries.get(e) or {}).get("hidden_by") or (entries.get(e) or {}).get("disabled_by")))
+
+
 @open_route("app_dpop", reads="view", why=WHY_APP)
 @app_route
 async def vacuums(request: web.Request) -> web.Response:
@@ -51,7 +67,7 @@ async def vacuums(request: web.Request) -> web.Response:
     names, entity_area = getattr(reg, "areas", {}) or {}, getattr(reg, "entity_area", {}) or {}
     tanks = ((states.get(WATER_SENSOR) or {}).get("a") or {}).get("tanks") or {}
     out = []
-    for eid in _visible(request, sorted(e for e in states if e.startswith("vacuum."))):
+    for eid in _visible(request, _vacuum_ids(app)):
         st = states.get(eid) or {}
         a = st.get("a") or {}
         area = entity_area.get(eid)
