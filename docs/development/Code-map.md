@@ -1001,6 +1001,9 @@ Build, release and check tools.
   - `pager_swipe_check.py` — How reliably a touch swipe turns a Home Grid block's page, against the fictional home, never a household.
   - `pages_screen_check.cjs` — pages_screen_check.py's browser half
   - `pages_screen_check.py` — The Pages screen (docs/phase11/HOMEVIEW-LOOK.md, Phase J) in WebKit, on the fictional house.
+  - `perf_bench.cjs`
+  - `perf_house.py` — THE PERFORMANCE PASS'S HOUSE (2026-12-01)
+  - `perf_matrix.py` — A MATCHED BEFORE AND AFTER (the performance pass, 2026-12-01)
   - `player_look.js` — the one look every music player is held to (2026-11-07, the owner
   - `pre_glass_motion_check.cjs` — pre_glass_motion_check.py's browser half
   - `pre_glass_motion_check.py` — PRE-RENDERED GLASS OVER A MOVING WALLPAPER, in WebKit (2026-11-07).

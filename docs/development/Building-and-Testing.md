@@ -391,6 +391,26 @@ phase 25, when its phone-size failure had gone unseen for three days. Now its fo
 in two lanes (Chromium's, WebKit's) side by side, once more on a failure, again whenever the pager, the swipe or the glass
 changes, and in a release's run (`tools/ci.py full --release`) unless they already passed in one as they are. `tools/ci.py full --only swipe-motion` still runs them alone.
 
+### A matched before and after (by hand)
+
+`tools/headless/perf_matrix.py` measures two checkouts against each other: each is built as the image builds it (minified,
+bundled, stamped, gzipped) and served over the same fictional house by `perf_house.py` (two Home Grid screens, a typical one
+and a busy one with a Side Pane, Pre-rendered Bright Glass, cameras and music, over 3,000 entities no screen shows, with
+steady or bursting live updates on demand), and the same scenarios (`perf_bench.cjs`) run on each in turn: a cold and a warm
+start and the first tap, rest, live updates and their freshness, swipes, tab taps, and a compressed soak. Chromium at the wall
+tablets' 1280 x 800 at 1.5x with the CPU slowed 4x, WebKit at an iPad's size. Never a CI step: every number is a time.
+
+```bash
+git worktree add --detach /private/tmp/mantel-before origin/main
+export PLAYWRIGHT_PATH=/path/to/node_modules/playwright-core NODE=$(command -v node)
+~/.venvs/mantel/bin/python tools/headless/perf_matrix.py --base /private/tmp/mantel-before --cand . --reps 3 --out /tmp/perf.jsonl
+```
+
+It prints each metric's median and range per tree, and for gestures the pooled p50, p95 and worst; `--summary FILE` prints
+it again, `--only` runs some scenarios, `--soak N` adds a soak. A slowed CPU says nothing of a tablet's GPU or of a real finger:
+[Slow tablets](Slow-tablets.md), "Measuring, and what fooled us". The first pass's results are in
+[Performance baseline](Performance-baseline.md).
+
 ### The screensaver's faces in WebKit
 
 `tools/headless/saver_faces_check.py` (with its `.cjs`) draws the screensaver's HomeView-style faces

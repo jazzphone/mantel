@@ -89,6 +89,71 @@ first day on it.
 
 **Decision:** within budget; nothing to change. Look again if the tap's p95 passes 1 ms or a flush's passes 50 ms.
 
+## The performance pass (2026-12-01)
+
+A matched before and after (`tools/headless/perf_matrix.py`, [Building and testing](Building-and-Testing.md)): `main` at
+4fabea89 against the pass, each built as the image builds it and served over the same fictional house, three runs each,
+taken in turn. Chromium at 1280 x 800, 1.5x, the CPU slowed 4x; WebKit at 1180 x 820, 2x, not slowed. "Typical" is Starter A
+on a Home Grid; "busy" is Starter C with a Side Pane of eight sections, Pre-rendered Bright Glass, cameras and music, over
+3,000 entities no screen shows. Medians; a cold start is a fresh browser profile, a warm one the same profile again.
+
+| Scenario | Browser | Cache | Measure | Before | After |
+|---|---|---|---|---|---|
+| Busy, start | Chromium 4x | cold | first draw (Home's `rendered`) | 998 ms | 514 ms |
+| | | | longest task / total blocking | 666 / 1,934 ms | 254 / 682 ms |
+| | | | first tap (next tab) to its page ready | 451 ms | 359 ms |
+| Busy, start | Chromium 4x | warm | first draw | 733 ms | 361 ms |
+| | | | longest task / total blocking | 531 / 1,391 ms | 155 / 309 ms |
+| Typical, start | Chromium 4x | cold | first draw | 884 ms | 498 ms |
+| | | | longest task / total blocking | 619 / 1,392 ms | 243 / 825 ms |
+| Typical, start | Chromium 4x | warm | first draw; longest task | 727; 521 ms | 346; 142 ms |
+| Busy / typical, start | WebKit | cold | first draw | 298 / 271 ms | 215 / 200 ms |
+| Busy / typical, start | WebKit | warm | first draw | 221 / 205 ms | 154 / 152 ms |
+| Busy, warm start | Chromium | warm | requests that went to the network | 31 | 12 |
+| Busy, at rest (10 s) | Chromium 4x | | main thread / script | 657 / 105 ms | 497 / 50 ms |
+| Busy, swipes (10 gestures) | Chromium 4x | | longest frame per gesture, median / worst | 117 / 202 ms | 85 / 134 ms |
+| | | | blocking over the ten | 874 ms | 364 ms |
+| Busy, tab taps (14) | Chromium 4x | | blocking over the fourteen; worst frame gap | 510; 168 ms | 343; 127 ms |
+| Typical, tab taps (14) | Chromium 4x | | blocking over the fourteen | 354 ms | 231 ms |
+| Busy, Home Assistant bursts | Chromium 4x | | longest task | 122 ms | 79 ms |
+| Busy, steady updates | Chromium 4x | | longest task; a state's change to drawn, p95 / p99 | 113; 67 / 129 ms | 88; 54 / 70 ms |
+| Busy, at rest (60 s) | Chromium 4x | | main thread / script / layout | 3,636 / 739 / 186 ms | 2,938 / 334 / 68 ms |
+| Busy, soak (15 cycles) | Chromium 4x | | Blink nodes / listeners kept, after a collection | +16,928 / +2,337 | +3,018 / +615 |
+| | | | the same over cycles 5-15 | +8,878 / +1,214 | +149 / +92 |
+| | | | JS heap at the end | 22.0 MB | 18.8 MB |
+
+The table's first rows are the three commits up to 00f03b91 against `main`; the soak's are the pass's last commit. A soak
+cycle is every tab, a swipe there and back, steady updates, and every few cycles a frozen and resumed page, a dropped
+socket and the screensaver; the heap and node counts are read after a forced collection. The freshness percentiles are 160
+changes each, sent at jittered times: sent on a fixed 500 ms beat they locked to the Side Pane's once-a-second check, and the
+candidate, which starts sooner, looked slower at the tail for it.
+
+Frames drawn at rest did not change (70-78 a second on both screens: the sky's drifting clouds, the Background's Animations,
+which this pass leaves as they are). Bytes did not change (the fixture's camera stills are most of them). Every page of both
+screens is pixel-identical before and after in both engines, at a fixed time, but for a camera's "seconds ago" label.
+
+**What was slow, and what changed**
+
+- **Walks of the whole house, again at every ask.** The Side Pane's sections asked for a domain's ids a dozen times a draw
+  and its fit drew several times; the dishwasher, finding none (most houses), walked every sensor with two regular
+  expressions each at every look, because its memo kept only a found one; the calendars once an event, the weather, the
+  strategy's domain index outside a build, and the action blocks twice a look. About 1.1 s of the busy start's script at 4x.
+  Each answer is now kept with the snapshot it walked ([Slow tablets](Slow-tablets.md), "What a card reads").
+- **The Side Pane drew itself again every 15 s and at each half minute** (all its sections and their fit, about 130 ms at
+  4x) when only the time had moved. It now keeps its drawing when every drawing the last fit tried comes out the same again,
+  with the same sections, size, states and fonts.
+- **Pages that were left, kept for good.** A sideways row wired its mouse drag's document listeners as it was built (before
+  it is in the page, and again after its page had gone); the sky's re-aim timer looked every 15 s for a sky never connected,
+  holding it; `hkCards.artJson` kept every caller's callback. Each held a whole page: about 1,100 nodes a soak cycle. The
+  session now levels off once the views kept beside the page are made.
+- **Shipped files asked for bare**: the sky's textures and the icon tables revalidated at every load, the icons two round
+  trips in a row. They are asked for under the build's id now (`hkV`), and kept.
+
+**Left for later, in order:** a tablet's first touch makes the timer ring's AudioContext inside its `pointerdown` (about
+125 ms at 4x: the sound must be unlocked inside a gesture on WebKit; a change is the owner's call); a landing's one layout
+and the glass's style reads per plate (`hk-glass.js` `collect`); the sky's drift drawing frames at rest (by design, its own
+switch). The house's tablets were not measured with the pass: the Kitchen tablet's app has no DevTools, so its check is by hand.
+
 ## Motion
 
 The numbers here are a screen's at rest, and an average: they cannot say whether a swipe is smooth. What a swipe does frame

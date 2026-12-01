@@ -9,6 +9,12 @@ All notable changes to Mantel are listed here. Versions follow [semantic version
 - **The Dishwasher and the Laundry's Done in Home Assistant's dashboards:** Mantel Link copies Mantel's dishwasher sensor (its step, time left and Done) and the Laundry's held Done into Home Assistant, so HK Frontend's blocks and sheets there read the same as Mantel's screens, and their Clear key clears it in Mantel (`mantel.clear_done`). Needs Mantel Link 0.1.20 and HK Frontend 1.62.0.
 - **A washer's, dryer's or dishwasher's tile on the room pages can be a Regular pill**, like the Home app's, as well as Tall (its accessory's Size; Accessories → Dishwasher → In Its Room for the dishwasher).
 
+**Changed**
+- **Screens start sooner and do less at rest, most on a slow wall tablet.** A screen with a Side Pane draws its first page sooner and its longest stall at start is about a third as long, because the pane, the dishwasher, the calendars and the room blocks no longer look through every entity in the house each time they are asked. The Side Pane no longer draws itself again every 15 seconds when nothing on it has changed. The sky's pictures and the icons are kept between loads instead of being asked for again each time. Nothing looks or moves differently.
+
+**Fixed**
+- **A wall tablet no longer holds on to the pages it has left.** Moving between pages by the tab bar kept each page it left in memory, with a timer of the sky's still running for some, for as long as the screen ran; a long session now levels off.
+
 ## 0.1.170 - 2026-11-25
 
 **Changed**
