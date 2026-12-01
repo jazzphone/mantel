@@ -58,7 +58,7 @@ def test_a_page_s_scripts_and_stylesheets_are_stamped():
 def test_base_js_gives_a_put_together_address_its_own_version():
     base = (ROOT / "web/shim/base.js").read_text()
     assert "new URL(import.meta.url).searchParams.get('v')" in base and "window.hkV = hkV" in base
-    assert "(m?js|css|webp|png|jpe?g|avif|svg)" in base                          # code, and the pictures that ship
+    assert "(m?js|css|webp|png|jpe?g|avif|svg|json)" in base                     # code, the pictures and the icon tables that ship
     # every import whose address is put together at run time goes through it
     for rel, needle in (("web/home.js", "import(hkV(u))"), ("web/shim/settings-page.js", "import(hkV(u))"),
                         ("web/shim/early-cards.js", "link.href = hkV('/hk/cards/' + c)"),
@@ -71,7 +71,13 @@ def test_base_js_gives_a_put_together_address_its_own_version():
                         # every showing of the Power and Security pages; a house's own folder stays as it is)
                         ("web/hk/energy/hk-energy-house.js", "base === '/hk/power-house/' && window.hkV ? window.hkV(u) : u"),
                         ("web/hk/headers/hk-headers-security-vacuum.js",
-                         "base === '/hk/power-house/' && window.hkV ? window.hkV(base + L[0]) : base + L[0]")):
+                         "base === '/hk/power-house/' && window.hkV ? window.hkV(base + L[0]) : base + L[0]"),
+                        # ...the sky's own textures, and the icon tables (2026-12-01: asked for bare, every load asked
+                        # the server again for each before the sky or an icon drew)
+                        ("web/hk/modules/hk-sky.js", "var u = BASE + file + VER; return window.hkV ? window.hkV(u) : u;"),
+                        ("web/hk/modules/hk-sky.js", "url(' + shipped('clouds-a.webp') + ')"),
+                        ("web/hk/iconset/hk-icons.js", 'fetch(mdiUrl("/static/mdi/" + file + ".json"))'),
+                        ("web/shim/ha-elements.js", "fetch(mdiUrl('/static/mdi/' + file + '.json'))")):
         assert needle in web_sources.read(rel), (rel, needle)                  # (a shell with its parts)
 
 
@@ -131,6 +137,8 @@ async def served(tmp_path):
     (web / "hk/cards/hk-tile.js").write_text("var a=1;\n")
     (web / "shim/base.js").write_text("export const b=1;\n")
     (web / "home.html").write_text("<p>")
+    (web / "mdi").mkdir()
+    (web / "mdi/icons-00.json").write_text("{}")
     (tmp_path / "app/BUILD_ID").write_text(V + "\n")
     dev = tmp_path / "dev-files"
     (dev / "cards").mkdir(parents=True)
@@ -146,7 +154,7 @@ async def served(tmp_path):
 
 
 async def test_a_file_of_this_build_asked_for_with_its_id_is_kept(served):
-    for path in (f"/hk/cards/hk-tile.js?v={V}", f"/web/shim/base.js?v={V}"):
+    for path in (f"/hk/cards/hk-tile.js?v={V}", f"/web/shim/base.js?v={V}", f"/static/mdi/icons-00.json?v={V}"):
         r = await served.get(path)
         assert r.status == 200 and r.headers["Cache-Control"] == IMMUTABLE["Cache-Control"], path
     assert "private" in IMMUTABLE["Cache-Control"] and "immutable" in IMMUTABLE["Cache-Control"]
@@ -154,7 +162,7 @@ async def test_a_file_of_this_build_asked_for_with_its_id_is_kept(served):
 
 async def test_everything_else_is_asked_for_again(served):
     for path in ("/hk/cards/hk-tile.js", "/hk/cards/hk-tile.js?v=fedcba9876543210", "/web/shim/base.js?v=",
-                 f"/hk/cards/hk-dev.js?v={V}"):                       # (the last: a developer's files folder)
+                 "/static/mdi/icons-00.json", f"/hk/cards/hk-dev.js?v={V}"):   # (the last: a developer's files folder)
         r = await served.get(path)
         assert r.status == 200 and r.headers["Cache-Control"] == NO_CACHE["Cache-Control"], path
 

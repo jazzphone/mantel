@@ -148,6 +148,11 @@
       STATIC, sunKelvin, SURPRISE, surpriseFor, swipeCover, swiping, teardown, tintStops, treatedPhoto, VER, watch,
       WEB_IMG, WITCH_CYCLE, WITCH_FADE, WITCH_FLIGHT, WITCH_IMG, witchPath, XDECOR, XGLOW;
 
+  // THE TEXTURES EVERY SKY DRAWS, asked for under the build's id (Mantel's hkV, 2026-12-01): bare, each load asked the server
+  // again for each before the sky could draw it, and the tablet app keeps only stamped files on its own disk. HK Frontend has
+  // no hkV and asks for them as ever (VER's note, hk-sky-season.js).
+  function shipped(file) { var u = BASE + file + VER; return window.hkV ? window.hkV(u) : u; }
+
   ST.quietIds = { ents: null, room: '', ids: [] };
 
   ST.registered = false;
@@ -408,7 +413,7 @@
 
       // Static: drift on a star field is imperceptible, and animating it would
       // mean overhanging a full 1024px tile to loop seamlessly.
-      '#hk-sky .stars{background:url(' + BASE + 'stars.png' + VER + ') repeat;',
+      '#hk-sky .stars{background:url(' + shipped('stars.png') + ') repeat;',
       '  background-size:1024px 1024px;opacity:var(--starO);transition:opacity 6s linear}',
 
       '#hk-sky .moon{inset:auto;width:var(--moonS);height:var(--moonS);',
@@ -465,12 +470,12 @@
       // .png it fetched, and a vanished file is a 404 -- and a missing
       // mask-image is a solid tinted slab, not no clouds); they are removed
       // in a later change, once every page has loaded on the .webp URLs.
-      '#hk-sky .cl.a{--tw:1280px;--thf:.66;-webkit-mask-image:url(' + BASE + 'clouds-a.webp' + VER + ');',
-      '  mask-image:url(' + BASE + 'clouds-a.webp' + VER + ')}',
-      '#hk-sky .cl.b{--tw:880px;--thf:.54;-webkit-mask-image:url(' + BASE + 'clouds-b.webp' + VER + ');',
-      '  mask-image:url(' + BASE + 'clouds-b.webp' + VER + ')}',
-      '#hk-sky .cl.c{--tw:560px;--thf:.42;-webkit-mask-image:url(' + BASE + 'clouds-c.webp' + VER + ');',
-      '  mask-image:url(' + BASE + 'clouds-c.webp' + VER + ')}',
+      '#hk-sky .cl.a{--tw:1280px;--thf:.66;-webkit-mask-image:url(' + shipped('clouds-a.webp') + ');',
+      '  mask-image:url(' + shipped('clouds-a.webp') + ')}',
+      '#hk-sky .cl.b{--tw:880px;--thf:.54;-webkit-mask-image:url(' + shipped('clouds-b.webp') + ');',
+      '  mask-image:url(' + shipped('clouds-b.webp') + ')}',
+      '#hk-sky .cl.c{--tw:560px;--thf:.42;-webkit-mask-image:url(' + shipped('clouds-c.webp') + ');',
+      '  mask-image:url(' + shipped('clouds-c.webp') + ')}',
       // Clouds: Realistic (paintRealClouds): one box per cloud, moved by its
       // transform alone; its two <i> are its lighting now and, only while the
       // light changes, the next. At rest (Animations off, reduced motion) a
@@ -545,7 +550,7 @@
       // is calibrated against.
       // On /hk/ the grain revalidates like every other texture, so the URL is
       // plain and goes through BASE with the others.
-      '#hk-sky .grain{background-image:url(' + BASE + 'grain.png' + VER + ');',
+      '#hk-sky .grain{background-image:url(' + shipped('grain.png') + ');',
       '  background-repeat:repeat;background-size:512px 512px;',
       '  mix-blend-mode:overlay;opacity:var(--grainO,0);transition:opacity 1.2s linear}',
 

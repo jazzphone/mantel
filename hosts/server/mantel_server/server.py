@@ -567,7 +567,8 @@ async def mdi_file(request: web.Request) -> web.StreamResponse:
     path = safe_file(request.app["cfg"].web / "mdi", request.match_info["name"])
     if not path:
         raise web.HTTPNotFound()
-    return web.FileResponse(path, headers=NO_CACHE)
+    # (asked for under the build's id -- base.js hkV, 2026-12-01 -- it is kept a year like the rest of the build; bare, no-cache)
+    return web.FileResponse(path, headers=cache_headers(request, path))
 
 
 def oauth_url(cfg: Config) -> str:

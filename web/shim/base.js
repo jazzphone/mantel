@@ -31,7 +31,9 @@ const BUILD = new URL(import.meta.url).searchParams.get('v');
 // awhile to load"): asked for bare, the picture's layers were no-cache -- every showing of the page asked the server
 // again before it drew them, and the tablet app keeps only stamped files on its own disk. A caller stamps only what
 // comes with the build (hk-energy-house.js: /hk/power-house/), never a house's own folder, which changes under one id.
-export const hkV = (u) => (BUILD && typeof u === 'string' && u.indexOf('?') < 0 && /\.(m?js|css|webp|png|jpe?g|avif|svg)$/.test(u)
+// ...AND THE ICON TABLES (/static/mdi/*.json, 2026-12-01): asked for bare, every load asked the server again for the index,
+// then for the part an icon is in, one after the other, before any icon drew.
+export const hkV = (u) => (BUILD && typeof u === 'string' && u.indexOf('?') < 0 && /\.(m?js|css|webp|png|jpe?g|avif|svg|json)$/.test(u)
   ? u + '?v=' + BUILD : u);
 window.hkV = hkV;
 export const wsUrl = (path) => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${base}${path}`;

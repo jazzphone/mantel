@@ -79,10 +79,13 @@ const MDI_ALIAS = {
 };
 let MDI_META = null;
 const MDI_CHUNKS = {};
+// (under the build's id where the host stamps what ships -- Mantel's hkV: kept by the browser, not asked for again at every
+// load; HK Frontend has no hkV, and Home Assistant's own /static/mdi is asked for as ever)
+const mdiUrl = (u) => (window.hkV ? window.hkV(u) : u);
 const mdiPath = (name) => {
   const n = MDI_ALIAS[name] || name;
   if (!MDI_META) {
-    MDI_META = fetch("/static/mdi/iconMetadata.json")
+    MDI_META = fetch(mdiUrl("/static/mdi/iconMetadata.json"))
       .then((r) => (r.ok ? r.json() : null)).catch(() => null);
   }
   return MDI_META.then((meta) => {
@@ -94,7 +97,7 @@ const mdiPath = (name) => {
       file = p.file;
     }
     if (!MDI_CHUNKS[file]) {
-      MDI_CHUNKS[file] = fetch("/static/mdi/" + file + ".json")
+      MDI_CHUNKS[file] = fetch(mdiUrl("/static/mdi/" + file + ".json"))
         .then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
     }
     return MDI_CHUNKS[file].then((c) => (c && c[n]) || undefined);

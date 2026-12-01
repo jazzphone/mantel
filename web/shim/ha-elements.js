@@ -37,6 +37,8 @@ function paint(parts, icon) {
   if (icon.secondaryPath) parts.s.setAttribute('d', icon.secondaryPath); else parts.s.removeAttribute('d');
 }
 
+// (the icon tables under the build's id: base.js hkV, kept by the browser rather than asked for again at every load)
+const mdiUrl = (u) => (window.hkV ? window.hkV(u) : u);
 async function resolveIcon(name) {
   if (!name) return null;
   const i = name.indexOf(':');
@@ -50,13 +52,13 @@ async function resolveIcon(name) {
   if (set === 'mdi') {
     // (before hk-icons.js has loaded) the chunk that holds the name, as hkIcons.mdiPath reads it: iconMetadata.json's
     // parts are in name order, each from its `start`
-    if (!resolveIcon.meta) resolveIcon.meta = fetch('/static/mdi/iconMetadata.json').then((r) => r.json()).catch(() => null);
+    if (!resolveIcon.meta) resolveIcon.meta = fetch(mdiUrl('/static/mdi/iconMetadata.json')).then((r) => r.json()).catch(() => null);
     const meta = await resolveIcon.meta;
     if (!meta || !Array.isArray(meta.parts) || !meta.parts.length) return null;
     let file = meta.parts[0].file;
     for (const p of meta.parts) { if (p.start && id < p.start) break; file = p.file; }
     resolveIcon.chunks = resolveIcon.chunks || {};
-    if (!resolveIcon.chunks[file]) resolveIcon.chunks[file] = fetch('/static/mdi/' + file + '.json').then((r) => r.json()).catch(() => ({}));
+    if (!resolveIcon.chunks[file]) resolveIcon.chunks[file] = fetch(mdiUrl('/static/mdi/' + file + '.json')).then((r) => r.json()).catch(() => ({}));
     const all = await resolveIcon.chunks[file];
     return all[id] ? { path: all[id] } : null;
   }
