@@ -5,7 +5,7 @@
   (hk_core.laundry.found, the page's own finding) -- is read to one state; one that was running and now isn't is Done.
 * SHARED as Mantel's own ``sensor.laundry_done`` (``hub.store.ours``), its attribute `machines` {machine id: {since, words}}, so
   every screen, the chip, the room's tile and the sheet agree. Nothing is created on the Home Assistant side.
-* KEPT in the `laundry_done` table across a restart. A machine that finished while Mantel was down isn't guessed at.
+* KEPT in the `laundry_done` table across a restart (held_done.py, shared with the Dishwasher). A machine that finished while Mantel was down isn't guessed at.
 * CLEARED by the Clear key (script.laundry_done_clear {machine}, through the gateway, from any screen: for everyone), by the door
   opening, by the machine running again, or by itself Clear After hours from `since` (features.laundry_clear; 0 is until cleared).
 """
@@ -20,6 +20,8 @@ from aiohttp import web
 
 from hk_core import laundry as R
 
+from .held_done import HeldDone
+
 log = logging.getLogger("mantel.laundry")
 
 LOOK_EVERY = 5.0        # seconds between looks at the settings and at what has run out its time
@@ -27,27 +29,11 @@ LOOK_AGAIN = 60.0       # seconds: at most this often, the whole house again for
 ICON = "mdi:washing-machine"
 
 
-class Store:
-    def __init__(self, db: Any) -> None:
-        self.db = db
-
-    def load(self) -> dict[str, dict[str, Any]]:
-        return {r[0]: {"since": r[1], "words": r[2]} for r in self.db.execute("SELECT machine_id, since, words FROM laundry_done")}
-
-    def save(self, machine: str, since: float, words: str) -> None:
-        with self.db:
-            self.db.execute("INSERT OR REPLACE INTO laundry_done (machine_id, since, words) VALUES (?,?,?)", (machine, since, words))
-
-    def drop(self, machine: str) -> None:
-        with self.db:
-            self.db.execute("DELETE FROM laundry_done WHERE machine_id = ?", (machine,))
-
-
 class LaundryDone:
     def __init__(self, app: web.Application, hub: Any, clock: Callable[[], float]) -> None:
         self.app, self.hub, self.clock = app, hub, clock
-        self.store = Store(app["store"].db)
-        self.latches = self.store.load()
+        self.held = HeldDone(app["store"].db, "laundry_done", log)      # Done, held (shared with the Dishwasher)
+        self.latches = self.held.rows
         self.running: dict[str, bool] = {}          # machine -> it was running at the last look (absent: not looked at yet)
         self.doors: dict[str, bool] = {}            # machine -> its door was open at the last look
         self.saved: list[dict[str, Any]] = []       # the person's list (features.laundry), checked
@@ -125,15 +111,13 @@ class LaundryDone:
         opened = door and not self.doors.get(mid, door)
         self.doors[mid] = door
         if mid in self.latches and (runs or opened):
-            self.latches.pop(mid)
-            self.store.drop(mid)
+            self.held.drop(mid)
             log.info("%s: Done cleared (%s)", mid, "running again" if runs else "the door opened")
             return True
         if before is None:
             return False                            # (first look after a start: what was caught stays as it was)
         if R.settled(before, state) and mid not in self.latches:
-            self.latches[mid] = {"since": now, "words": "Done"}
-            self.store.save(mid, now, "Done")
+            self.held.hold(mid, now, "Done")
             log.info("%s: Done (kept until cleared%s)", mid, f" or {self.hours} h" if self.hours else "")
             return True
         return False
@@ -159,7 +143,7 @@ class LaundryDone:
     def _publish(self, changed: set[str], dirty: bool) -> set[str]:
         states = self.hub.store.states
         attrs = {"friendly_name": "Laundry done", "icon": ICON, "plumbing": True,
-                 "machines": {k: dict(row) for k, row in sorted(self.latches.items())}}
+                 "machines": self.held.published()}
         old = states.get(R.SENSOR)
         if old is not None and not dirty and old.get("a") == attrs:
             return changed
@@ -177,22 +161,15 @@ class LaundryDone:
     # -- clearing it -------------------------------------------------------------------------------------------------
     def clear(self, machine: Any) -> dict[str, Any]:
         """The Clear key: this machine's Done is gone for every screen."""
-        if not isinstance(machine, str) or machine not in self.latches:
-            return {"cleared": False, "reason": "not_done"}
-        self.latches.pop(machine)
-        self.store.drop(machine)
-        log.info("%s: Done cleared", machine)
-        self.hub.on_change({R.SENSOR})
-        return {"cleared": True}
+        out = self.held.clear(machine)
+        if out["cleared"]:
+            self.hub.on_change({R.SENSOR})
+        return out
 
     def expire(self) -> None:
         """A Done Clear After hours old goes by itself."""
         now = self.clock()
-        gone = [k for k, row in self.latches.items() if R.expired(row["since"], self.hours, now)]
-        for k in gone:
-            self.latches.pop(k)
-            self.store.drop(k)
-            log.info("%s: Done cleared by itself (%d h)", k, self.hours)
+        gone = self.held.expire(self.hours, now)
         if self.stale and now - self.mapped_at >= LOOK_AGAIN:
             self.due = True
         if gone or self._look_settings() or self.due:

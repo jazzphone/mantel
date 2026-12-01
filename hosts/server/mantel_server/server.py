@@ -1005,6 +1005,9 @@ def wire(app: web.Application, hub: Hub, token: str, connect_ha: bool) -> None:
     # 2026-11-10 (phase 22): a washer's or dryer's Done, held until someone unloads (laundry.py)
     from .features import laundry as laundry_host
     laundry_host.register(app, hub)
+    # 2026-11-30 (phase 39): the dishwasher, read from its watts; its runs learned and its Done held (dishwasher.py)
+    from .features import dishwasher as dishwasher_host
+    dishwasher_host.register(app, hub)
     # 2026-11-10 (phase 23): the apps each Apple TV opens, their App Store icons, each room's learned input (tv.py)
     from .features import tv as tv_host
     tv_host.register(app, hub)
