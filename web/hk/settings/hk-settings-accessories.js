@@ -118,6 +118,17 @@
                    scope: 'Washers, dryers and washer-dryers: the Laundry block, their tiles in their rooms, the chip and their sheet.',
                    body: function (c) { self.a_laundry(c); } };
         }
+        // THE DISHWASHER (phase 39, docs/phase39/DISHWASHER.md): found, or the person's own; one dishwasher's parts
+        if (sub[0] === 'dishwasher') {
+          var db = ['Dishwasher', '#/accessories/dishwasher'];
+          if (sub[1] === 'one' && sub[2]) {
+            var dm = this.dishwasherList().filter(function (x) { return x.id === sub[2]; })[0];
+            return { title: dm ? dm.name : 'Dishwasher', back: db, body: function (c) { self.a_dishwasherOne(c, sub[2]); } };
+          }
+          return { title: 'Dishwasher', back: back,
+                   scope: 'The dishwasher, read from its circuit’s power: the Dishwasher block, its tile in its room, the chip and its sheet.',
+                   body: function (c) { self.a_dishwasher(c); } };
+        }
         // TVS (phase 23, docs/phase23/TV.md): each room's TV and the player beside it; one TV's wiring; the apps
         if (sub[0] === 'tvs') {
           var tvBack = ['TVs', '#/accessories/tvs'];
@@ -272,6 +283,10 @@
           var nL = self.laundryList().length;
           box.appendChild(K.group({ footer: 'Washers and dryers: found by themselves, or picked part by part for any brand, a plug or a vibration sensor.' }, [
             K.nav({ label: 'Laundry', tile: ['mdi:washing-machine', '#32ade6'], value: nL ? nL + (nL === 1 ? ' Machine' : ' Machines') : 'None', href: '#/accessories/laundry', fk: 'acc:laundry' })]));
+          var nD = self.dishwasherList().length;
+          box.appendChild(K.group({ footer: 'A dishwasher read from its circuit’s power: washing, heating, drying, the time left it learns, and Done.' }, [
+            K.nav({ label: 'Dishwasher', tile: ['mdi:dishwasher', '#30b0c7'], value: nD ? (nD === 1 ? 'Set Up' : nD + ' Dishwashers') : 'None', href: '#/accessories/dishwasher',
+                    fk: 'acc:dishwasher' })]));
           var nT = window.hkTv ? window.hkTv.sets(self.client).length : 0;
           box.appendChild(K.group({ footer: 'Each room’s TV and its Apple TV, paired by room: their inputs, volume, apps and remote.' }, [
             K.nav({ label: 'TVs', tile: ['mdi:television', '#5e5ce6'], value: nT ? nT + (nT === 1 ? ' TV' : ' TVs') : 'None', href: '#/accessories/tvs', fk: 'acc:tvs' })]));
@@ -1166,6 +1181,98 @@
               var left = list.filter(function (x) { return x.id !== id; });
               // (none left: an empty list would mean "find them again", so the found ones would come back -- say so instead)
               (left.length ? self.laundrySave(left) : self.setH({ 'features.laundry': [] })).then(function () { self.go('#/accessories/laundry'); });
+            });
+        } })]));
+      }
+      // ---------------------------------------------------------- the dishwasher (phase 39)
+      // THE DISHWASHERS: the person's own list (features.dishwasher), else the one hkDishwasher finds from a dishwasher's watts
+      dishwasherList() {
+        var D = /** @type {any} */ (window).hkDishwasher, own = this.hs('features.dishwasher');
+        if (Array.isArray(own) && own.length) return own;
+        if (!D) return [];
+        var memo = this._dishMemo, cl = this.client;
+        if (memo && memo.states === cl.states && memo.devices === cl.devices && memo.entities === cl.entities) return memo.list;
+        this._dishMemo = { states: cl.states, devices: cl.devices, entities: cl.entities, list: D.found(cl) };
+        return this._dishMemo.list;
+      }
+      dishwasherSaved() { var own = this.hs('features.dishwasher'); return Array.isArray(own) && own.length > 0; }
+      dishwasherSave(list) {
+        var clean = list.map(function (d) {
+          var o = {};
+          ['id', 'name', 'area', 'power', 'energy', 'leak', 'on', 'heat'].forEach(function (k) { if (d[k] !== undefined && d[k] !== '' && d[k] !== null) o[k] = d[k]; });
+          return o;
+        });
+        return this.setH({ 'features.dishwasher': clean });
+      }
+      dishwasherEdit(id, patch) {
+        var list = this.dishwasherList().map(function (d) { return d.id === id ? Object.assign({}, d, patch) : d; });
+        return this.dishwasherSave(list);
+      }
+      a_dishwasher(c) {
+        var self = this, D = /** @type {any} */ (window).hkDishwasher, list = this.dishwasherList(), saved = this.dishwasherSaved();
+        var rows = list.map(function (d) {
+          var o = D ? D.look(self.client, d) : null, area = D ? D.areaOf(self.client, d) : d.area;
+          return K.nav({ label: d.name, sub: self.areaName(area || '') || null, icon: 'mdi:dishwasher', value: o ? o.title : '',
+                         href: '#/accessories/dishwasher/one/' + encodeURIComponent(d.id), fk: 'dishwasher:' + d.id });
+        });
+        if (!list.length) {
+          rows.push(this.entityRow({ label: 'Its Power Sensor', sk: 'dishwasher:add', value: null, none: 'Choose…', filter: { domains: ['sensor'], dc: 'power' },
+            onPick: function (v) {
+              if (!v) return;
+              self.dishwasherSave([{ id: 'dishwasher', name: 'Dishwasher', power: v }]).then(function () { self.go('#/accessories/dishwasher/one/dishwasher'); });
+            } }));
+        }
+        c.appendChild(this.withError(K.group({ header: saved ? 'Dishwasher' : list.length ? 'Found' : 'Set Up',
+          footer: !list.length ? 'No dishwasher was found. Pick the power sensor of its circuit or its plug: what it is doing is read from the watts.'
+            : saved ? 'As you set it.' : 'Found from its circuit’s power. Changing it keeps it as your own; Find Again goes back.' }, rows), 'features.dishwasher'));
+        if (saved) {
+          var more = [K.button({ label: 'Find Again', center: true, fk: 'dishwasher:refind', onClick: function () {
+            K.confirm(self.shadowRoot, { title: 'Find the Dishwasher Again?', ok: 'Find Again', message: 'Your name, room and picked sensors go.' }).then(function (yes) {
+              if (yes) self.setH({ 'features.dishwasher': [] }).then(function () { self.soon(); });
+            });
+          } })];
+          c.appendChild(K.group({ footer: 'Forget your changes and use the dishwasher found from its circuit’s power.' }, more));
+        }
+        var ca = this.hs('features.dishwasher_clear');
+        c.appendChild(K.group({ header: 'Done', footer: 'Done stays on the block, the tile and the chip until someone presses Clear, the dishwasher runs again or this much ' +
+            'time passes. It needs the house’s own server; with Home Assistant alone, the dishwasher shows only Running or Off.' }, [
+          K.select({ label: 'Clear After', options: [[2, '2 hours'], [4, '4 hours'], [8, '8 hours'], [12, '12 hours'], [24, '24 hours'], [0, 'Until Cleared']],
+                     value: ca == null ? 4 : ca, sk: 'features.dishwasher_clear', fk: 'dishwasher:clear',
+                     onChange: function (v) { self.setH({ 'features.dishwasher_clear': Number(v) }); } })]));
+      }
+      a_dishwasherOne(c, id) {
+        var self = this, D = /** @type {any} */ (window).hkDishwasher, list = this.dishwasherList(), d = list.filter(function (x) { return x.id === id; })[0];
+        if (!d) { c.appendChild(K.group({ footer: 'This dishwasher isn’t in the list any more.' }, [])); return; }
+        var o = D ? D.look(this.client, d) : null, area = D ? D.areaOf(this.client, d) : d.area;
+        var set = function (k) { return function (v) { var p = {}; p[k] = v == null || v === '' ? null : v; self.dishwasherEdit(id, p).then(function () { self.soon(); }); }; };
+        var u = o && o.usual;
+        c.appendChild(K.group({ footer: o ? 'Now: ' + o.title + (o.sub ? ' · ' + o.sub : '') + '.' + (u ? ' Its usual run: ' + u.minutes + ' min.' : o.server ? ' Learning its usual run.' : '') :
+          null }, [
+          K.text({ label: 'Name', sk: 'dishwasher:name', fk: 'dishwasher:name', value: d.name, maxlength: 40, onCommit: function (v) { if (v.trim()) set('name')(v.trim()); } }),
+          K.nav({ label: 'Room', value: area ? this.areaName(area) : 'None', sk: 'dishwasher:room', fk: 'dishwasher:room',
+                  href: this.picker('dishwasher-room', { title: 'Room', value: d.area || null, none: 'Its Sensors’ Room',
+                    items: function () { return self.areasAZ().map(function (a) { var x = self.client.areas[a]; return { value: a, label: x.name, icon: x.icon || 'mdi:texture-box' }; }); },
+                    onPick: set('area') }) })]));
+        var pick = function (role, label, filter, none) {
+          return self.entityRow({ label: label, sk: 'dishwasher:' + role, value: d[role] || null, none: none || 'None', filter: filter, onPick: set(role) });
+        };
+        var on = d.on || (D ? D.ON : 35), heat = d.heat || (D ? D.HEAT : 400);
+        c.appendChild(this.withError(K.group({ header: 'Its Power', footer: 'Running Above: what says a run has started (a dishwasher waiting is under 25 W, its pump about 50). ' +
+            'Heating Above: what says its heater is on (most heat at 800 W or more). Energy: a run’s energy from this meter where picked, else from the watts.' }, [
+          pick('power', 'Power', { domains: ['sensor'], dc: 'power' }),
+          K.select({ label: 'Running Above', sk: 'dishwasher:on', fk: 'dishwasher:on', value: on,
+                     options: [[10, '10 W'], [20, '20 W'], [35, '35 W'], [50, '50 W'], [100, '100 W']], onChange: function (v) { set('on')(Number(v)); } }),
+          K.select({ label: 'Heating Above', sk: 'dishwasher:heat', fk: 'dishwasher:heat', value: heat,
+                     options: [[200, '200 W'], [400, '400 W'], [600, '600 W'], [800, '800 W']], onChange: function (v) { set('heat')(Number(v)); } }),
+          pick('energy', 'Energy', { domains: ['sensor'], dc: 'energy' })]), 'features.dishwasher'));
+        c.appendChild(K.group({ header: 'Around It', footer: 'A leak is shown first, in red, on every screen.' }, [
+          pick('leak', 'Leak Sensor', { domains: ['binary_sensor'], dc: 'moisture' })]));
+        c.appendChild(K.group({}, [K.button({ label: 'Remove Dishwasher', destructive: true, center: true, fk: 'dishwasher:remove', onClick: function () {
+          K.confirm(self.shadowRoot, { title: 'Remove “' + d.name + '”?', ok: 'Remove', destructive: true, message: 'Its block, tile and chip go. Find Again brings a found one back.' })
+            .then(function (yes) {
+              if (!yes) return;
+              var left = list.filter(function (x) { return x.id !== id; });
+              (left.length ? self.dishwasherSave(left) : self.setH({ 'features.dishwasher': [] })).then(function () { self.go('#/accessories/dishwasher'); });
             });
         } })]));
       }

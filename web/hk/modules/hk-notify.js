@@ -458,7 +458,7 @@
     if (saverOn() && window.hkSaver && typeof window.hkSaver.wake === 'function') window.hkSaver.wake();
   }
   // WHAT A TAP OPENS: { sheet: id } -- that accessory's sheet with the
-  // notification on it; { page: path }; { laundry: machine } the Laundry sheet; or null (nothing)
+  // notification on it; { page: path }; { laundry: machine } the Laundry sheet; { dishwasher: id } the Dishwasher sheet; or null (nothing)
   function target(n) {
     var tap = n.tap || 'sheet';
     if (tap === 'none') return null;
@@ -466,6 +466,8 @@
     if (tap === 'camera' && n.camera) return { sheet: n.camera };
     // a washer or a dryer is no entity (laundry.<machine>): its sheet is the Laundry sheet's, else the Laundry page
     if (n.kind === 'laundry') return { laundry: String(n.entity || '').replace(/^laundry\./, '') };
+    // a dishwasher is no entity either (dishwasher.<id>), and it has no page: its sheet, else nothing
+    if (n.kind === 'dishwasher') return { dishwasher: String(n.entity || '').replace(/^dishwasher\./, '') };
     var id = n.sheet || n.entity;
     return id ? { sheet: id } : null;
   }
@@ -479,6 +481,11 @@
       var L = window.hkLaundry, shown = false;
       try { shown = !!(L && typeof L.open === 'function' && L.open(t.laundry, null)); } catch (e) { shown = false; }
       if (!shown) toPage('laundry');
+      return;
+    }
+    if (t.dishwasher !== undefined) {
+      var W = window.hkDishwasher;
+      try { if (W && typeof W.open === 'function') W.open(t.dishwasher, null); } catch (e) { /* no sheet: nothing to open */ }
       return;
     }
     snapUrl(n).then(function (url) { sheet(t.sheet, n, url); });

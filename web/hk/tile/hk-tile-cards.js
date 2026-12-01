@@ -21,8 +21,8 @@
             window.hkLocale.units().temp;
         }
         // (a machine's tile reads every part of it, and its minutes left move on)
-        var L = window.hkLaundry, mid = (this._config || {}).machine;
-        if (mode === 'laundry' && L && mid && this.client) {
+        var L = this._machines(), mid = (this._config || {}).machine;
+        if (L && mid && this.client) {
           var m = L.byId(this.client, mid), sts = this.client.states || {};
           if (m) L.ids(this.client, m).forEach(function (id) { var x = sts[id]; sig += ';' + id + '=' + (x ? x.state : '-'); });
           sig += ';t' + Math.floor(Date.now() / 60000);
@@ -38,16 +38,21 @@
         var h = this.client, grp = Array.isArray(this._config.group) ? this._config.group : [];
         return grp.filter(function (id) { var x = h && h.states[id]; return !x || (x.state !== 'on' && x.state !== 'off'); }).length;
       }
-      // A WASHER OR DRYER (phase 22): what hkLaundry reads off all its parts -- lit while it runs, waits to be unloaded or needs a look
+      // A WASHER OR DRYER (phase 22), OR THE DISHWASHER (phase 39): what hkLaundry or hkDishwasher reads off all its parts -- lit while it
+      // runs, waits to be unloaded or needs a look
+      _machines() {
+        var mode = (this._config || {}).label_mode;
+        return mode === 'laundry' ? window.hkLaundry : mode === 'dishwasher' ? /** @type {any} */ (window).hkDishwasher : null;
+      }
       _laundry() {
-        var L = window.hkLaundry, id = this._config && this._config.machine;
+        var L = this._machines(), id = this._config && this._config.machine;
         if (!L || !id || !this.client) return null;
         var m = L.byId(this.client, id);
         return m ? L.look(this.client, m) : null;
       }
       _isOn(st) {
         if (this._config && this._config.label_mode === 'unreported') return this._unreported() > 0;
-        if (this._config && this._config.label_mode === 'laundry') {
+        if (this._machines()) {
           var lo = this._laundry();
           return !!lo && (lo.runs || lo.state === 'done' || lo.state === 'wrinkle' || lo.state === 'leak' || lo.state === 'error');
         }
@@ -58,10 +63,10 @@
         if (cfg.label != null) return cfg.label;
         if (cfg.label_mode === 'unreported') return String(this._unreported());
         // "Drying · 24 min", "Done", "Off": what it is doing and how long, in a tile's one line
-        if (cfg.label_mode === 'laundry') {
+        if (this._machines()) {
           var lo = this._laundry();
           if (!lo) return 'Unavailable';
-          return lo.runs && lo.left != null && lo.state !== 'paused' ? lo.title + ' · ' + window.hkLaundry.dur(lo.left) : lo.title;
+          return lo.runs && lo.left != null && lo.state !== 'paused' ? lo.title + ' · ' + this._machines().dur(lo.left) : lo.title;
         }
         var s = (st && st.state) || 'unknown';
         if (cfg.label_mode === 'climate_temperature' || cfg.label_mode === 'climate_humidity') {

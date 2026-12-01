@@ -45,6 +45,11 @@
           LM.machines(h).forEach(function (m) { ids = ids.concat(LM.ids(h, m)); });
           ids = ids.concat(['~' + Math.floor(Date.now() / 60000)]);
         }
+        var DWs = /** @type {any} */ (window).hkDishwasher;
+        if (c.count && c.count.dishwasher && DWs) {
+          DWs.machines(h).forEach(function (/** @type {any} */ m) { ids = ids.concat(DWs.ids(h, m)); });
+          ids = ids.concat(['~' + Math.floor(Date.now() / 60000)]);
+        }
         // No rooms YET (hk_music has not answered) is a stable state, not
         // "unknown": returning null here would redraw the Speakers chip on
         // every state push until the feed arrives. The moment rooms exist the

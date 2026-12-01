@@ -11,7 +11,7 @@ import secrets
 from typing import Any
 
 from ..house import House, area_of
-from . import laundry as NL, rules
+from . import dishwasher as ND, laundry as NL, rules, virtual
 from .accessories import Pins, about, camera_pairs, candidates, describe, kind, name_of, no_pins
 from .const import (CONF_CHIME, CONF_DND, CONF_ITEMS, CONF_SAVER, CONF_STAY, CONF_TV, CONF_WAKE, COOLDOWNS, GO_NONE,
                     ITEM_FIELDS, ITEMS_MAX, MESSAGE_MAX, ONLY, PAGE_RE, SAVERS, STAYS, TAPS, TITLE_MAX, TV_DEFAULT, TV_LOOKS)
@@ -29,12 +29,12 @@ def named(house: House, ids: list[str], pins: Pins = no_pins) -> list[dict[str, 
     guarded = {alarm: panel for panel, alarm in panels.items()}
     out = []
     for e in ids:
-        machine = NL.is_machine(e)
-        area = NL.area_id(house, e) if machine else area_of(house, house.entity(e))
+        machine = virtual.of(e)
+        area = machine.area_id(house, e) if machine else area_of(house, house.entity(e))
         a = house.area_name(area) if area else None
         row = {"entity": e, "name": name_of(house, e), "area": a or ""}
         if machine:                      # a washer, a dryer: what it is, not a made-up entity id
-            row["note"] = NL.note(house, e)
+            row["note"] = (ND if machine.kind == ND.KIND else NL).note(house, e)
         # WHAT AN ALARM PIN PANEL IS, said where it is picked (2026-10-13): a
         # copy of an alarm with a PIN, made by HK -- and of that alarm, that
         # a tap on its notification opens the keypad

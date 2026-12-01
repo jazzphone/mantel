@@ -28,7 +28,8 @@
       doors_windows: { kinds: ['doors', 'windows'] },
       climate: { kinds: ['thermostats', 'fans'], setting: ['here', 'Indoor Temperature'] },
       lights: { kinds: ['lights'] }, blinds: { kinds: ['blinds'] }, timers: { kinds: ['timers'] },
-      vacuums: { kinds: ['vacuums'] }, laundry: { setting: ['accessories/laundry', 'Laundry'] }, speakers: { kinds: ['speakers'] }, water: { kinds: ['leaks'] },
+      vacuums: { kinds: ['vacuums'] }, laundry: { setting: ['accessories/laundry', 'Laundry'] },
+      dishwasher: { setting: ['accessories/dishwasher', 'Dishwasher'] }, speakers: { kinds: ['speakers'] }, water: { kinds: ['leaks'] },
       energy: { setting: ['here', 'Power Use'] }
     };
     var PAGE_LABELS = {

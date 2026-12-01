@@ -115,6 +115,8 @@ CATALOG: dict[str, dict[str, Any]] = {
     "vacuum": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"entity": "vacuum", "tap": "tap_target"}},
     # LAUNDRY (phase 22, docs/phase22/LAUNDRY.md): the house's washers and dryers, as Accessories -> Laundry has them
     "laundry": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"tap": "tap_target"}},
+    # DISHWASHER (phase 39, docs/phase39/DISHWASHER.md): the house's dishwasher, as Accessories -> Dishwasher has it
+    "dishwasher": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"tap": "tap_target"}},
     # TV (phase 23, docs/phase23/TV.md): a room's TV and its player; tv Automatic is the tablet's room
     "tv": {"sizes": ("S", "W", "T", "L", "XL"), "sources": (), "opts": {"tv": "tv_target", "show": "tv_show", "tap": "tap_target"}},
     # SWIPE (2026-11-11, the owner: "a Swipe card in general ... any card we could swipe between with all its settings"): its pages are

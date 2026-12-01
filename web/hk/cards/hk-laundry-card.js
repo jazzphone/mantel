@@ -98,7 +98,11 @@
   ].join('');
 
   class HkLaundryCard extends HkBase {
-    static get CSS() { return CSS + (window.hkLaundry ? window.hkLaundry.CSS : ''); }
+    static get CSS() { var L = /** @type {any} */ (window)[this.SRC || 'hkLaundry']; return CSS + (L ? L.CSS : ''); }
+    // WHERE ITS MACHINES COME FROM (phase 39): hkLaundry's washers and dryers; the Dishwasher's block (hk-dishwasher-card.js) is this
+    // block reading hkDishwasher, which answers the same calls
+    static get SRC() { return 'hkLaundry'; }
+    _L() { return /** @type {any} */ (window)[/** @type {any} */ (this.constructor).SRC]; }
     getCardSize() { return 4; }
     _size() {
       var s = (this.getAttribute && this.getAttribute('size')) || (this._config || {}).size;
@@ -115,7 +119,7 @@
       return { w: w, h: h, iw: Math.max(0, w - pad.l - pad.r), ih: Math.max(0, h - pad.t - pad.b), tile: tile };
     }
     _looks() {
-      var L = window.hkLaundry;
+      var L = this._L();
       if (!L || !this.client) return [];
       // two at most, the one most worth a look first where only one fits; otherwise in the house's own order (hk-laundry.js shown)
       return L.shown(L.lookAll(this.client), 'W');
@@ -123,10 +127,10 @@
     _tapTarget() {
       var self = this, o = (this._last || [])[0];
       if (!o) return [];
-      return [{ run: function () { var L = window.hkLaundry; if (L) L.open(o.id, self.client); } }];
+      return [{ run: function () { var L = self._L(); if (L) L.open(o.id, self.client); } }];
     }
     _sigOf() {
-      var L = window.hkLaundry, s = (this.client && this.client.states) || {}, out = this._size() + (this._blockKey || '') + '|' + Math.floor(Date.now() / 30000) + '|';
+      var L = this._L(), s = (this.client && this.client.states) || {}, out = this._size() + (this._blockKey || '') + '|' + Math.floor(Date.now() / 30000) + '|';
       if (!L || !this.client) return out + 'none';
       var list = L.machines(this.client);
       out += list.map(function (m) { return m.id + ':' + m.kind + ':' + m.name; }).join(',') + '|';
@@ -146,7 +150,7 @@
     }
     // THE PARTS
     _art(o, w) {
-      var L = window.hkLaundry;
+      var L = this._L();
       return '<div class="art" style="width:' + Math.round(w) + 'px">' + L.art(o.state, o.kind, { display: w >= 90 ? L.display(o) : '', label: o.name + ', ' + o.title }) + '</div>';
     }
     // THE DRAWING TRIMMED TO THE MACHINE (94 : 132; hk-laundry.js `crop`), for the flipped blocks (the owner, 2026-11-10: "the text is
@@ -155,7 +159,7 @@
     // they start level with the state's capitals and the machine a line lower, level with the time. CAP: a hero's capitals sit 7 px under
     // its line's top (30 / 34), a title's 5 (22 / 26)
     _artC(o, w, cap) {
-      var L = window.hkLaundry;
+      var L = this._L();
       return '<div class="art" style="width:' + Math.round(w) + 'px;margin-top:' + (cap || 0) + 'px">' +
         L.art(o.state, o.kind, { crop: true, display: w >= 70 ? L.display(o) : '', label: o.name + ', ' + o.title }) + '</div>';
     }
@@ -172,7 +176,7 @@
     }
     // the keys a block may hold: Clear on a held Done; Pause (or Resume) and Stop where the machine takes them now
     _pills(o, max) {
-      var L = window.hkLaundry, out = [];
+      var L = this._L(), out = [];
       if (o.held && (o.machine === 'done' || o.machine === 'wrinkle')) out.push('<button type="button" class="pill" data-k="clear" data-m="' + esc(o.id) + '">' + ICON.check + 'Clear</button>');
       else if (o.runs && o.machine !== 'delayed') {
         var m = L.byId(this.client, o.id), c = m ? L.controls(this.client, m) : null;
@@ -192,7 +196,7 @@
       // it, where it says why Pause and Stop aren't offered)
       if (o.watts != null && o.src === 'power') rows.push(['Power', Math.round(o.watts) + ' W']);
       if (o.pct != null) rows.push(['Progress', Math.round(o.pct) + '%']);
-      var m = window.hkLaundry.byId(this.client, o.id);
+      var m = this._L().byId(this.client, o.id);
       if (m && m.leak) rows.push(['Leak Sensor', o.leak ? 'Wet' : 'Dry', o.leak]);
       rows = rows.slice(0, max);
       return rows.length ? '<div class="rows">' + rows.map(function (r) { return '<div class="r">' + esc(r[0]) + '<b' + (r[2] ? ' class="red"' : '') + '>' + esc(r[1]) + '</b></div>'; }).join('') +
@@ -202,18 +206,18 @@
     // the kWh it has used at the right, and under them its watts since it started, each stretch in its step's color, a dotted line on
     // to the finish. Drawn into its place (.pw) apart from the block, so the drum never restarts for a new reading
     _trace(o) {
-      var L = window.hkLaundry, m = L.byId(this.client, o.id);
+      var L = this._L(), m = L.byId(this.client, o.id);
       if (!m || !m.power || !L.trace) return null;
       var t = L.trace(this.client, m, o, this, Date.now());
       return t ? { m: m, t: t } : null;
     }
     _pwPart(o, tr, w, gh) {
       this._pwHtml = this._pwHtml || {};
-      var L = window.hkLaundry, t = tr.t, unit = String((((this.client.states || {})[tr.m.power] || {}).attributes || {}).unit_of_measurement || '');
+      var L = this._L(), t = tr.t, unit = String((((this.client.states || {})[tr.m.power] || {}).attributes || {}).unit_of_measurement || '');
       var watts = t.wait ? (o.watts || 0) * (/^kw$/i.test(unit) ? 1000 : 1) : t.watts, still = t.wait || t.bare;
       var fmt = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
       var h = '<div class="ph"><span class="pl">Power</span><b>' + fmt(watts) + ' W</b>' +
-        (still ? '' : '<span class="pk">' + (t.kwh < 10 ? t.kwh.toFixed(1) : fmt(t.kwh)) + ' kWh' + (w >= 300 ? ' this load' : '') + '</span>') + '</div>';
+        (still ? '' : '<span class="pk">' + (t.kwh < 10 ? t.kwh.toFixed(1) : fmt(t.kwh)) + ' kWh' + (w >= 300 ? ' this ' + (L.RUN || 'load') : '') + '</span>') + '</div>';
       if (!still && gh >= 28 && t.bins.length) {
         var W = Math.max(40, Math.round(w)), H = Math.round(Math.min(gh, 90)), max = Math.max(500, t.peak * 1.1), span = Math.max(1, t.end - t.start);
         var X = function (x) { return ((x - t.start) / span * W).toFixed(1); }, Y = function (x) { return (H - 2 - Math.min(1, x / max) * (H - 8)).toFixed(1); };
@@ -234,7 +238,8 @@
         svg += (t.end > t.now + 60000 ? '<line x1="' + nx + '" y1="' + H + '" x2="' + W + '" y2="' + H + '" stroke="' + v('ink-3') +
           '" stroke-width="1.5" stroke-dasharray="2 5" stroke-linecap="round"/>' : '') +
           '<circle cx="' + nx + '" cy="' + ny + '" r="8" fill="' + v('ink') + '" opacity=".16"/><circle cx="' + nx + '" cy="' + ny + '" r="4.5" fill="' + v('ink') + '"/>';
-        h += '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Power this load, ' + fmt(t.peak) + ' W at most">' + svg + '</svg>';
+        h += '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Power this ' + (L.RUN || 'load') + ', ' + fmt(t.peak) + ' W at most">' + svg +
+          '</svg>';
       }
       this._pwHtml[o.id] = h;
       return '<div class="pw" data-pw="' + esc(o.id) + '"></div>';
@@ -290,7 +295,7 @@
       }
       // (Extra Large: the cycle's settings under the finish, and this load's power in place of the readings when it has a power sensor)
       var xa = this._fitC(Math.min(170, iw * 0.36), ih - 7), xp = this._pills(o, 2), xtr = this._trace(o), cw = iw - xa - GAP;
-      var xm = window.hkLaundry.byId(this.client, o.id), xs = xm && window.hkLaundry.settingsOf ? window.hkLaundry.settingsOf(this.client, xm) : '';
+      var LX = this._L(), xm = LX.byId(this.client, o.id), xs = xm && LX.settingsOf ? LX.settingsOf(this.client, xm) : '';
       var xwords = xs ? words.replace(/<\/div>$/, '<div class="set">' + esc(xs) + '</div></div>') : words;
       var used = 34 + 22 + (fin ? 24 : 0) + (xs ? 24 : 0) + 14 + (o.steps ? 40 : 0) + 30 + (xp ? 66 : 0);
       var xbody = xtr ? this._pwPart(o, xtr, cw, ih - used) : this._rows(o, box.tile ? 2 : 4);
@@ -343,7 +348,7 @@
     // its key at the right; T drawing, words, steps, key; L the drawing big, the steps named (Wash Rinse Spin Dry Cool for a combo); XL the
     // words left, the cropped drawing right, steps, readings, the key at the foot.
     _renderKit() {
-      var K = window.hkKit, L = window.hkLaundry, self = this;
+      var K = window.hkKit, L = this._L(), self = this;
       if (!K || !L || !this.client) return false;
       this._watchBlock();
       var size = this._size(), k = K.ctx(this), w = k.w, h = k.h, E = k.E, X = k.X, KH = K.KH, G = K.G, sq = h >= 180, esc2 = K.esc;
@@ -426,10 +431,10 @@
       var more = all.length > 2 && size !== 'S' ? K.tx(w - E - 44, 6, 44, 'kl', '+' + (all.length - 2), 'text-align:right;pointer-events:none') : '';
       var cl = list.length;
       if (!cl) {
-        var where = window.hkShell && window.hkShell.settingsPlace ? window.hkShell.settingsPlace('Accessories → Laundry') : 'Accessories → Laundry';
-        var none = 'No washer or dryer yet. Add one in ' + esc2(where) + '.';
-        o = size === 'S' ? K.tx(X, 18, w - 2 * X, 'kt', 'Laundry') + K.tx(X, 44, w - 2 * X, 'kb', none, 'white-space:normal') :
-          K.head(k, { title: 'Laundry' }) + K.tx(X, 74, w - 2 * X, 'kb', none, 'white-space:normal');
+        var place = L.PLACE || 'Accessories → Laundry', where = window.hkShell && window.hkShell.settingsPlace ? window.hkShell.settingsPlace(place) : place;
+        var none = (L.NONE || 'No washer or dryer yet.') + ' Add one in ' + esc2(where) + '.';
+        o = size === 'S' ? K.tx(X, 18, w - 2 * X, 'kt', L.TITLE || 'Laundry') + K.tx(X, 44, w - 2 * X, 'kb', none, 'white-space:normal') :
+          K.head(k, { title: L.TITLE || 'Laundry' }) + K.tx(X, 74, w - 2 * X, 'kb', none, 'white-space:normal');
       } else if (size === 'S') {
         o = tileOf(list[0], 0, 0, w, h, sq ? 107 : 84);
       } else if (cl === 1) {
@@ -489,12 +494,12 @@
           }).join('') + K.box(hw, 22, 1, h - 44, 'sep', 'pointer-events:none');
         }
       }
-      var label = list.map(function (m3) { return m3.name + ', ' + m3.title + (m3.sub ? ', ' + m3.sub : ''); }).join('; ') || 'Laundry';
+      var label = list.map(function (m3) { return m3.name + ', ' + m3.title + (m3.sub ? ', ' + m3.sub : ''); }).join('; ') || L.TITLE || 'Laundry';
       return K.draw(this, K.plate(k, o + more, { label: label, cls: 'la' }), function (/** @type {any} */ root) { self._bindKit(root); });
     }
     /** @param {any} root */
     _bindKit(root) {
-      var self = this, L = window.hkLaundry;
+      var self = this, L = this._L();
       root.querySelectorAll('[data-open]').forEach(function (/** @type {any} */ el) {
         el.addEventListener('click', function () { L.open(el.getAttribute('data-m'), self.client); });
       });
@@ -510,20 +515,21 @@
     _render() {
       // (the kit's card, hk-kit.js; the older drawing below only where the kit draws none)
       if (window.hkKit && window.hkKit.on(this)) { if (this._renderKit()) return; } else if (window.hkKit) window.hkKit.forget(this);
-      var self = this, size = this._size(), box = this._box(size), list = this._looks(), L = window.hkLaundry;
+      var self = this, size = this._size(), box = this._box(size), list = this._looks(), L = this._L();
       this._last = list;
       var all = L && this.client ? L.machines(this.client).length : 0;
       var body;
       if (!L || !list.length) {
-        var where = window.hkShell && window.hkShell.settingsPlace ? window.hkShell.settingsPlace('Accessories \u2192 Laundry') : 'Accessories \u2192 Laundry';
-        body = '<div class="col none"><div class="ti">Laundry</div><div class="sb">No washer or dryer yet. Add one in ' + esc(where) + '.</div></div>';
+        var place = (L && L.PLACE) || 'Accessories \u2192 Laundry', where = window.hkShell && window.hkShell.settingsPlace ? window.hkShell.settingsPlace(place) : place;
+        body = '<div class="col none"><div class="ti">' + esc((L && L.TITLE) || 'Laundry') + '</div><div class="sb">' + esc((L && L.NONE) || 'No washer or dryer yet.') + ' Add one in ' + esc(where) +
+          '.</div></div>';
       } else if (list.length === 1 || size === 'S') {
         body = this._one(size, box, list[0]) + (size === 'S' && all > 1 ? '<div class="more">+' + (all - 1) + '</div>' : '');
       } else {
         body = this._two(size, box, list) + (all > 2 ? '<div class="more">+' + (all - 2) + '</div>' : '');
       }
       var html = '<hk-plate class="la ' + size + (box.tile ? ' tc' : ' sq') + (list.length > 1 && size !== 'S' ? ' two' : '') + '" data-hk-role="card" role="group" aria-label="' +
-        esc(list.map(function (o) { return o.name + ', ' + o.title + (o.sub ? ', ' + o.sub : ''); }).join('; ') || 'Laundry') + '"' +
+        esc(list.map(function (o) { return o.name + ', ' + o.title + (o.sub ? ', ' + o.sub : ''); }).join('; ') || (L && L.TITLE) || 'Laundry') + '"' +
         (size === 'W' && list.length > 1 ? ' style="padding-left:8px;padding-right:8px"' : '') + '>' + body + '</hk-plate>';
       if (this._html === html) { this._fillPower(); return; }
       this._html = html;

@@ -72,10 +72,11 @@ Mantel's pages and the code both hosts share: HK's cards, modules, panels and th
     - `hk-sheet-appliances.js` — The valve, number, select and humidifier sheets
     - `hk-sheet-waterheater.js` — The water heater sheet
     - `hk-sheet-security.js` — The alarm keypad sheet and the camera sheet
-    - `hk-sheet-laundry.js` — The laundry sheet: one machine, or several with a switch between them (phase 22, docs/phase22/LAUNDRY.md)
+    - `hk-sheet-laundry.js` — The laundry sheet: one machine, or several with a switch between them (phase 22, docs/phase22/LAUNDRY.md); the dishwasher's, the same panel reading hkDishwasher (phase 39)
     - `hk-sheet-tv.js` — The TV sheet: a room's TV and its player as one (phase 23, docs/phase23/TV.md; web/hk/modules/hk-tv.js reads them)
     - `hk-sheet-group.js` — The entity registry sheet, a group's sheet, a custom pop-up's cards, and the registry of every sheet (PANELS)
     - `hk-sheet-water.js` — The water sheets: a Flowprint fixture's day, week and teaching, Running Now, and the review of what Flowprint found (phase 38, docs/phase38/PLAN.md)
+  - `hk-dishwasher-card.js` — the Dishwasher block (`dishwasher` in hk-grid-catalog.js; docs/phase39/DISHWASHER.md), 2026-11-30.
   - `hk-energy.js` — the energy charts *(a shell: its parts are in `web/hk/energy/`, `tools/split_manifests/energy.json`)*
     - `hk-energy-sums.js` — the Energy page's one state, its model and sums, and the words for a period
     - `hk-energy-page.js` — the Energy page's plate and tabs, the summary and hero (rings and lines), highlights and where it went
@@ -173,6 +174,7 @@ Mantel's pages and the code both hosts share: HK's cards, modules, panels and th
 - **web/hk/modules/**
   - `hk-campost.js` — give the cameras page a poster it already has.
   - `hk-charts.js` — the drawing half of the pop-up charts.
+  - `hk-dishwasher.js` — THE DISHWASHER, READ AND DRAWN (phase 39, 2026-11-30; docs/phase39/DISHWASHER.md).
   - `hk-drag.js` — PICKING A THING UP WITH A FINGER OR A MOUSE, shared by Home Grid's editor (its palette rows, panels/hk-grid-editor.js) and Edit mode (hk-edit.js).
   - `hk-edit-grid.js` — EDIT MODE ON A HOME GRID (2026-10-31, the owner
   - `hk-edit-menu.js` — EDIT MODE'S MENU, TAB BAR AND ROOM ORDER (the plan "Edit pages in place", phase G, 2026-10-26).
@@ -369,6 +371,7 @@ The decisions both hosts make the same way (Rule 2), in Python.
 - **hk_core/**
   - `clean_areas.py` — CLEAN THESE AREAS -- one action, every vacuum, the house's own mapping.
   - `device_parts.py` — A DEVICE'S OTHER PARTS (the iPhone app's CarPlay pages on a HomeView, 2026-11-30, the owner
+  - `dishwasher.py` — The Dishwasher
   - `flowprint.py` — THE WATER PAGE'S FIXTURES, FROM FLOWPRINT, for the iPhone app (its CarPlay Water page on a HomeView, 2026-11-30, the owner
   - `glyphs.py` — AN ACCESSORY'S GLYPH, as the screens draw it, for what draws it elsewhere (2026-11-24, the owner
   - `house.py` — THE HOUSE PORT
@@ -377,6 +380,7 @@ The decisions both hosts make the same way (Rule 2), in Python.
   - `live_tv_guide.py` — THE LIVE TV GUIDE, as plain functions, shared by every host (hk_core; was features/live_tv/guide.py).
   - `needs.py` — WHETHER A FEATURE HAS WHAT IT NEEDS (docs/phase16/FEATURES-ON-BY-DEFAULT.md "The needs check").
   - `pairing.py` — Pairing Mantel Link with Mantel, the words both sides use
+  - `power_runs.py` — RUNS FROM A POWER SENSOR
   - `runs.py` — RUNS FROM A STATE'S HISTORY (the iPhone app's CarPlay Laundry and Vacuum pages, 2026-11-29)
   - `todo.py` — TO-DO LISTS (2026-10-30; the Side Pane's To-do section, docs/phase11/HOMEVIEW-LOOK.md "Phase A2").
   - `tv.py` — TVs
@@ -423,12 +427,14 @@ The decisions both hosts make the same way (Rule 2), in Python.
   - `banner.py` — WHAT GOES TO THE SCREENS, and when.
   - `calendars.py` — CALENDARS
   - `const.py` — Notifications' constants
+  - `dishwasher.py` — THE DISHWASHER'S NOTIFICATIONS (phase 39, docs/phase39/DISHWASHER.md; Settings -> Notifications -> Dishwasher, as Laundry's).
   - `dnd.py` — DO NOT DISTURB
   - `laundry.py` — LAUNDRY'S NOTIFICATIONS (phase 37, docs/phase37/PLAN.md; the "When It's Done" row of the Laundry page links here).
   - `migrate.py` — STORED OPTIONS MOVED FORWARD, once each (the host saves what comes back).
   - `rules.py` — WHAT A NOTIFICATION MEANS, without a host (hk_core; tested on its own)
   - `settings.py` — Notifications' HK Settings page (Features -> Notifications)
   - `tv.py` — NOTIFICATIONS ON THE APPLE TVS (phase 31, docs/phase31/PLAN.md), the decision in plain data.
+  - `virtual.py` — VIRTUAL ACCESSORIES
 - **hk_core/screensaver/**
   - `black.py` — WHAT A TABLET'S BLACK SCREEN SWITCH MEANS (Black Screen
   - `rules.py` — A WALL TABLET'S SCREENSAVER
@@ -576,7 +582,9 @@ Mantel Server.
   - `actor.py` — Who a feature acts as and what it talks to
   - `airplay_groups.py` — AirPlay Groups on Mantel's Connections screen
   - `auto.py` — FEATURES ON BY DEFAULT (docs/phase16/FEATURES-ON-BY-DEFAULT.md "The runner").
+  - `dishwasher.py` — The Dishwasher
   - `energy_plan.py` — The Energy page's inputs on Mantel
+  - `held_done.py` — DONE, HELD
   - `homepod_timers.py` — HomePod timers and alarms on Mantel (phase 28, docs/phase28/HOMEPOD-TIMERS.md)
   - `host.py` — The feature host
   - `laundry.py` — Laundry

@@ -1,7 +1,7 @@
 # Phase 39: the Dishwasher (plan, 2026-11-30)
 
-**Status: agreed with the owner on 2026-11-30** ("Build it"): the house's dishwasher has no integration, so the power
-pattern only, with room for one later; Mantel's own drawing on the block and sheet and the house's glyph on tiles and
+**Status: built on main (2026-11-30), not on the house.** Agreed with the owner on 2026-11-30 ("Build it"): the house's dishwasher has no integration, so the power
+pattern only, nothing kept for one ("none coming"); Mantel's own drawing on the block and sheet and the house's glyph on tiles and
 chips; Clear After 4 hours by default, as Laundry's.
 
 The ask: a Dishwasher accessory that works like Laundry (phase 22, docs/phase22/LAUNDRY.md): a Home Grid block, a detail
@@ -33,6 +33,7 @@ they are no run.
 |---|---|---|
 | **Off** | under Running Above (default 35 W), or a run just ended and was cleared | "Off" |
 | **Running: Washing** | a run, not heating | "Washing" |
+| **Running: Filling** | a run, in a dip to 5-35 W before its last heat: the water coming in (the house's water meter saw about a gallon in each such dip, 2026-11-28) | "Filling" |
 | **Running: Heating** | a run, over Heating Above (default 400 W) | "Heating" |
 | **Running: Drying** | a run past its usual last heat (the usual number of heat blocks done, or the time past runs ended theirs) | "Drying" |
 | **Paused** | a run quiet for 5 min while well short of its usual length (under 70 %): a door opened mid-cycle | "Paused" (20 min, then Done) |
@@ -96,35 +97,34 @@ Running Above (35 W), Heating Above (400 W), and Clear After (Until Cleared, 2, 
 Laundry's: the owner's call). **Add a Dishwasher** for a second one (dish drawers), **Remove**, **Find Again**.
 Stored as `features.dishwasher` and `features.dishwasher_clear`, checked by hk_core.
 
-## Where it lives
+## Where it lives (as built)
 
-The Done latch and the run history are the same need as Laundry's, so they are shared rather than copied:
+The Done latch, the block and the sheet are Laundry's, shared rather than copied:
 
 | Piece | Where |
 |---|---|
-| **A power-only run detector** (start, end, pause, phases by watt bands, the usual length, time left): pure, fed samples, tested with the recorded traces | `hk_core/power_runs.py` (new). Laundry's power-only machines can use it later for their missing "time left" (phase 22's "Not in this phase") |
-| The dishwasher's settings, finding it, its states and words | `hk_core/dishwasher.py` (new) |
-| **Done, held**, shared: the latch, its table, the sensor it publishes, Clear, Clear After | `features/laundry.py`'s latch moved into `features/held_done.py` and used by both (Laundry's behavior unchanged, its tests kept) |
-| The server's watch: samples to the detector, runs kept, `sensor.dishwasher` (Mantel's own: each dishwasher's state, phase, run start, estimate, usual length, kWh, last runs), `script.dishwasher_done_clear` | `features/dishwasher.py` (new), migration `dishwasher_runs` + `dishwasher_done` |
-| The drawing, `look()`, the glyph | `web/hk/modules/hk-dishwasher.js` (new) |
-| The block | `web/hk/cards/hk-dishwasher-card.js` (new), both catalogs, the editor, MCP's `grid_cards` |
-| The sheet | `web/hk/sheets/hk-sheet-dishwasher.js` (new part of hk-detail.js) |
-| Room tile, chip | beside Laundry's, in the tile and chip files |
-| Accessories → Dishwasher | a settings part of its own (`tools/split_js.py settings --regroup`) |
+| **A power-only run detector** (start, end, pause, phases by watt bands, the usual run, a minute-by-minute trace): pure, fed samples, tested with two weeks of a real dishwasher's watts (`tests/fixtures/dishwasher_watts.json`, times made relative) | `hk_core/power_runs.py`. Laundry's power-only machines can use it later for their missing "time left" (phase 22's "Not in this phase") |
+| The dishwasher's settings, finding it, its states | `hk_core/dishwasher.py` |
+| **Done, held**, shared: the latch and its table | `features/held_done.py`, used by `features/laundry.py` (unchanged behavior) and `features/dishwasher.py` |
+| The server's watch: samples to the detector, runs kept (`dishwasher_runs`), the recorder's history replayed at start, `sensor.hk_dishwasher`, `script.dishwasher_done_clear` | `features/dishwasher.py`, migration `0042_dishwasher.sql` |
+| The drawing, `look()`, the glyph | `web/hk/modules/hk-dishwasher.js`: the same interface as `hkLaundry`, so Laundry's block and sheet draw it |
+| The block | `web/hk/cards/hk-dishwasher-card.js`: Laundry's block (`hk-laundry-card.js`, now reading its source module `SRC`) reading `hkDishwasher` |
+| The sheet | `DishwasherPanel` in `web/hk/sheets/hk-sheet-laundry.js`: Laundry's panel with its own readings, this run's power and the last runs |
+| Room tile, chip | beside Laundry's (`hk-tile-cards.js` `label_mode: 'dishwasher'`, the `dishwasher` chip kind, quiet by default) |
+| Accessories → Dishwasher | `web/hk/settings/hk-settings-accessories.js` |
 | Notifications | `hk_core/notifications/dishwasher.py`, as Laundry's |
+| Pictures | `tools/headless/house_twin.py render SCREEN --dishwasher running|done|leak` stages it on the house's own screens |
 
-A card reads three states at most: Mantel's `sensor.dishwasher`, the power sensor (the watts now), the leak sensor. The
-server does the watching; no card reads history while the block is on a screen (the sheet reads the runs from the
-sensor's attributes, not the recorder).
+A card reads its states when told: Mantel's `sensor.hk_dishwasher`, the watts, the leak sensor and the energy sensor it was found
+through (so a narrowed screen keeps it). The server does the watching; no card reads history.
 
 **HK Frontend inside Home Assistant** has no server: there it shows Running or Off from the watts and the leak, no
 phase, Done or time left.
 
-## When an integration exists
+## No integration
 
-The settings keep room for Status, Cycle Step and Time Left entities (as Laundry's machine does). Where they are picked,
-they win: the states come from them through a table of dishwasher words (Home Connect, Miele, LG ThinQ, SmartThings,
-Whirlpool, GE), and the power pattern only adds energy. Not built now: the owner's dishwasher has none.
+The house's dishwasher is a plain one, with no smart integration and none coming (the owner, 2026-11-30: "it seems like you can
+detect the cycle and status with all the info you have!"). The power pattern is the whole of it; nothing is kept for an integration.
 
 ## Checks
 

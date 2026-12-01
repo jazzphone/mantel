@@ -86,7 +86,8 @@ class FeatureHost:
         self.caller = FeatureCaller(app, self.acting_entities)
         self.house = MantelHouse(hub.store, hub.registry, tz=self._tz, caller=self.caller, now=self.now,
                                  links=self._camera_links,
-                                 accessories=self._accessory_names, laundry=self._laundry_machines)
+                                 accessories=self._accessory_names, laundry=self._laundry_machines,
+                                 dishwashers=self._dishwashers)
         self.own_house = OverlayHouse(self.house, self.own_state)
         self.feed = Feed()
         self.screens: dict[str, ScreenState] = {}
@@ -141,6 +142,11 @@ class FeatureHost:
         """The machines Mantel watches (features/laundry.py), for the House port's ``laundry_machines`` (Laundry's notifications)."""
         watch = self.app.get("laundry")
         return list(watch.machines) if watch is not None else []
+
+    def _dishwashers(self) -> list[dict[str, Any]]:
+        """The dishwashers Mantel watches (features/dishwasher.py), for the House port's ``dishwashers`` (the Dishwasher's notifications)."""
+        watch = self.app.get("dishwasher")
+        return list(watch.dishwashers) if watch is not None else []
 
     # -- clocks and settings ------------------------------------------------------------------------
     def now(self) -> datetime:
@@ -375,6 +381,13 @@ class FeatureHost:
                     self._followed[eid] = st.state if st is not None else None
 
     # -- the hub's changes -----------------------------------------------------------------------------
+    def on_batch(self, changed: set[str]) -> None:
+        """The hub's batch after its overlays (a tap): the Notifier hears what an overlay added."""
+        try:
+            self.notifier.on_batch(changed)
+        except Exception:  # noqa: BLE001 -- notifications' bug never breaks the hub's taps
+            log.exception("features: notifications failed on a batch")
+
     def on_change(self, changed: set[str]) -> None:
         """The hub's StateStore changed (chained after HaClient's own callback)."""
         try:
@@ -1069,6 +1082,9 @@ def register(app: web.Application, hub: Any, hooks: Any = None) -> FeatureHost:
                 first_loaded()
             host.on_registry()
         ha.on_registries_loaded = on_registries_loaded
+
+    # what the hub's overlays added to a batch (a clock's doing: a dishwasher's run ending), which ``ha.on_change`` was never told of
+    hub.taps.append(host.on_batch)
 
     # linked mode's hook point: the real handler replaces the in-memory one
     if app.get("linked") is not None:

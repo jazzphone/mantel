@@ -17,7 +17,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from . import laundry as NL
+from . import dishwasher as ND, laundry as NL
 
 State = tuple[str, Mapping[str, Any]] | None
 
@@ -69,6 +69,8 @@ _CHOICES: dict[str, list[tuple[str, str]]] = {
     "vacuum": [("done", "Finishes Cleaning"), ("error", "Needs Help"), ("cleaning", "Starts Cleaning")],
     # a washer's or dryer's (a virtual accessory per machine: hk_core/notifications/laundry.py)
     "laundry": list(NL.CHOICES),
+    # a dishwasher's (a virtual accessory: hk_core/notifications/dishwasher.py)
+    "dishwasher": list(ND.CHOICES),
     "state": [("any", "Changes")],
     # a camera's: whatever its trigger detects
     "camera": [("on", "Detects Activity")],
@@ -90,7 +92,8 @@ _LOOK = {
     "binary": ("hk:toggle-switch", GRAY), "people": ("hk:location-enter", GREEN), "lock": ("hk:lock-open-variant", ORANGE),
     "garage": ("hk:garage-open", ORANGE), "cover": ("hk:roller-shade", ORANGE), "alarm_panel": ("hk:shield-home", RED),
     "event": ("hk:bell", BLUE), "switch": ("hk:power-plug", YELLOW), "timer": ("hk:timer-sand", ORANGE),
-    "vacuum": ("hk:robot-vacuum", TEAL), "laundry": ("hk:washing-machine", "#32ade6"), "camera": ("hk:camera", BLUE), "calendar": ("mdi:calendar", RED),
+    "vacuum": ("hk:robot-vacuum", TEAL), "laundry": ("hk:washing-machine", "#32ade6"),
+    "dishwasher": ("hk:dishwasher", TEAL), "camera": ("hk:camera", BLUE), "calendar": ("mdi:calendar", RED),
     "state": ("hk:bell", GRAY),
 }
 # an Important notification by default: what you'd want to see whatever the hour
@@ -129,6 +132,8 @@ def kind_of(domain: str, device_class: str | None, object_id: str = "") -> str:
         return "vacuum"
     if domain == NL.PREFIX[:-1]:
         return NL.KIND
+    if domain == ND.PREFIX[:-1]:
+        return ND.KIND
     if domain == "camera":
         return "camera"
     if domain == "calendar":
@@ -233,6 +238,8 @@ def fires(kind: str, when: str, old: State, new: State, event: bool = False, hel
         return n == "cleaning" and o not in ("cleaning", "paused", "returning")
     if kind == NL.KIND:
         return NL.fires(when, o, n)
+    if kind == ND.KIND:
+        return ND.fires(when, o, n)
     if kind == "timer":
         if when == "finished":
             return o == "active" and n == "idle"
@@ -289,6 +296,8 @@ def words(kind: str, when: str, name: str, new: State, fired_on: str | None = No
         return name, "Ended." if n == "idle" else "Started."
     if kind == NL.KIND:
         return NL.words(name, new, fired_on)
+    if kind == ND.KIND:
+        return ND.words(name, new, fired_on)
     if kind == "vacuum":
         return name, {"docked": "Finished cleaning.", "error": "Needs help.", "cleaning": "Started cleaning."}.get(n, "Changed.")
     return name, "Changed to %s." % n if n else "Changed."
@@ -345,6 +354,8 @@ CATEGORIES: list[tuple[str, str, tuple[str, ...], dict[str, Any]]] = [
     ("vacuums", "Vacuums", ("vacuum",), {"when": "done"}),
     # LAUNDRY (phase 37): each machine, Is Done by default; a tap opens the Laundry page. Offered where the house has a machine
     ("laundry", "Laundry", ("laundry",), {"when": "done", "tap": "page", "page": "laundry"}),
+    # DISHWASHER (phase 39): each dishwasher, Is Done by default; a tap opens its sheet (it has no page). Offered where the house has one
+    ("dishwasher", "Dishwasher", ("dishwasher",), {"when": "done", "tap": "sheet"}),
     # CALENDARS: an event coming up, the chosen time before it starts (the
     # house looks ahead every minute -- hk_core/notifications/calendars.py)
     ("calendars", "Calendars", ("calendar",), {"when": "15", "tap": "sheet", "allday": "08:00"}),

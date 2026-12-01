@@ -37,6 +37,16 @@ def test_each_runs_phases_add_up_to_its_length_and_drying_follows_the_last_heat(
     assert found[-1]["trace"][-1][1] == "drying" and any(p == "heating" and w > 800 for w, p in found[-1]["trace"])
 
 
+def test_the_dips_before_a_heat_are_the_water_filling(found):
+    # (2026-11-28's run: the meter saw a fill in the 18-20 W dips before the first and the last heat)
+    assert all(r["phases"]["filling"] > 0 for r in found)
+    assert all(r["phases"]["filling"] < 10 * 60 for r in found)            # (about 5 min a run: four or five fills)
+    last = found[-1]
+    fill = next(t for t, v in SAMPLES if last["start"] < t and v is not None and P.FILL <= v < P.ON)
+    w, _ = P.replay(before(fill + 5), until=fill + 5)
+    assert w.state(fill + 5)["phase"] == "filling"
+
+
 def test_the_usual_run_is_the_median_of_the_last_ten(found):
     u = P.usual(found)
     assert u["minutes"] == 71 and u["heats"] == 4 and 0.6 <= u["kwh"] <= 0.7

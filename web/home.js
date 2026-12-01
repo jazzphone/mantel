@@ -24,6 +24,7 @@ import '/hk/modules/hk-np-strip.js';    // the music players' controls strip (20
 import '/hk/modules/hk-roller.js';      // the timer wheels (2026-11-09)
 import '/hk/modules/hk-vacuum-art.js';  // the vacuum drawn (2026-11-09)
 import '/hk/modules/hk-laundry.js';  // laundry read and drawn (phase 22)
+import '/hk/modules/hk-dishwasher.js';  // the dishwasher read and drawn (phase 39)
 import '/hk/modules/hk-tv.js';  // a room's TV and its player, read (phase 23)
 import '/hk/modules/hk-water.js';  // Flowprint's fixtures, found and drawn (phase 38)
 import '/hk/modules/hk-kit.js';  // the parts the New cards are built from (phase 34)

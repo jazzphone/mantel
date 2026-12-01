@@ -4,6 +4,9 @@ All notable changes to Mantel are listed here. Versions follow [semantic version
 
 ## Unreleased
 
+**Added**
+- **A Dishwasher accessory** (Accessories → Dishwasher), for a dishwasher with no integration of its own: Mantel reads what it is doing from its circuit's power (Washing, Heating, Drying), learns how long a run usually takes to say the time left, and holds Done until you press Clear, it runs again, or Clear After passes. It has a Home Grid block at every size, a sheet with this run's power and the last runs, a tile in its room, a chip, and its own animated drawing. A water leak under it shows first, in red.
+
 ## 0.1.170 - 2026-11-25
 
 **Changed**

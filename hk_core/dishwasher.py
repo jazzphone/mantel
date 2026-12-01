@@ -4,7 +4,7 @@ docs/phase39/DISHWASHER.md).
 THE ASK: a Dishwasher accessory that works like Laundry (a Home Grid block, a sheet, a room tile, a chip, Done held until
 someone clears it), set up under Accessories -> Dishwasher, with a drawing of its own. A house's dishwasher often has no
 integration, only a power monitor on its circuit, so what it is doing comes from the power pattern (hk_core/power_runs.py):
-Off, then Running -- Washing, Heating, Drying by the watts -- or Paused, then Done, held by Mantel Server until Clear, the
+Off, then Running -- Washing, Filling, Heating, Drying by the watts -- or Paused, then Done, held by Mantel Server until Clear, the
 next run or Clear After hours (Laundry's latch, shared: mantel_server/features/held_done.py). Time left is learned from
 the runs Mantel has seen. A leak sensor's wet is ahead of everything; its "unknown" is dry (a leak sensor reports only when
 it gets wet: the owner, 2026-11-30).
@@ -17,7 +17,7 @@ SHARED as Mantel's own sensor.hk_dishwasher, its attribute `dishwashers` {id: {s
 kwh, done, last, trace}} (features/dishwasher.py): every screen reads that one state, the leak sensor, and the watts on the
 sheet. HK Frontend inside Home Assistant has no server: there it reads Running or Off from the watts alone (``state_of``).
 
-An integration can take over later: STATUS_ROLES are kept for it (not built: the owner's dishwasher has none).
+For a plain dishwasher: the power pattern is the whole of it (the owner, 2026-11-30: no smart integration, none coming).
 """
 from __future__ import annotations
 
@@ -32,9 +32,9 @@ SENSOR = "sensor.hk_dishwasher"         # Mantel's own: attribute `dishwashers` 
 CLEAR = "dishwasher_done_clear"         # script.dishwasher_done_clear {dishwasher}: the Clear key, through the gateway
 ICON = "mdi:dishwasher"
 GLYPH = "hk:dishwasher"
-STATES = ("off", "washing", "heating", "drying", "paused", "done", "leak", "offline")
-RUNNING = ("washing", "heating", "drying", "paused")
-NAMES = {"off": "Off", "washing": "Washing", "heating": "Heating", "drying": "Drying", "paused": "Paused", "done": "Done",
+STATES = ("off", "washing", "filling", "heating", "drying", "paused", "done", "leak", "offline")
+RUNNING = ("washing", "filling", "heating", "drying", "paused")
+NAMES = {"off": "Off", "washing": "Washing", "filling": "Filling", "heating": "Heating", "drying": "Drying", "paused": "Paused", "done": "Done",
          "leak": "Water Leak", "offline": "Unavailable"}
 CLEAR_AFTER = L.CLEAR_AFTER             # hours; 0 is until cleared (the owner, 2026-11-30: 4 by default, as Laundry's)
 DEFAULT_CLEAR = L.DEFAULT_CLEAR
@@ -44,7 +44,6 @@ ROLES: dict[str, tuple[str, ...]] = {
     "energy": ("sensor",),              # kWh: a run's energy where picked (else the watts, summed)
     "leak": ("binary_sensor",),
 }
-STATUS_ROLES = ("status", "phase", "time")   # (kept for an integration; none read yet)
 DISH = re.compile(r"dish_?washer|dishwash")
 
 

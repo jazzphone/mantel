@@ -149,6 +149,10 @@ async def grid_cards(caller, args: dict) -> dict:
             "laundry": {"card": "laundry", "sizes": list(HG.CATALOG["laundry"]["sizes"]), "opts": "{tap?} -- what it shows is the house's "
                         "machines (HK Settings -> Accessories -> Laundry), found by themselves or picked part by part",
                         "example": {"card": "laundry", "size": "W"}},
+            # DISHWASHER: the house's dishwasher (Accessories -> Dishwasher), read from its circuit's watts by Mantel Server
+            "dishwasher": {"card": "dishwasher", "sizes": list(HG.CATALOG["dishwasher"]["sizes"]), "opts": "{tap?} -- what it shows is the "
+                           "house's dishwasher (HK Settings -> Accessories -> Dishwasher): washing, heating, drying, time left, Done",
+                           "example": {"card": "dishwasher", "size": "W"}},
             "tv": {"card": "tv", "sizes": list(HG.CATALOG["tv"]["sizes"]), "opts": "{tv?: tablet_room (Automatic) or a TV's or its "
                    "player's media_player, show?: recent (default) | favorites | an app's name} -- what's on, the volume, the apps, "
                    "and on XL the remote; the house's TVs are paired with their Apple TVs by room (Accessories -> TVs)",

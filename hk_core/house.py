@@ -111,6 +111,12 @@ class House(Protocol):
         Done has any (Mantel Server); Home Assistant's answers []. The notification code reads it with ``getattr``, so a House
         that leaves it out is the same as []."""
 
+    def dishwashers(self) -> list[dict[str, Any]]:
+        """The dishwashers the host watches, as hk_core/dishwasher.py saves one ({id, name, area, power, energy, leak, on, heat}):
+        the Dishwasher's notifications follow them (hk_core/notifications/dishwasher.py). Only a host with a server that holds a
+        dishwasher's Done has any (Mantel Server); Home Assistant's answers []. The notification code reads it with ``getattr``, so
+        a House that leaves it out is the same as []."""
+
     def accessory_name(self, entity_id: str) -> str | None:
         """The name the house's own settings give an accessory (HK Settings -> Accessories -> Name: Mantel's
         rename, apart from Home Assistant's friendly name), or None when it has none. The notifications read it

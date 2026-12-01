@@ -222,6 +222,9 @@
       return stand('Swipe', 'mdi:gesture-swipe-horizontal', 'Add the cards to swipe between in the editor.'); } },
     laundry: { sizes: ['S', 'W', 'T', 'L', 'XL'], sources: [], opts: { tap: 'tap_target' }, card: function (s) {
       return { type: 'custom:hk-grid-laundry-card', size: s }; } },
+    // DISHWASHER (phase 39, docs/phase39/DISHWASHER.md; hk-dishwasher-card.js): Laundry's block reading the house's dishwasher
+    dishwasher: { sizes: ['S', 'W', 'T', 'L', 'XL'], sources: [], opts: { tap: 'tap_target' }, card: function (s) {
+      return { type: 'custom:hk-grid-dishwasher-card', size: s }; } },
     // every size, HK's clock or a screensaver face, with or without its box (2026-10-24)
     clock: { sizes: ['S', 'W', 'T', 'L', 'XL', 'XXL'], sources: [],
       opts: { clock_style: 'clock_style', bare: 'boolean', clock_align: 'clock_align', clock_size: 'clock_size', date: 'boolean', weather: 'boolean', tap: 'tap_target' },
@@ -848,8 +851,8 @@
   // A CARD'S NAME, for a sheet's title when it has none of its own (and the editor's palette)
   var NAMES = { accessory: 'Accessory', accessories: 'Accessory Group', scene: 'Scene', scenes: 'Scenes', now_playing: 'Now Playing',
     thermostat: 'Thermostat', camera: 'Camera', security: 'Security', timers: 'Timers', weather: 'Weather',
-    calendar: 'Calendar', battery: 'House Battery', people: 'People', vacuum: 'Vacuum', laundry: 'Laundry', tv: 'TV', swipe: 'Swipe', clock: 'Clock',
-    room: 'Room', scene_suggested: 'Suggested Scene', action: 'Action', everything: 'Everything', cameras: 'Cameras',
+    calendar: 'Calendar', battery: 'House Battery', people: 'People', vacuum: 'Vacuum', laundry: 'Laundry', dishwasher: 'Dishwasher', tv: 'TV', swipe: 'Swipe',
+    clock: 'Clock', room: 'Room', scene_suggested: 'Suggested Scene', action: 'Action', everything: 'Everything', cameras: 'Cameras',
     power: 'Power', music: 'Music', doors: 'Doors & Locks', live_tv: 'Live TV', water: 'Water',
     on_now: 'On Now', todo: 'To-do', countdowns: 'Countdowns', meals: 'Meals', chores: 'Chores',
       energy_rings: 'Energy Rings', timeline: 'Recent', intercom: 'Intercom', house_status: 'House Status', alert: 'Alert', home: 'Home' };

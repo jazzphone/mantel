@@ -345,13 +345,14 @@
     },
     {
       "name": "hk-sheet-laundry",
-      "title": "The laundry sheet: one machine, or several with a switch between them (phase 22, docs/phase22/LAUNDRY.md)",
+      "title": "The laundry sheet: one machine, or several with a switch between them (phase 22, docs/phase22/LAUNDRY.md); the dishwasher's, the same panel reading hkDishwasher (phase 39)",
       "members": [
         "laundryVar",
         "MINT",
         "RED",
         "ICON",
-        "LaundryPanel"
+        "LaundryPanel",
+        "DishwasherPanel"
       ]
     },
     {

@@ -22,7 +22,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from ..house import Entity, House, State
-from . import laundry as NL, rules
+from . import dishwasher as ND, laundry as NL, rules, virtual
 from .const import OWN_PLATFORM
 
 Pins = Callable[[], Mapping[str, str]]
@@ -57,8 +57,9 @@ def name_of(house: House, entity_id: str) -> str:
     """The accessory's name for a banner: the name the house gave it in Mantel (the cards' name; the House's
     ``accessory_name``) -- else its friendly name -- or, for a detection a device names after itself ("Front Door
     Camera Person detected"), the device ("Front Door Camera")."""
-    if NL.is_machine(entity_id):                # a machine: the name it was given in Accessories -> Laundry
-        return NL.name(house, entity_id) or entity_id.split(".", 1)[-1].replace("_", " ").title()
+    v = virtual.of(entity_id)
+    if v is not None:                           # a machine or a dishwasher: the name it was given in Accessories -> Laundry / Dishwasher
+        return v.name(house, entity_id) or entity_id.split(".", 1)[-1].replace("_", " ").title()
     got = getattr(house, "accessory_name", None)
     renamed = got(entity_id) if callable(got) else None
     if isinstance(renamed, str) and renamed:
@@ -221,6 +222,8 @@ def candidates(house: House, key: str, pins: Pins = no_pins) -> list[str]:
         return camera_list(house)
     if key == "laundry":
         return NL.candidates(house)
+    if key == "dishwasher":
+        return ND.candidates(house)
     kinds = cat[2]
     panels = pins() if "alarm_panel" in kinds else {}
     states = {s.entity_id: s for s in house.states()}
@@ -267,6 +270,8 @@ def about(house: House, item: dict[str, Any]) -> dict[str, Any]:
     title = "Each one’s name"
     if k == "laundry":
         title, message = rules.words(k, when, "Washer", (when, {"cycle": "Towels"}), fired_on=when)
+    if k == "dishwasher":
+        title, message = rules.words(k, when, "Dishwasher", (when, {}), fired_on=when)
     if k == "calendar":
         title, message = "The event’s name", "When it is, and where"
     icon, tint = rules.look(k)

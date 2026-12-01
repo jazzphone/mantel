@@ -264,15 +264,25 @@
       return null;
     }
 
+    // a chip that counts machines: hkLaundry's washers and dryers, or hkDishwasher's dishwasher (null: none)
+    function machinesOf(cfg) {
+      var c = cfg && cfg.count;
+      return c && c.laundry ? window.hkLaundry || null : c && c.dishwasher ? /** @type {any} */ (window).hkDishwasher || null : null;
+    }
+    // the machines that say something: running, done, a leak, needing help
+    function litMachines(M, client) {
+      return M.lookAll(client).filter(function (/** @type {any} */ o) { return o.runs || o.state === 'done' || o.state === 'wrinkle' || o.state === 'leak' || o.state === 'error'; });
+    }
     function valueOf(card, cfg, st) {
       // `count: {music: true}` -- the house's rooms from the integration
       // (hkMusic), each PHYSICAL speaker once: a sync group's members already
       // report `playing` with it, so counting the group too would read one extra.
-      // `count: {laundry: true}` -- the house's washers and dryers (hk-laundry.js) that run, wait to be unloaded or need a look
-      if (cfg.count && cfg.count.laundry) {
-        var LA = window.hkLaundry, cl = card.client || (window.hkCards && window.hkCards.client ? window.hkCards.client() : null);
-        if (!LA || !cl) return 0;
-        return LA.lookAll(cl).filter(function (o) { return o.runs || o.state === 'done' || o.state === 'wrinkle' || o.state === 'leak' || o.state === 'error'; }).length;
+      // `count: {laundry: true}` -- the house's washers and dryers (hk-laundry.js) that run, wait to be unloaded or need a look;
+      // `count: {dishwasher: true}` -- its dishwasher, the same way (hk-dishwasher.js, phase 39)
+      var LA = machinesOf(cfg);
+      if (LA) {
+        var cl = card.client || (window.hkCards && window.hkCards.client ? window.hkCards.client() : null);
+        return cl ? litMachines(LA, cl).length : 0;
       }
       if (cfg.count && cfg.count.music) {
         var mw = cfg.count.match == null ? ['playing'] : [].concat(cfg.count.match);
@@ -450,11 +460,12 @@
     function labelFor(card, cfg, st) {
       if (cfg.label != null) return cfg.label;                    // explicit wins
       // ONE MACHINE SAYS ITS OWN WORDS ("24 min left", "Done", "Leak"); several, how many
-      if (cfg.count && cfg.count.laundry && window.hkLaundry) {
+      var LM0 = machinesOf(cfg);
+      if (LM0) {
         var cl0 = card.client || (window.hkCards && window.hkCards.client ? window.hkCards.client() : null);
-        var lit = cl0 ? window.hkLaundry.lookAll(cl0).filter(function (o) { return o.runs || o.state === 'done' || o.state === 'wrinkle' || o.state === 'leak' || o.state === 'error'; }) : [];
+        var lit = cl0 ? litMachines(LM0, cl0) : [];
         if (!lit.length) return String(cfg.zero || 'Off');
-        return lit.length === 1 ? lit[0].short : lit.length + ' Machines';
+        return lit.length === 1 ? lit[0].short : lit.length + (cfg.count.dishwasher ? ' Dishwashers' : ' Machines');
       }
 
       // FIRST MATCHING RULE WINS -- a priority branch, which is what Security is:
@@ -548,17 +559,17 @@
     // dashboard's (its item's Home page; hk-chips-card below) -- all but
     // Smoke & CO, which no screen chooses: it leads every row (rowPlan), quiet.
     var KIND_ORDER = ['weather_alert', 'security', 'doors_windows', 'climate', 'lights', 'blinds',
-                      'timers', 'vacuums', 'laundry', 'speakers', 'water', 'energy'];
+                      'timers', 'vacuums', 'laundry', 'dishwasher', 'speakers', 'water', 'energy'];
     var KIND_NAMES = { smoke: 'Smoke & CO', weather_alert: 'Weather Alerts', security: 'Security', doors_windows: 'Doors & Windows',
                        climate: 'Climate', lights: 'Lights', blinds: 'Blinds', timers: 'Timers',
-                       vacuums: 'Vacuums', laundry: 'Laundry', speakers: 'Speakers', water: 'Water', energy: 'Energy' };
+                       vacuums: 'Vacuums', laundry: 'Laundry', dishwasher: 'Dishwasher', speakers: 'Speakers', water: 'Water', energy: 'Energy' };
     // Quiet unless a dashboard says otherwise: news, not a permanent slot.
-    var QUIET_DEFAULT = ['weather_alert', 'doors_windows', 'blinds', 'laundry', 'water'];
+    var QUIET_DEFAULT = ['weather_alert', 'doors_windows', 'blinds', 'laundry', 'dishwasher', 'water'];
     // The page each opens: the first of these the dashboard has. None of them:
     // the chip reports and opens nothing.
     var KIND_PAGES = { weather_alert: ['weather'], security: ['security', 'alarm'],
                        doors_windows: ['doors-windows', 'doors', 'security'], climate: ['climate'], lights: ['lights'],
-                       blinds: ['blinds', 'shades', 'climate'], timers: ['timers'], vacuums: ['vacuums'], laundry: ['laundry'],
+                       blinds: ['blinds', 'shades', 'climate'], timers: ['timers'], vacuums: ['vacuums'], laundry: ['laundry'], dishwasher: [],
                        speakers: ['playmusic', 'speakers'], water: ['water', 'leaks'], energy: ['energy'] };
     var ARMED = ['armed_away', 'armed_home', 'armed_night', 'armed_vacation', 'armed_custom_bypass'];
     var OPEN = ['on', 'open', 'opening', 'closing'];
@@ -829,6 +840,14 @@
           if (!LL || !LL.machines(client).length) return null;
           return { name: 'Laundry', icon: 'hk:washing-machine', count: { laundry: true }, zero: 'Off', icon_color_states: { zero: 'gray', nonzero: 'blue' },
             active: [{ count: { laundry: true }, above: 0 }], tap_action: { action: 'laundry' } };
+        }
+        // THE DISHWASHER (phase 39, hk-dishwasher.js): while it runs, waits to be unloaded or leaks -- "35 min left", "Done"; a tap opens
+        // its sheet. Quiet by default, as Laundry's
+        case 'dishwasher': {
+          var DW = /** @type {any} */ (window).hkDishwasher;
+          if (!DW || !DW.machines(client).length) return null;
+          return { name: 'Dishwasher', icon: 'hk:dishwasher', count: { dishwasher: true }, zero: 'Off', icon_color_states: { zero: 'gray', nonzero: 'blue' },
+            active: [{ count: { dishwasher: true }, above: 0 }], tap_action: { action: 'dishwasher' } };
         }
         case 'speakers': {
           // HK Music's rooms when it is set up (each physical speaker once:

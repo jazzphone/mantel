@@ -115,9 +115,11 @@ class MantelHouse:
                  now: Callable[[], datetime] | None = None,
                  links: Callable[[], Mapping[str, tuple[str, str]]] | None = None,
                  accessories: Callable[[], Mapping[str, Any] | None] | None = None,
-                 laundry: Callable[[], list[Mapping[str, Any]]] | None = None) -> None:
+                 laundry: Callable[[], list[Mapping[str, Any]]] | None = None,
+                 dishwashers: Callable[[], list[Mapping[str, Any]]] | None = None) -> None:
         self._store = store
         self._laundry = laundry
+        self._dishwashers = dishwashers
         self._accessories = accessories
         self._registry = registry
         self._links = links
@@ -184,6 +186,12 @@ class MantelHouse:
         notifications read them (hk_core/notifications/laundry.py). [] where Mantel has none."""
         got = self._laundry() if self._laundry is not None else None
         return [dict(m) for m in got] if got else []
+
+    def dishwashers(self) -> list[dict[str, Any]]:
+        """The dishwashers Mantel watches (features/dishwasher.py), as hk_core/dishwasher.py saves them: the Dishwasher's
+        notifications read them (hk_core/notifications/dishwasher.py). [] where Mantel has none."""
+        got = self._dishwashers() if self._dishwashers is not None else None
+        return [dict(d) for d in got] if got else []
 
     def accessory_name(self, entity_id: str) -> str | None:
         """The name HK Settings -> Accessories gives it (``accessories``: the stored house/accessories document,

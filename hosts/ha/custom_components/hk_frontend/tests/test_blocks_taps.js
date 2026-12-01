@@ -63,6 +63,7 @@ load(HK_ROOT + '/frontend/cards/hk-house-status.js');
 load(HK_ROOT + '/frontend/cards/hk-home-block.js');
 load(HK_ROOT + '/frontend/cards/hk-alert.js');
 load(HK_ROOT + '/frontend/cards/hk-laundry-card.js');
+load(HK_ROOT + '/frontend/cards/hk-dishwasher-card.js');
 load(HK_ROOT + '/frontend/cards/hk-tv-card.js');
 load(HK_ROOT + '/frontend/modules/hk-sidepane.js');
 load(HK_ROOT + '/frontend/cards/hk-calendar.js');
@@ -120,6 +121,9 @@ var house = H.house({
   'vacuum.downstairs': ['docked', { friendly_name: 'Downstairs', battery_level: 92 }],
   'sensor.washer_machine_state': ['run', { friendly_name: 'Washer Machine State', device_class: 'enum', options: ['pause', 'run', 'stop'] }],
   'sensor.washer_job_state': ['wash', { friendly_name: 'Washer Job State', device_class: 'enum', options: ['wash', 'rinse', 'spin', 'drying', 'finish', 'none'] }],
+  // (the dishwasher, phase 39: found from the watts its circuit's energy sensor is summed from)
+  'sensor.circuit_9_power': ['52', { friendly_name: 'Circuit 9 Power', device_class: 'power', unit_of_measurement: 'W' }],
+  'sensor.dishwasher_energy': ['77.9', { friendly_name: 'Dishwasher Energy', device_class: 'energy', unit_of_measurement: 'kWh', source: 'sensor.circuit_9_power' }],
   'person.sam': ['home', { friendly_name: 'Sam' }],
   'person.alex': ['not_home', { friendly_name: 'Alex' }],
   'media_player.kitchen_speaker': ['playing', { friendly_name: 'Kitchen Speaker', media_title: 'Song', media_artist: 'Band', volume_level: 0.4 }],
@@ -299,6 +303,7 @@ function () {
   eq('...Small does the action: a door\'s is its sheet', where('alert', 'S'), [['moreInfo', 'cover.garage_door']]);
   // (Laundry: its plate opens the laundry sheet, hk-sheet-laundry.js, through hkDetail -- not the status sensor's own)
   eq('Laundry opens its sheet', where('laundry', 'L'), [['detail', null]]);
+  eq('...the Dishwasher too (Laundry\'s block, hk-sheet-laundry.js\'s dishwasher panel)', where('dishwasher', 'L'), [['detail', null]]);
   // (the TV: its plate opens the room's TV sheet -- the TV's, which hk-sheet-tv.js draws for the TV and its Apple TV together)
   eq('the TV opens its sheet', where('tv', 'L'), [['moreInfo', 'media_player.den_tv']]);
   eq('Everything opens More', where('everything', 'L'), [['more', 'more']]);

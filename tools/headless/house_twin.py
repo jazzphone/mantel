@@ -20,6 +20,7 @@ no tablet draws them. This draws HIS screens instead, without his browser, a sig
     python tools/headless/house_twin.py render kitchen-homeview --busy --sheets   # a busy house; every block's sheet too
     python tools/headless/house_twin.py render apple-homeview --sheet light.desk   # any sheet the screen reaches, a shot each
     python tools/headless/house_twin.py render "settings#/screens/kitchen-homeview" --path home-grid --size 1440x900   # the editor
+    python tools/headless/house_twin.py render kitchen-homeview --dishwasher running   # the dishwasher mid-run (or done, leak)
 
 The states are a snapshot (`pull` again for fresh ones); the server's own reads (calendars, forecasts, Music Assistant,
 the Timeline) are the gallery's stand-ins. Needs PLAYWRIGHT_PATH and NODE for `render`.
@@ -225,9 +226,42 @@ def with_opts(docs: list[dict], sets: list[str]) -> list[dict]:
     return docs
 
 
+def stage_dishwasher(app, mode: str) -> None:
+    """`--dishwasher running|done|leak` (phase 39): the dishwasher Mantel Server finds on the house, its watch given the recorded runs
+    (tests/fixtures/dishwasher_watts.json), moved to end now: mid-run in its second heat, Done twenty minutes ago, or mid-run with its
+    leak sensor wet. Stood in on the test server only -- its database, its states."""
+    from hk_core import dishwasher as D, power_runs as P
+    host, states = app["dishwasher"], app["hub"].store.states
+    host._look_settings()
+    host.loads = None
+    host._map(set())
+    if not host.dishwashers:
+        raise SystemExit("house_twin: --dishwasher: the house has no dishwasher Mantel finds")
+    d = host.dishwashers[0]
+    samples = json.loads((ROOT / "tests/fixtures/dishwasher_watts.json").read_text())["samples"]
+    _w, runs = P.replay(samples, until=samples[-1][0] + 3600)
+    last = runs[-1]
+    cut = last["start"] + 32 * 60 if mode != "done" else last["end"] + P.QUIET + 20 * 60
+    shift = time.time() - cut
+    moved = [[t + shift, v] for t, v in samples if t <= cut]
+    w, found = P.replay(moved, d["on"], d["heat"], until=time.time())
+    for run in found:
+        host.runs.add(d["id"], run)
+    host.watches[d["id"]], host.seeded = w, host.seeded | {d["id"]}
+    if mode == "done":
+        host.held.hold(d["id"], found[-1]["end"], "Done")
+    now = time.time()
+    states[d["power"]] = {**(states.get(d["power"]) or {"a": {"unit_of_measurement": "W", "device_class": "power"}}),
+                          "s": str(moved[-1][1] if mode != "done" else 0), "lc": now, "lu": now}
+    if mode == "leak" and d.get("leak"):
+        states[d["leak"]] = {**(states.get(d["leak"]) or {"a": {"device_class": "moisture"}}), "s": "on", "lc": now, "lu": now}
+    app["hub"].on_change({D.SENSOR, d["power"]} | ({d["leak"]} if d.get("leak") else set()))
+
+
 async def render(screens: list[str], size: tuple[int, int], engine: str, shots: Path, path: str, sets: list[str] = (),
                  js: str = "", tag: str = "", sheets: bool = False, is_busy: bool = False, boards: list[str] = (),
-                 mobile: bool = False, screen: tuple[int, int] | None = None, extra_sheets: list[str] = ()) -> int:
+                 mobile: bool = False, screen: tuple[int, int] | None = None, extra_sheets: list[str] = (),
+                 dishwasher: str = "") -> int:
     docs, ha = load()
     docs = with_boards(docs, list(boards))
     if is_busy:
@@ -252,6 +286,9 @@ async def render(screens: list[str], size: tuple[int, int], engine: str, shots: 
         settings = app["settings"]
         settings.store.write([(d["scope"], d["key"], d["body"]) for d in docs],
                              actor=settings_store.Actor(label="house twin"), action="import", message="the house's settings")
+        if dishwasher:
+            stage_dishwasher(app, dishwasher)
+            tag = tag or "dishwasher-" + dishwasher
         async with TestServer(app) as server:
             origin = str(server.make_url("")).rstrip("/")
             script = Path(__file__).with_suffix(".cjs")
@@ -290,6 +327,8 @@ def main(argv=None) -> int:
                    help="a screen's whole settings for this render (a screen not on the house yet)")
     r.add_argument("--mobile", action="store_true", help="as Safari on an iPhone (its user agent, touch, a mobile viewport)")
     r.add_argument("--screen", default="", help="the device's screen, WxH, when it isn't the window (a HomeView's 544x544)")
+    r.add_argument("--dishwasher", choices=["running", "done", "leak"], default="",
+                   help="the house's dishwasher staged from the recorded runs: mid-run, Done, or mid-run with a leak (phase 39)")
     a = ap.parse_args(argv)
     if a.cmd == "pull":
         return cmd_pull()
@@ -302,7 +341,7 @@ def main(argv=None) -> int:
         a.js = (Path(__file__).parent / "house_twin_insets.js").read_text()
     sw = tuple(int(x) for x in a.screen.split("x")) if a.screen else None
     return asyncio.run(render(a.screens, (w, h), a.engine, a.shots, a.path, a.set, a.js, a.tag, a.sheets, a.busy, a.board,
-                              a.mobile, sw, a.sheet))
+                              a.mobile, sw, a.sheet, a.dishwasher))
 
 
 if __name__ == "__main__":

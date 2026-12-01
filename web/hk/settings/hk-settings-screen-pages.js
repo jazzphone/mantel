@@ -171,7 +171,7 @@
           rows: mdl.rows.map(function (r) {
             return { value: r.value, label: lab(r), removable: r.own || r.custom,
                      sub: r.custom ? 'Custom chip' + (self.customShow(b, r.key) === 'active' ? ' · Only When Active' : '') : r.value === 'intercom' ? 'Opens the Intercom' : r.own ? 'Accessory chip' :
-                       r.quiet || r.value === 'laundry' ? 'Only When Active' : null,
+                       r.quiet || r.value === 'laundry' || r.value === 'dishwasher' ? 'Only When Active' : null,
                      href: r.custom ? '#/chips/' + encodeURIComponent(r.key) : r.value === 'intercom' ? null
                                     : r.own ? '#/accessories/' + encodeURIComponent(r.value) : base + '/chips/' + r.value };
           }),
@@ -214,6 +214,16 @@
             K.info({ label: 'Show', value: 'When Active' })]));
           c.appendChild(K.group({ header: 'What It Counts', footer: 'The same on every screen.' }, [
             K.nav({ label: 'Laundry', icon: 'mdi:washing-machine', value: nL ? nL + (nL === 1 ? ' Machine' : ' Machines') : 'None', href: '#/accessories/laundry', sk: 'chip:laundry' })]));
+          return;
+        }
+        // THE DISHWASHER (phase 39): the same, Accessories -> Dishwasher's
+        if (kind === 'dishwasher') {
+          var nD = this.dishwasherList().length;
+          c.appendChild(K.group({ footer: 'The Dishwasher chip appears only while the dishwasher runs, is done or leaks: “35 min left”, “Done”. A tap opens its sheet.' },
+            [K.info({ label: 'Show', value: 'When Active' })]));
+          c.appendChild(K.group({ header: 'What It Counts', footer: 'The same on every screen.' }, [
+            K.nav({ label: 'Dishwasher', icon: 'mdi:dishwasher', value: nD ? (nD === 1 ? 'Set Up' : nD + ' Dishwashers') : 'None', href: '#/accessories/dishwasher',
+                    sk: 'chip:dishwasher' })]));
           return;
         }
         c.appendChild(K.group({ footer: 'When Active: the chip appears only while something is on, open, running or wet — Doors & Windows only while one is open.' }, [

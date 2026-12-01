@@ -446,7 +446,7 @@ def classify(msg: dict, writes: frozenset[str]) -> Command:
         return cmd
     if kind == "service" and msg.get("domain") == "script" and msg.get("service") == DISHWASHER_CLEAR:
         cmd = service_command(msg.get("domain"), msg.get("service"), msg.get("data"), msg.get("target"), msg.get("return_response", False))
-        cmd.dishwasher = str((msg.get("data") or {}).get("dishwasher") or "")
+        cmd.dishwasher = str((msg.get("data") or {}).get("machine") or (msg.get("data") or {}).get("dishwasher") or "")   # (machine: the shared block's key)
         return cmd
     if kind == "service":
         got = music.classify_service(msg.get("domain"), msg.get("service"), msg.get("data"), msg.get("target"),

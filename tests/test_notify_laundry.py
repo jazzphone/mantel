@@ -66,7 +66,7 @@ async def build(tmp_path, monkeypatch, *items):
 async def test_a_machine_finishing_sets_off_is_done_once_with_its_name_and_a_tap_to_the_laundry_page(tmp_path, monkeypatch):
     app, store, host, w = await build(tmp_path, monkeypatch, ITEM)
     try:
-        assert host.notifier.watched == {"n_laundry": ["laundry.washer"]} and host.notifier.laundry_on
+        assert host.notifier.watched == {"n_laundry": ["laundry.washer"]} and host.notifier.virtual["laundry"].on
         w.run()
         w.now[0] += 3600
         w.put(JOB, "drying")
@@ -107,7 +107,7 @@ async def test_starts_and_needs_help_are_the_machines_own_state_and_a_first_stat
 async def test_nothing_is_followed_while_no_notification_is_laundry(tmp_path, monkeypatch):
     app, store, host, w = await build(tmp_path, monkeypatch, {"id": "n_door", "entity": "lock.front_door", "when": "unlocked"})
     try:
-        assert not host.notifier.laundry_on and host.notifier.vcache == {} and host.notifier.laundry_roles == set()
+        assert not any(f.on or f.roles for f in host.notifier.virtual.values()) and host.notifier.vcache == {}
         w.run()
         w.finish()
         assert not host.notifier.sent

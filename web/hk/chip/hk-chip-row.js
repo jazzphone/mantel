@@ -124,7 +124,8 @@
         }
         if (t.indexOf(TOK) === 0) { var lk = t.slice(TOK.length); add(t, copyAs(lk, lib[lk].card), undefined, lib[lk].name); return; }
         add(t, t.indexOf('.') > 0 ? entityChip(t, quiet.indexOf(t) >= 0)
-                                  : { type: 'custom:hk-status-chip-card', kind: t, quiet: quiet.indexOf(t) >= 0 || t === 'laundry' });   // (Laundry: only while it says something, on every screen)
+                                  // (Laundry, the Dishwasher: only while it says something, on every screen)
+                                  : { type: 'custom:hk-status-chip-card', kind: t, quiet: quiet.indexOf(t) >= 0 || t === 'laundry' || t === 'dishwasher' });
       });
       // after: a kind (or an entity) in the row, `start` or `end`. A kind the
       // row does not show puts the chip at the end.
@@ -165,7 +166,7 @@
     // numeric_state (and/or of them), is read; any other card has no reading House Status can trust, and is named in
     // `unsupported` (the sheet says so) rather than dropped unseen.
     var HS_NAMES = { energy: 'Power' };              // the Energy chip's reading is power now: Power, its page Energy
-    var HS_SAFE = ['navigate', 'more-info', 'none', 'url', 'intercom', 'laundry'];
+    var HS_SAFE = ['navigate', 'more-info', 'none', 'url', 'intercom', 'laundry', 'dishwasher'];
     var LOCK_KNOWN = ['locked', 'unlocked'];
     function hsName(client, id) {
       var st = client && client.states && client.states[id];
@@ -291,6 +292,8 @@
         if (conds) keep(entityIds(conds));
         if (cfg.count && cfg.count.music && window.hkMusic) keep(window.hkMusic.rooms().map(function (r) { return r.entity; }));
         if (cfg.count && cfg.count.laundry && window.hkLaundry) window.hkLaundry.machines(client).forEach(function (m) { keep(window.hkLaundry.ids(client, m)); });
+        var DWk = /** @type {any} */ (window).hkDishwasher;
+        if (cfg.count && cfg.count.dishwasher && DWk) DWk.machines(client).forEach(function (/** @type {any} */ m) { keep(DWk.ids(client, m)); });
         items.push({ key: x.key || ('custom' + items.length), kind: chip.kind || null, cfg: cfg, conds: conds, tap: tap, readonly: readonly,
                      name: (chip.kind && !chip.name && HS_NAMES[chip.kind]) || cfg.name || null });
       });
@@ -385,6 +388,12 @@
           var lo = window.hkLaundry ? window.hkLaundry.lookAll(client).filter(function (o) { return o.runs || o.state === 'done' || o.state === 'wrinkle' || o.state === 'leak' || o.state === 'error';
             }) : [];
           out.detail = lo.length ? hsList(lo.map(function (o) { return o.name + ' ' + o.short.toLowerCase(); }), 2) : 'Nothing running';
+          return;
+        }
+        case 'dishwasher': {
+          var DWh = /** @type {any} */ (window).hkDishwasher;
+          var dl = DWh ? DWh.lookAll(client).filter(function (/** @type {any} */ o) { return o.runs || o.state === 'done' || o.state === 'leak'; }) : [];
+          out.detail = dl.length ? hsList(dl.map(function (/** @type {any} */ o) { return o.name + ' ' + o.short.toLowerCase(); }), 2) : 'Not running';
           return;
         }
         case 'vacuums': {

@@ -24,6 +24,7 @@ import '/hk/modules/hk-roller.js';      // the timer wheels (2026-11-09)
 import '/hk/modules/hk-vacuum-art.js';  // the vacuum drawn (2026-11-09)
 import '/hk/modules/hk-tv.js';  // a room's TV and its player (phase 23): Accessories -> TVs pairs them with it
 import '/hk/modules/hk-laundry.js';  // laundry read and drawn (phase 22): Accessories -> Laundry finds machines with it
+import '/hk/modules/hk-dishwasher.js';  // the dishwasher (phase 39): Accessories -> Dishwasher finds it with it
 import { Host } from './mantel-host.js';
 import { Hub } from './hub.js';
 import { startAgain, started } from './boot-retry.js';

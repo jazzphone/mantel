@@ -12,7 +12,9 @@ short of its usual length (under PAUSE_SHARE of it) is PAUSED -- a door opened m
 as the same run if the watts come back. A run under SHORT is none.
 
 PHASES by the watts: HEATING over `heat`; DRYING once the run has had its usual number of heat blocks and isn't heating (the
-last heat is the final rinse's, the rest is drying); otherwise WASHING (the pump, filling, draining). Heat blocks closer than
+last heat is the final rinse's, the rest is drying); FILLING in a dip to FILL-`on` W inside a run before that (the panel awake while
+the water comes in: the house's water meter saw a fill of about a gallon in each such dip before a heat, 2026-11-28); otherwise
+WASHING (the pump, draining). Heat blocks closer than
 HEAT_GAP are one (a sensor's unavailable sample or a few seconds of pump between).
 
 THE USUAL RUN: the median of the last USUAL_OF runs' lengths and heat blocks, once there are USUAL_MIN.
@@ -28,6 +30,7 @@ from statistics import median
 from typing import Any
 
 ON = 35                 # W: running above this (a dishwasher's panel is 7-25 W, its pump 50-60)
+FILL = 5                # W: a dip inside a run from this to `on` is the water coming in (0 W is a pause in the pump)
 HEAT = 400              # W: heating above this (a heater is 800-1,500 W)
 HOLD = 45.0             # s over `on` before a run starts (two samples: a lone blip is none)
 QUIET = 300.0           # s under `on` before a run ends (a run rests up to 3 min between steps)
@@ -39,7 +42,7 @@ USUAL_OF = 10           # the usual run: the median of this many of the last run
 USUAL_MIN = 3           # and needs at least this many
 BIN = 60.0              # s: a run's trace, one bin a minute
 BINS = 240              # (four hours at most)
-PHASES = ("washing", "heating", "drying")
+PHASES = ("washing", "filling", "heating", "drying")
 
 
 def number(v: Any) -> float | None:
@@ -105,6 +108,7 @@ class Watch:
                     self._start(self.over, t)
             else:
                 self.under = None
+                r["filling"] = False
                 r.pop("paused", None)
                 r.pop("snap", None)
                 if w >= self.heat and not r["heating"]:
@@ -118,6 +122,7 @@ class Watch:
             self.over = None
             if r is not None:
                 r["heating"] = False
+                r["filling"] = w >= FILL
                 if self.under is None:
                     self.under = t
                     # (what the run had when it fell quiet: its account if this is its end, not the quiet after)
@@ -141,7 +146,7 @@ class Watch:
         return self._end(self.under)
 
     def _start(self, start: float, now: float) -> None:
-        self.run = {"start": start, "heat_blocks": [], "heating": False, "phases": {p: 0.0 for p in PHASES},
+        self.run = {"start": start, "heat_blocks": [], "heating": False, "filling": False, "phases": {p: 0.0 for p in PHASES},
                     "at": start, "wh": 0.0, "bins": []}
         self.over, self.under = None, None
         w = self.last[1] if self.last else None
@@ -169,7 +174,7 @@ class Watch:
                 break
             b = min(t, r["start"] + (i + 1) * BIN)
             while len(bins) <= i:
-                bins.append([0.0, 0.0, 0.0, 0.0])
+                bins.append([0.0] * (1 + len(PHASES)))
             bins[i][0] += w * (b - a)
             bins[i][1 + PHASES.index(phase)] += b - a
             a = b
@@ -196,7 +201,7 @@ class Watch:
         u = usual(self.history)
         if u and u["heats"] and len(r["heat_blocks"]) >= u["heats"]:
             return "drying"
-        return "washing"
+        return "filling" if r.get("filling") else "washing"
 
     def state(self, now: float) -> dict[str, Any]:
         """{state: off | running | paused | offline, phase, start, elapsed (s), left (s, or None), ends (or None), usual}.
@@ -219,11 +224,11 @@ def trace(bins: list[list[float]]) -> list[list[Any]]:
     """A run's minutes as the screens draw them: [[watts, phase], ...] (the phase it was in most of that minute)."""
     out: list[list[Any]] = []
     for b in bins:
-        secs = b[1] + b[2] + b[3]
+        secs = sum(b[1:])
         if secs <= 0:
             out.append([0, "washing"])
             continue
-        out.append([round(b[0] / secs), PHASES[max(range(3), key=lambda k: b[1 + k])]])
+        out.append([round(b[0] / secs), PHASES[max(range(len(PHASES)), key=lambda k: b[1 + k] if k < len(b) - 1 else 0)]])
     return out
 
 

@@ -9,6 +9,8 @@ every host. The host watches, stores and delivers; everything it decides is deci
                     -- Only When, Mute 1 Hour, Not Again For (goes_off)
     laundry.py      Laundry (phase 37): a machine as a virtual accessory (`laundry.<id>`), its state, Is Done / Needs Help /
                     Starts and their words
+    dishwasher.py   the Dishwasher (phase 39): `dishwasher.<id>`, its state, Is Done / Water Leak / Starts and their words
+    virtual.py      what a virtual accessory (a machine, a dishwasher) shares: finding them, their ids, names and rooms
     calendars.py    the calendars' look-ahead: which events are due, each sent once
     migrate.py      stored options moved forward (Tap Opens, Wakes the Screen)
     settings.py     the HK Settings page: what it shows, and its checks, refused by field

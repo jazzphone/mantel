@@ -21,9 +21,11 @@ from typing import Any
 
 from .. import laundry as R
 from ..house import Entity, House, State
+from .virtual import Virtual, raw_states
 
-PREFIX = "laundry."
-KIND = "laundry"
+V = Virtual("laundry", "laundry_machines")
+PREFIX, KIND = V.prefix, V.kind
+SENSOR = R.SENSOR          # the sensor that holds a Done: a change of it can change what a machine is doing
 
 # Goes Off When: (key, label)
 CHOICES = [("done", "Is Done"), ("error", "Needs Help"), ("start", "Starts")]
@@ -32,48 +34,14 @@ _READY = ("off", "done", "wrinkle")
 _NO_CYCLE = ("", "unknown", "unavailable", "none")
 
 
-def is_machine(eid: str | None) -> bool:
-    return isinstance(eid, str) and eid.startswith(PREFIX)
-
-
-def machines(house: House) -> list[dict[str, Any]]:
-    """The house's machines, as hk_core.laundry saves them ([] where the host has none)."""
-    got = getattr(house, "laundry_machines", None)
-    out = got() if callable(got) else []
-    return [dict(m) for m in out if isinstance(m, Mapping) and m.get("id")] if isinstance(out, (list, tuple)) else []
-
-
-def vid(m: Mapping[str, Any]) -> str:
-    return PREFIX + str(m["id"])
-
-
-def machine(house: House, eid: str) -> dict[str, Any] | None:
-    return next((m for m in machines(house) if vid(m) == eid), None)
-
-
-def candidates(house: House) -> list[str]:
-    return sorted(vid(m) for m in machines(house))
-
-
-def signature(house: House) -> tuple[str, ...]:
-    """Which machines there are, so a host can tell when one came or went."""
-    return tuple(candidates(house))
-
-
-def name(house: House, eid: str) -> str | None:
-    m = machine(house, eid)
-    return str(m.get("name") or m["id"]) if m else None
+is_machine, machines, vid, machine = V.is_machine, V.machines, V.vid, V.machine
+candidates, signature, name, area_id = V.candidates, V.signature, V.name, V.area_id
 
 
 def note(house: House, eid: str) -> str:
     """What a machine is, for the page's list: Washer, Dryer or Washer & Dryer."""
     m = machine(house, eid) or {}
     return {"washer": "Washer", "dryer": "Dryer", "combo": "Washer & Dryer"}.get(str(m.get("kind")), "")
-
-
-def area_id(house: House, eid: str) -> str | None:
-    m = machine(house, eid)
-    return (m.get("area") or None) if m else None
 
 
 def watches(m: Mapping[str, Any]) -> set[str]:
@@ -89,19 +57,6 @@ def roles(ms: list[dict[str, Any]]) -> set[str]:
     return out
 
 
-def _raw(st: State | None) -> dict[str, Any] | None:
-    return {"s": st.state, "a": dict(st.attributes)} if st is not None else None
-
-
-def _states(house: House, eids: Any) -> dict[str, dict[str, Any]]:
-    out: dict[str, dict[str, Any]] = {}
-    for e in eids:
-        raw = _raw(house.state(e))
-        if raw is not None:
-            out[e] = raw
-    return out
-
-
 def _cycle(house: House, m: Mapping[str, Any]) -> str:
     """The cycle's words ("Towels") when the machine says them: its cycle control (picked, or found on its device), a select with real names;
     "" when it says codes, or nothing."""
@@ -112,7 +67,7 @@ def _cycle(house: House, m: Mapping[str, Any]) -> str:
     if ent is not None:
         entries[ent.entity_id] = {"device_id": ent.device_id, "disabled_by": None}
     picked = m.get("cycle")
-    states = _states(house, [e.entity_id for e in mine if e.domain == "select"] + ([picked] if isinstance(picked, str) else []))
+    states = raw_states(house, [e.entity_id for e in mine if e.domain == "select"] + ([picked] if isinstance(picked, str) else []))
     eid = R.controls_found(m, entries, states).get("cycle")
     st = states.get(eid or "")
     word = R.choice_word(st.get("s")) if st else None
@@ -126,7 +81,7 @@ def read(house: House, m: Mapping[str, Any], prev: State | None = None) -> State
     held = house.state(R.SENSOR)
     done = held.attributes.get("machines") if held is not None else None
     latched = isinstance(done, Mapping) and str(m["id"]) in done
-    state = R.state_of(m, _states(house, [m.get(r) for r in R.ROLES if m.get(r)]))
+    state = R.state_of(m, raw_states(house, [m.get(r) for r in R.ROLES if m.get(r)]))
     if latched and not R.runs(state) and state not in ("error", "offline"):
         state = "done"
     if prev is not None and prev.state == state:
