@@ -6,8 +6,9 @@
 //
 // WHAT IT COSTS: one read of one state per update, no element and no sound until something rings.
 //
-// AUTOPLAY. A browser that won't start audio without a touch leaves the context suspended, so it is made at the first touch
-// anywhere, ahead of any ring. A tablet that was never touched shows one small pill, once, and the first touch plays it.
+// AUTOPLAY. A browser that won't start audio without a touch leaves the context suspended, so it is made ahead of any ring,
+// as each engine allows (WHEN THE SOUND IS MADE, below). A tablet that was never touched shows one small pill, once, and the
+// first touch plays it.
 (function () {
   'use strict';
   if (window.hkTimerRing) return;
@@ -67,11 +68,30 @@
     });
     return true;
   }
-  // the first touch anywhere allows sound, and the ring starts if it was waiting for that
-  function unlock() {
+  // WHEN THE SOUND IS MADE (2026-12-01, the owner's choice, per engine). Making the context took the first touch after a load
+  // about 125 ms at 4x CPU in Chromium (21 ms on the Kitchen tablet), in that touch's own pointerdown.
+  // - Mantel for Android: its WebView plays without a touch (the app turns mediaPlaybackRequiresUserGesture off; a context
+  //   made before any touch runs, checked on the Kitchen tablet), so the context is made when a ring starts, never in a touch.
+  // - Chromium anywhere else: once the page has been touched, a context made later may start, so it is made in an idle
+  //   moment just after the first touch, not inside it.
+  // - WebKit (Safari, and every browser on an iPad or iPhone): sound is unlocked only inside the touch itself, as before.
+  // Whatever comes out suspended is resumed by the next touch (and the pill asks for one while a ring waits).
+  var UA = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+  var APP = !!(/** @type {any} */ (window).mantelNative);
+  var CHROMIUM = /Chrome\/|Chromium\//.test(UA) && !/CriOS|EdgiOS|FxiOS/.test(UA);
+  var idleMade = false;
+  function resume() {
     var c = audio();
     if (c && c.state !== 'running' && c.resume) c.resume();
+  }
+  // a touch: sound is allowed, and the ring starts if it was waiting for that
+  function unlock() {
     if (root) { var p = root.querySelector('.pill'); if (p) p.remove(); }
+    if (ctx || !(APP || CHROMIUM)) { resume(); return; }
+    if (APP || idleMade) return;
+    idleMade = true;
+    var ric = /** @type {any} */ (window).requestIdleCallback;
+    if (typeof ric === 'function') ric(resume, { timeout: 1500 }); else setTimeout(resume, 250);
   }
   try { document.addEventListener('pointerdown', unlock, { capture: true, passive: true }); } catch (e) { /* a harness */ }
 
@@ -166,6 +186,6 @@
     setInterval(function () { if (drawn || sounding || (lastClient && window.hkTimers && window.hkTimers.rings(lastClient.states).length)) update(lastClient); }, 2000);
   })();
 
-  window.hkTimerRing = { update: update, hear: function (/** @type {string} */ tone) { unlock(); return hit(tone); },
+  window.hkTimerRing = { update: update, hear: function (/** @type {string} */ tone) { unlock(); resume(); return hit(tone); },
                          _: { state: function () { return { drawn: drawn, sounding: sounding, pill: pillShown }; }, TONES: TONES } };
 })();
