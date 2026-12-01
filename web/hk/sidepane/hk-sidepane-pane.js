@@ -461,7 +461,8 @@
         var url = ctx.still(id);
         return '<div class="sec cam2 ' + s + '" data-k="camera" data-size="' + s + '" data-cam="' + esc(id) + '" data-name="' + (sec.name || 'hide') + '">' +
           '<span class="cg" aria-hidden="true">' + icon(KINDS.camera[1]) + '</span>' +
-          (url ? '<img alt="" src="' + esc(url) + '">' : '') + '<span class="cn">' + esc(nameOf(st, id)) + '</span></div>';
+          // (its address put on after the drawing, _stillsIn: a still refreshed in place every ten seconds is not a new drawing)
+          (url ? '<img alt="" data-still>' : '') + '<span class="cn">' + esc(nameOf(st, id)) + '</span></div>';
       },
       timers: function (s, sec, c) {
         var t = timersOf(c);
@@ -890,28 +891,35 @@
         this._drawn = shape; this._rest = rest;
         // (each draw tried once: the fit asks again for the one it has just tried, and its answer is most often the
         // last draw -- everything fits -- drawn and laid out three times as the pane came back on Home, 2026-11-14)
-        var drawn = null, wasOver = false, keyOf = function (sizes, n) { return sizes.slice(0, n).join(',') + '|' + n; };
-        var over = function (sizes, n) {
-          var k = keyOf(sizes, n);
-          if (k === drawn) return wasOver;
-          drawn = k;
-          var html = render(sizes, n);
-          tried.push({ sizes: sizes.slice(), n: n, html: html });
+        // (...nor any draw it has measured already in this fit: it asks again for one it stepped past, and a draw is drawn and
+        // laid out the same each time -- five layouts for three draws on the Kitchen tablet, 2026-12-01; and each draw once in
+        // `tried`, which the next look renders again to see if anything changed)
+        var drawn = null, seen = {}, keyOf = function (sizes, n) { return sizes.slice(0, n).join(',') + '|' + n; };
+        var put = function (html) {
           self._secs.innerHTML = html;
+          self._stillsIn();
           self._fill();
           self._floors();
-          wasOver = band ? self._secs.scrollWidth > self._secs.clientWidth + 1 || self._tallest() > self._secs.clientHeight + 1
-                         : self._secs.scrollHeight > self._secs.clientHeight + 1;
-          return wasOver;
+        };
+        var over = function (sizes, n) {
+          var k = keyOf(sizes, n);
+          if (Object.prototype.hasOwnProperty.call(seen, k)) return seen[k].over;
+          drawn = k;
+          var html = render(sizes, n);
+          var d = seen[k] = { sizes: sizes.slice(), n: n, html: html, over: false };
+          tried.push(d);
+          put(html);
+          d.over = band ? self._secs.scrollWidth > self._secs.clientWidth + 1 || self._tallest() > self._secs.clientHeight + 1
+                        : self._secs.scrollHeight > self._secs.clientHeight + 1;
+          return d.over;
         };
         var got = fit(list, over);
         // (the last measured draw may be a step past the answer: draw the answer)
-        if (drawn !== keyOf(got.sizes, got.n)) {
-          var last = render(got.sizes, got.n);
-          tried.push({ sizes: got.sizes.slice(), n: got.n, html: last });
-          this._secs.innerHTML = last;
-          this._fill();
-          this._floors();
+        var answer = keyOf(got.sizes, got.n);
+        if (drawn !== answer) {
+          var was = seen[answer];
+          if (!was) tried.push(was = { sizes: got.sizes.slice(), n: got.n, html: render(got.sizes, got.n) });
+          put(was.html);
         }
         this._cuts();
         this._cams();
@@ -1166,6 +1174,14 @@
       // rotates its token), `_hk` a counter, and the tier's size. A new one is loaded off screen and put in only once
       // it has a picture (naturalWidth), at most every ten seconds; one that failed is not asked for again with the
       // same address for a minute. A draw shows the last good one at once.
+      // each camera's still where its drawing has a place for one: the last good address (_cams refreshes it in place)
+      _stillsIn() {
+        var self = this;
+        Array.prototype.forEach.call(this._secs.querySelectorAll('.cam2[data-k="camera"] img[data-still]'), function (el) {
+          var s = self._stills[el.parentNode.getAttribute('data-cam')];
+          if (s && s.url && el.getAttribute('src') !== s.url) el.setAttribute('src', s.url);
+        });
+      }
       _cams() {
         var self = this, c = clientNow(), nodes = this._secs ? this._secs.querySelectorAll('.cam2[data-k="camera"]') : [];
         var ids = {};

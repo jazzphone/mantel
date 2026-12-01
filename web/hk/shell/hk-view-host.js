@@ -122,6 +122,11 @@
   var PIC_RETRY_MS = [5000, 15000, 30000, 60000, 120000];
   var PIC_TRIES = 6;                             // WebRTC attempts before the tile stays on its still
   var PIC_REFUSED = /^(forbidden|not_allowed|unauthorized|step_up_required)$/;
+  // ON THE SCREEN ONLY (2026-12-01, the Kitchen tablet): a page beside the one shown stays attached, off the stage, so a
+  // live tile there made its connection as it connected -- the Cameras page beside Music played nine streams nobody saw,
+  // a whole core of the tablet's processor. A live tile asks for its stream once its observer says it is on the screen,
+  // and lets it go when it has been off the screen this long (a swipe that peeks and comes back keeps it).
+  var PIC_AWAY_MS = 3000;
   var picBust = 0;
 
   // HA's aspect ratio forms: "16x9", "16:9", "1.78" (width over 1), "56.25%" (height in % of width).
@@ -792,6 +797,7 @@
       _go() {
         var self = this, w = win();
         this._visible = true;
+        this._seen = false;                      // (live: not before the observer's first word, ON THE SCREEN ONLY)
         var IO = global.IntersectionObserver;
         if (typeof IO === 'function' && !this._io) {
           try {
@@ -799,7 +805,9 @@
               var e = entries[entries.length - 1];
               var was = self._visible;
               self._visible = !!(e && e.isIntersecting);
+              self._seen = true;
               if (self._visible && !was) self._tick();
+              self._onScreen();
             });
             this._io.observe(this);
           } catch (e) { this._io = null; }
@@ -818,6 +826,7 @@
       _halt() {
         clearInterval(this._timer); this._timer = null;
         clearTimeout(this._retryT); this._retryT = null;
+        clearTimeout(this._awayT); this._awayT = null;
         if (this._io) { try { this._io.disconnect(); } catch (e) { /* gone */ } this._io = null; }
         if (this._onVis) {
           var d = win().document;
@@ -825,6 +834,19 @@
           this._onVis = null;
         }
         this._teardown();
+      }
+
+      // live, ON THE SCREEN ONLY: where there is an observer, its word; where there is none, always
+      _mayLive() { return !this._io || (this._seen && this._visible); }
+      _onScreen() {
+        if (!this._live()) return;
+        var self = this;
+        if (this._mayLive()) {
+          if (this._awayT) { clearTimeout(this._awayT); this._awayT = null; }
+          if (!this._pc && !this._retryT) this._startLive();
+        } else if (this._pc && !this._awayT) {
+          this._awayT = later(function () { self._awayT = null; if (!self._mayLive()) self._teardown(); }, PIC_AWAY_MS);
+        }
       }
 
       // the video has a picture: it covers the still, which then waits
@@ -872,7 +894,7 @@
 
       // ------------------------------------------------ live: WebRTC through the client
       _startLive() {
-        if (this._pc || this._retryT || this._gaveUp || !this.isConnected || !this._video) return;
+        if (this._pc || this._retryT || this._gaveUp || !this.isConnected || !this._video || !this._mayLive()) return;
         var cl = this.client, port = cl && cl.subscriptions, entity = this._camera(), RTC = global.RTCPeerConnection;
         if (!cl || typeof cl.callWS !== 'function' || !port || typeof RTC !== 'function' || !entity) return;   // the still only
         var self = this, gen = this._gen = (this._gen || 0) + 1;

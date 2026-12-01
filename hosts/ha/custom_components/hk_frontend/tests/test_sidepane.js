@@ -417,7 +417,11 @@ var camNone = X.SEC.camera('less', {}, client, ctx);
 ok('Camera: before a still has loaded, the glyph and no <img> (never the broken "?")', camNone.indexOf('class="cg"') > 0 && camNone.indexOf('<img') < 0);
 ctx.stills['camera.front_door'] = '/api/camera_proxy/camera.front_door?token=t&_hk=1&width=480&height=270';
 var camGot = X.SEC.camera('less', {}, client, ctx);
-ok('Camera: once loaded, its still over the glyph', /<img[^>]*camera_proxy[^>]*_hk=1/.test(camGot) && camGot.indexOf('hk_n') < 0 && camGot.indexOf('class="cg"') > 0);
+ok('Camera: once loaded, a place for its still over the glyph', /<img[^>]*data-still/.test(camGot) && camGot.indexOf('class="cg"') > 0);
+// (...whose address is put on after the drawing, _stillsIn: the still is refreshed in place every ten seconds, and with its
+// address in the markup every look after a refresh was a new drawing -- the whole fit again, ~95 ms on the Kitchen tablet)
+ok('Camera: the still\'s address is not in the drawing, so a refreshed still draws the same', camGot.indexOf('camera_proxy') < 0 &&
+   (ctx.stills['camera.front_door'] = '/api/camera_proxy/camera.front_door?token=t&_hk=2&width=480&height=270', X.SEC.camera('less', {}, client, ctx) === camGot));
 ok('Camera: its Name is Hide unless chosen', camGot.indexOf('data-name="hide"') > 0 && X.SEC.camera('less', { name: 'show' }, client, ctx).indexOf('data-name="show"') > 0 &&
    X.SEC.camera('less', { name: 'auto' }, client, ctx).indexOf('data-name="auto"') > 0);
 delete ctx.stills['camera.front_door'];

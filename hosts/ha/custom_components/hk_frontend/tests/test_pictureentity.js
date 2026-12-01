@@ -298,7 +298,7 @@ ok('camera_view live: a muted, inline, autoplaying <video> in the shadow root (w
    !!video && video.muted === true && video.playsInline === true && video.autoplay === true && video.hasAttribute('playsinline') &&
    lbox.childNodes.indexOf(video) === 2);
 ok('...a pixel-sized aspect ratio (the strip\'s live tile: 405x304)', lbox.style.paddingBottom === '75.06%', lbox.style.paddingBottom);
-document.body.appendChild(live);
+document.body.appendChild(live); intersect(live, true);
 var lStills = lbox.childNodes.filter(function (n) { return n.localName === 'img'; });
 
 settle().then(function () {
@@ -344,7 +344,7 @@ settle().then(function () {
      subs[0].ended === true && pc.closed === true && video.srcObject === null && timers.length === 0, { ended: subs[0].ended, closed: pc.closed, timers: timers.length });
   // a camera that refuses: the still meanwhile, another try later, a few times
   sent = []; subs = []; pcs = []; timers = [];
-  document.body.appendChild(live);
+  document.body.appendChild(live); intersect(live, true);
   return settle();
 }).then(function () {
   ok('back on the page: a new connection', pcs.length === 1 && subs.length === 1);
@@ -377,7 +377,7 @@ settle().then(function () {
   // refused (Mantel's camera rules: this viewer may not watch it live here): no retry at all
   cfgAnswer = function () { return Promise.reject(Object.assign(new Error('may not view camera.front'), { code: 'forbidden' })); };
   sent = []; subs = []; pcs = []; timers = [];
-  document.body.appendChild(live);
+  document.body.appendChild(live); intersect(live, true);
   return settle();
 }).then(function () {
   ok('refused (forbidden): the still only, no retry', sent.length === 1 && timers.filter(function (t) { return t.once; }).length === 0 &&
@@ -387,7 +387,7 @@ settle().then(function () {
   cfgAnswer = function () { return Promise.resolve({ configuration: {}, getCandidatesUpfront: true, dataChannel: 'dc' }); };
   sent = []; subs = []; pcs = []; timers = [];
   FakePC.prototype.extra = ' +cands';
-  document.body.appendChild(live);
+  document.body.appendChild(live); intersect(live, true);
   return settle();
 }).then(function () {
   var pc = pcs[0];
@@ -400,6 +400,37 @@ settle().then(function () {
      subs[0].msg.offer === 'v=0 offer +cands' && sent.filter(function (m) { return m.type === 'camera/webrtc/candidate'; }).length === 0, subs[0] && subs[0].msg);
   document.body.removeChild(live);
   delete FakePC.prototype.extra;
+  // ON THE SCREEN ONLY: a live tile on a page beside the one shown (attached, off the stage) makes no connection
+  cfgAnswer = function () { return Promise.resolve({ configuration: {} }); };
+  sent = []; subs = []; pcs = []; timers = [];
+  document.body.appendChild(live);
+  return settle();
+}).then(function () {
+  ok('attached, before its observer has said where it is: no offer (the still only)', pcs.length === 0 && subs.length === 0 && sent.length === 0, sent);
+  intersect(live, false);
+  return settle();
+}).then(function () {
+  ok('off the screen (a page beside the one shown): still no offer', pcs.length === 0 && subs.length === 0);
+  intersect(live, true);
+  return settle();
+}).then(function () {
+  ok('on the screen: the offer', pcs.length === 1 && subs.length === 1);
+  intersect(live, false);
+  ok('off the screen a moment (a swipe that peeks): the stream kept, its let-go timed', !subs[0].ended && !pcs[0].closed &&
+     timers.filter(function (t) { return t.once && t.ms === 3000; }).length === 1);
+  intersect(live, true);
+  ok('...back in time: the same connection, nothing timed', pcs.length === 1 && !subs[0].ended && timers.filter(function (t) { return t.once; }).length === 0);
+  intersect(live, false);
+  runTimeouts();
+  return settle();
+}).then(function () {
+  ok('off the screen past the grace: the stream let go (the subscription ended, the connection closed, the video empty)',
+     subs[0].ended && pcs[0].closed && video.srcObject === null);
+  intersect(live, true);
+  return settle();
+}).then(function () {
+  ok('on the screen again: a new connection', pcs.length === 2 && subs.length === 2);
+  document.body.removeChild(live);
   // no WebRTC in this browser (or no subscription port): the still only, nothing asked
   sent = []; timers = [];
   var RTC = globalThis.RTCPeerConnection;
