@@ -1473,3 +1473,12 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Before: quick 7/7 on 87b0120e (the pre-push run, after two runs slowed past the 60 s test limit by the Mac's load).
 - Hotfix `0.1.170-main.87b0120e3`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
   disk 47%.
+
+## Mantel 0.1.171 (2026-12-01)
+
+- Mantel 0.1.171, release commit `caf67b9`, tagged `v0.1.171`; the LXC 0.1.170 -> 0.1.171 (build `881a5323d1a1cd79`).
+- Images run 46653223652 (stage=images), promote run 46654571561, GitHub Release `v0.1.171`.
+- Strict health 200, all services healthy, mantel-server built from `caf67b9`, Home Assistant connected for 63 s; no "Traceback" or "ERROR" in Mantel's log.
+- Linux suite passed.
+- Times: preflight 11 s, release commit on main 78 s, images run started 5 s, images built and pushed 284 s, the LXC updated and healthy 180 s, Linux suite passed 3 s, tagged 2 s, promoted (latest, ha-apps) 101 s, GitHub Release 1 s; 11.1 minutes in all.
+- No Kiosk Satellite tablet found: nothing reloaded.
