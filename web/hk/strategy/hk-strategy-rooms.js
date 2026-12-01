@@ -293,17 +293,23 @@
     // config/diagnostic entity, has a state), optionally filtered, sorted by id.
     // The house's entity ids by domain, once per build (as byArea): shown() is
     // asked for a dozen domains and each call walked every state.
+    // (outside a build -- a Room block asking for a page's members -- the index is kept with the snapshot's states, which are
+    // a new object whenever they change: every ask walked the whole house again, 2026-12-01)
+    var DOMAINS = typeof WeakMap === 'function' ? new WeakMap() : null;
     function idsOf(client, opts, domain) {
       var build = opts && opts.__build, idx = build && build.client === client ? build.domains : null;
+      var st = client.states, keep = DOMAINS && st && typeof st === 'object';
+      if (!idx && keep) idx = DOMAINS.get(st) || null;
       if (!idx) {
         idx = {};
-        Object.keys(client.states).forEach(function (id) {
+        Object.keys(st).forEach(function (id) {
           var d = id.split('.')[0];
           (idx[d] = idx[d] || []).push(id);
         });
-        if (build) { build.domains = idx; build.client = client; }
+        if (keep) DOMAINS.set(st, idx);
       }
-      return idx[domain] || [];
+      if (build && build.domains !== idx) { build.domains = idx; build.client = client; }
+      return (idx[domain] || []).slice();
     }
     function shown(client, opts, domain, pred) {
       var ents = client.entities || {};

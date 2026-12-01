@@ -97,14 +97,23 @@
     // sensors), then its other temperature sensors, then its thermostats -- never a hidden or diagnostic one (a leak
     // sensor's chip under a running dishwasher read 91°, 2026-11-21: the Kitchen said 91° beside a 69° Ecobee). From
     // the registries, so the house's states are not walked.
+    // (a room's sensors and thermostats found once for the registry: each room block asked at every look, a walk of every
+    // entity in the house -- the registry's objects are new when they change, so what was found with them stands)
+    var TEMPS = typeof WeakMap === 'function' ? new WeakMap() : null;
     function roomTemps(client, area) {
       var a = ((client && client.areas) || {})[area] || {}, ents = (client && client.entities) || {}, sensors = [], climates = [];
-      Object.keys(ents).forEach(function (id) {
-        var e = ents[id] || {}, d = dom(id);
-        if ((d !== 'sensor' && d !== 'climate') || e.hidden || e.entity_category || areaOf(client, id) !== area) return;
-        (d === 'sensor' ? sensors : climates).push(id);
-      });
-      return (a.temperature_entity_id ? [a.temperature_entity_id] : []).concat(sensors, climates);
+      var devs = (client && client.devices) || null, kept = TEMPS && TEMPS.get(ents);
+      if (!kept || kept.devs !== devs) { kept = { devs: devs, rooms: {} }; if (TEMPS) TEMPS.set(ents, kept); }
+      var found = kept.rooms[area];
+      if (!found) {
+        Object.keys(ents).forEach(function (id) {
+          var e = ents[id] || {}, d = dom(id);
+          if ((d !== 'sensor' && d !== 'climate') || e.hidden || e.entity_category || areaOf(client, id) !== area) return;
+          (d === 'sensor' ? sensors : climates).push(id);
+        });
+        found = kept.rooms[area] = sensors.concat(climates);
+      }
+      return (a.temperature_entity_id ? [a.temperature_entity_id] : []).concat(found);
     }
     // WHAT THE ROOM IS DOING, in a line under its name (the widget mock-up,
     // 2026-10-31): its temperature (a sensor's, else its thermostat's reading,
@@ -352,10 +361,20 @@
       var l = H && H.lists ? H.lists() : null;
       return (l && Array.isArray(l[name]) && l[name].length && l[name]) || null;
     }
+    // (the house's ids by domain, once a snapshot: an action block asked twice at each look -- its signature and its
+    // drawing -- each a walk of every state. Each of the domain's states is still read on every ask, as the walk read
+    // them, so what a block is told about is what it was.)
+    var BY_DOMAIN = typeof WeakMap === 'function' ? new WeakMap() : null;
     function own(client, prefix) {
       var st = (client && client.states) || {}, ents = (client && client.entities) || {};
-      return Object.keys(st).filter(function (id) {
-        return dom(id) === prefix && !isGroup(st[id]) && !(ents[id] && (ents[id].hidden || ents[id].entity_category));
+      var idx = BY_DOMAIN && BY_DOMAIN.get(st);
+      if (!idx) {
+        idx = {};
+        Object.keys(st).forEach(function (id) { var d = dom(id); (idx[d] = idx[d] || []).push(id); });
+        if (BY_DOMAIN) BY_DOMAIN.set(st, idx);
+      }
+      return (idx[prefix] || []).filter(function (id) {
+        return !isGroup(st[id]) && !(ents[id] && (ents[id].hidden || ents[id].entity_category));
       }).sort();
     }
     var DOORS = { garage: 1, gate: 1 };

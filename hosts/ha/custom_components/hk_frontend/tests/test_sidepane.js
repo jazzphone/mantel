@@ -99,6 +99,14 @@ ok('...the grace over, nothing', X.has(client, { kind: 'now_playing' }) === fals
 window.hkCards.menu.npGrace = npg;
 states['media_player.kitchen'].state = 'playing';
 ok('has: a timer running', X.has(client, { kind: 'timers' }) === true);
+// ONE WALK A SNAPSHOT (2026-12-01, the performance pass): what a walk of a snapshot found is kept with it, and a new
+// snapshot -- states are a new object whenever they change -- is walked again
+var away = { 'person.alex': { state: 'not_home', attributes: {} } };
+ok('who\'s home, from a snapshot: nobody', X.has({ states: away }, { kind: 'people' }) === false);
+ok('...the next snapshot, with someone new at home: found', X.has({ states: Object.assign({}, away, { 'person.sam': { state: 'home', attributes: {} } }) }, { kind: 'people' }) === true);
+ok('...the first still says what it said', X.has({ states: away }, { kind: 'people' }) === false);
+ok('a paused quick timer, picked out of the house before it is sorted: still a timer',
+   X.has({ states: { 'timer.quick_pasta': { state: 'paused', attributes: { friendly_name: 'Pasta', remaining: '0:04:00' } }, 'zz.other': { state: 'x' } } }, { kind: 'timers' }) === true);
 ok('has: the alarm armed', X.has(client, { kind: 'security' }) === true);
 states['alarm_control_panel.house'].state = 'disarmed';
 ok('...disarmed and every door shut: nothing', X.has(client, { kind: 'security' }) === false);

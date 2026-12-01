@@ -52,10 +52,19 @@
     var e = id && client && client.entities ? client.entities[id] : null, devs = (client && client.devices) || {};
     return e ? e.area_id || (e.device_id && devs[e.device_id] && devs[e.device_id].area_id) || null : null;
   }
+  // (each sensor's words tidied once for the name they come from: finding walks every sensor in the house, and tidying is two
+  // regular expressions an entity -- most of the work, for a house with no dishwasher in it, at every look)
+  var NAMED = {};
+  function dishNamed(client, id) {
+    var e = client && client.entities && client.entities[id], src = (e && e.name) || attrs(stOf(client, id)).friendly_name || '';
+    var k = NAMED[id];
+    if (!k || k[0] !== src) k = NAMED[id] = [src, DISH.test(textOf(client, id))];
+    return k[1];
+  }
   function found(client) {
     var states = (client && client.states) || {}, ents = (client && client.entities) || {};
     var named = Object.keys(states).filter(function (id) {
-      return /^(sensor|binary_sensor)\./.test(id) && DISH.test(textOf(client, id)) && !(ents[id] && ents[id].disabled_by);
+      return /^(sensor|binary_sensor)\./.test(id) && dishNamed(client, id) && !(ents[id] && ents[id].disabled_by);
     }).sort();
     var power = named.filter(function (id) { return id.indexOf('sensor.') === 0 && attrs(states[id]).device_class === 'power'; })[0] || null, energy = null;
     for (var i = 0; i < named.length; i++) {
@@ -78,15 +87,18 @@
   }
   // (found once per registry: the generated pages ask for every tile, and finding walks every entity -- hkShell.unrecorded keeps it
   // from making a screen keep the whole house)
-  var memo = { ents: null, devs: null, list: null };
+  var memo = { ents: null, devs: null, states: null, list: null };
   function machines(client, saved) {
     if (saved === undefined) saved = setting('features.dishwasher', null);
     if (Array.isArray(saved) && saved.length) return saved.filter(function (d) { return d && d.id; });
-    var ents = client && client.entities, devs = client && client.devices;
+    var ents = client && client.entities, devs = client && client.devices, states = client && client.states;
     if (memo.list && memo.list.length && memo.ents === ents && memo.devs === devs && ents) return memo.list;
+    // (none found is kept too, for the snapshot it was looked for in: a house with no dishwasher was walked again at every
+    // look -- every tile the generated pages asked for, 2026-12-01 -- while a later batch of states may still bring one)
+    if (memo.list && !memo.list.length && memo.ents === ents && memo.devs === devs && memo.states === states && ents && states) return memo.list;
     var shell = global.hkShell, list = shell && typeof shell.unrecorded === 'function'
       ? shell.unrecorded(function () { return found(client); }) || [] : found(client);
-    memo = { ents: ents, devs: devs, list: list };
+    memo = { ents: ents, devs: devs, states: states, list: list };
     return list;
   }
   function areaOf(client, d) { return d.area || areaOfId(client, d.leak) || areaOfId(client, d.power); }

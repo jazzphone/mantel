@@ -65,6 +65,22 @@ function drawn(size, h) {
 
 H.run('THE DISHWASHER', [
 function () {
+  H.section('a house with no dishwasher: looked for once a snapshot, and again in the next (2026-12-01, the performance pass)');
+  SAVED = [];
+  var walks = 0, h = H.house({ 'sensor.kitchen_temperature': ['70', { device_class: 'temperature' }] }).hass();
+  h.areas = {}; h.floors = {}; h.devices = {}; h.entities = {};
+  var plain = h.states;
+  h.states = new Proxy(plain, { ownKeys: function (o) { walks++; return Reflect.ownKeys(o); } });
+  var c = clientOf(h);
+  eq('none found', D.machines(c), []);
+  D.machines(c); D.machines(c);
+  eq('...the house walked once for three looks at the same snapshot', walks, 1);
+  var next = hassOf(0);
+  next.entities = h.entities; next.devices = h.devices;
+  eq('...the next snapshot, with its sensors come: found, the registry unchanged', D.machines(clientOf(next)).map(function (d) { return d.power; }),
+     ['sensor.circuit_9_power']);
+},
+function () {
   H.section('found with nothing saved: the watts its energy sensor is summed from, the energy sensor, the leak sensor and its room');
   SAVED = [];
   var got = D.found(clientOf(hassOf(0)));

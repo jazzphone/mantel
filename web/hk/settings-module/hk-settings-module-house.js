@@ -115,11 +115,15 @@
     // The weather entity: the chosen one -- even if it is missing, so a broken
     // choice shows as '--' rather than silently reading another -- or, when
     // nothing is chosen, the first weather entity in the house.
+    // (the first weather entity found once a snapshot, as the calendars are below: every weather reading on a screen asked)
+    var WX_MEMO = typeof WeakMap === 'function' ? new WeakMap() : null;
     function weatherId(states) {
       var id = get('weather.entity');
       if (id) return id;
+      if (WX_MEMO && states && typeof states === 'object' && WX_MEMO.has(states)) return WX_MEMO.get(states);
       var ids = Object.keys(states || {}).filter(function (k) { return k.indexOf('weather.') === 0; });
       ids.sort();
+      if (WX_MEMO && states && typeof states === 'object') WX_MEMO.set(states, ids[0] || null);
       return ids[0] || null;
     }
 
@@ -142,10 +146,18 @@
     // none is chosen, every calendar in the house, A to Z. And each one's
     // colour: its own, else the next of CAL_COLORS by its place in the list.
     var CAL_COLORS = ['orange', 'green', 'purple', 'blue', 'pink', 'yellow', 'teal', 'red', 'mint', 'white'];
+    // (the house's calendars found once a snapshot: a calendar draws each event in its calendar's color, and each asked
+    // for the list again -- a walk of every state an event, 2026-12-01. A snapshot's states are a new object when they
+    // change, so the list kept with it is the list a walk would find.)
+    var CAL_MEMO = typeof WeakMap === 'function' ? new WeakMap() : null;
     function calendarIds(states) {
       var mine = get('calendar.entities') || [];
       if (mine.length) return mine.filter(function (id) { return !!st(states, id); });
-      return Object.keys(states || {}).filter(function (k) { return k.indexOf('calendar.') === 0; }).sort();
+      var kept = CAL_MEMO && states && typeof states === 'object' ? CAL_MEMO.get(states) : null;
+      if (kept) return kept.slice();
+      var ids = Object.keys(states || {}).filter(function (k) { return k.indexOf('calendar.') === 0; }).sort();
+      if (CAL_MEMO && states && typeof states === 'object') CAL_MEMO.set(states, ids.slice());
+      return ids;
     }
     function calendarColor(id, states) {
       var own = (get('calendar.colors') || {})[id];

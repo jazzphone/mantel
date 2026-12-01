@@ -29,6 +29,14 @@ states, keep fewer layers, and never make the page wait.
   screen: `window.__mantelNarrow` in its page is how many states it keeps.
 - **A look across the house that is no screen's need** runs in `hkShell.unrecorded(fn)`; one that needs every state asks
   `hkShell.wholeHouse()` first.
+- **A walk that has to happen happens once a snapshot.** A snapshot's states and its registry are new objects whenever
+  anything in them changes, and never changed in place (mantel-host.js `_publish`; Home Assistant's `hass` the same), so
+  what a walk of one found is kept with it (a `WeakMap` on `client.states` or `client.entities`) and is the answer a walk
+  would give. The Side Pane's domains, the dishwasher (which, finding none, walked every sensor at every look), the
+  calendars, the weather, the strategy's domain index and the action blocks each walked again every time they were
+  asked: about a second of a busy screen's start at 4x CPU, and a 640 ms task (2026-12-01, the performance pass). A
+  walk inside a card's told phase still reads what it read (hk-grid-math.js `own`). `Object.keys` of the states is
+  dearer than it looks: in Mantel they are a Proxy.
 - **Nothing widens the feed and leaves it wide.** A navigation, an idle return or a sheet that asks for more gives it
   back when it is done.
 - **A shipped file is asked for under the build's id** (`hkV(url)`), never `no-cache`: a picture asked for again at
