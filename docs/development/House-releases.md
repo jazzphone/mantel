@@ -1532,3 +1532,14 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   channels and the Apple TV alerts camera), `/api/app/vacuums` follows Hidden Accessories (Status & Chips' vacuums),
   `/api/app/power`'s circuits carry their glyph and color.
 - Healthy about 35 s after the recreate; no "Traceback" or "ERROR" in Mantel's log; disk 49%.
+
+## Hotfix 0.1.171-main.4e7a86e89 (2026-12-01)
+
+- The owner: "yes, push to main, and hotfix to the house". `packaging/lxc/mantel-hotfix.sh 4e7a86e8` over
+  `0.1.171-main.38fad96b2` (read from `docker ps` first; main beyond it carried only that hotfix's record): the
+  performance pass -- whole-house walks once a snapshot, the Side Pane keeping a drawing that would come out the same,
+  the sky's textures and the icon tables under the build's id, and three holders of pages that had been left (a row's
+  document listeners, the sky's re-aim timer, the art data's callbacks). `tools/ci.py full` passed on the commit.
+  The measures are in [Performance baseline](Performance-baseline.md); none yet from a tablet.
+- Healthy about 30 s after the recreate; Home Assistant, Music Assistant, HK Frontend and Mantel Link connected; no
+  "Traceback" or "ERROR" in Mantel's log; disk 49%, build cache empty.
