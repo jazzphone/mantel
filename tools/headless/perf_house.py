@@ -13,7 +13,7 @@ Two Home Grid screens, plus `--noise` synthetic power sensors (3,000: a real hou
 no room, as a real house's diagnostics are):
   perf-typical  Starter A (Tap Weight), the tab bar, Swipe Between Pages on
   perf-busy     Starter C (glance cards, cameras, the thermostat) for the tablet's room, a Side Pane of eight sections on Home,
-                Pre-rendered Bright Glass (the house's tablets' look), music playing with cover art, Swipe Between Pages and
+                Pre-rendered Bright Glass (the house's tablets' look; `--glass flat` for Flat, the Kitchen tablet's), music playing with cover art, Swipe Between Pages and
                 the Pages screen on
 
 The control port (`--ctl`, loopback):
@@ -50,7 +50,7 @@ def build(tree: Path, out: Path) -> Path:
     return out
 
 
-def screens(gallery, home_grid) -> dict:
+def screens(gallery, home_grid, glass: str = "bright_pre") -> dict:
     H = gallery.HOUSE
     scenes = [e for e in H if e.startswith("scene.")]
     rooms = [r for r, _, _ in gallery.ROOMS]
@@ -61,11 +61,11 @@ def screens(gallery, home_grid) -> dict:
     eight = [{"kind": k} for k in ("clock", "weather", "calendar", "now_playing", "security", "timers", "climate", "people")]
     bar = {"pages": [], "headers": {"home": True}, "menu_custom": True, "menu": "tabbar", "home_style": "grid", "swipe_pages": "on"}
     return {"perf-typical": {**bar, "title": "Typical", "home_grid": typical},
-            "perf-busy": {**bar, "title": "Busy", "home_grid": busy, "pages_screen": {"show": "on"}, "glass": "bright_pre",
+            "perf-busy": {**bar, "title": "Busy", "home_grid": busy, "pages_screen": {"show": "on"}, "glass": glass,
                           "side_pane": {"side": "right", "dashboard": {"show": "home", "sections": eight}}}}
 
 
-async def serve(built: Path, port: int, ctl: int, noise: int):
+async def serve(built: Path, port: int, ctl: int, noise: int, glass: str = "bright_pre"):
     import gallery
     import mantel_server.config as mcfg
     from aiohttp import web
@@ -84,7 +84,7 @@ async def serve(built: Path, port: int, ctl: int, noise: int):
             "friendly_name": f"Synthetic {i}", "unit_of_measurement": "W", "device_class": "power", "state_class": "measurement"}))
     mp = H["media_player.living_room"]
     H["media_player.living_room"] = (mp[0], (mp[1][0], {**mp[1][1], "entity_picture": "/hk/landscapes/01.webp"}))
-    gallery.SETTINGS["boards"].update(screens(gallery, home_grid))
+    gallery.SETTINGS["boards"].update(screens(gallery, home_grid, glass))
     app, cookie = await gallery.build(Path(tempfile.mkdtemp(prefix="mantel-perf-")), showcase=True, real_model=True)
     hub = app["hub"]
     server = TestServer(app, port=port)
@@ -184,6 +184,7 @@ def main():
     ap.add_argument("--port", type=int, default=8811)
     ap.add_argument("--ctl", type=int, default=8812)
     ap.add_argument("--noise", type=int, default=3000)
+    ap.add_argument("--glass", default="bright_pre", help="perf-busy's look (flat: the Kitchen tablet's)")
     a = ap.parse_args()
     tree = Path(a.tree).resolve()
     # (the checkout's own server and tools, ahead of whatever the venv installed: a worktree measures its own code)
@@ -191,7 +192,7 @@ def main():
     # (a --build folder already there is served as it is; one not there yet is built into)
     out = Path(a.build) if a.build else Path(tempfile.mkdtemp(prefix="mantel-perf-build-")) / "out"
     built = out if (out / "web").is_dir() else build(tree, out)
-    asyncio.run(serve(built, a.port, a.ctl, a.noise))
+    asyncio.run(serve(built, a.port, a.ctl, a.noise, a.glass))
 
 
 if __name__ == "__main__":

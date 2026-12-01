@@ -39,10 +39,10 @@ def plan(screens):
     return out
 
 
-def start_house(tree: Path, port: int):
+def start_house(tree: Path, port: int, glass: str = "bright_pre"):
     """perf_house.py for `tree` on `port` (its control port one above): (process, {origin, cookie, ctl})."""
     env = dict(os.environ, PYTHONPATH=f"{tree}:{tree / 'hosts/server'}")
-    p = subprocess.Popen([sys.executable, str(HERE / "perf_house.py"), "--tree", str(tree), "--port", str(port), "--ctl", str(port + 1)],
+    p = subprocess.Popen([sys.executable, str(HERE / "perf_house.py"), "--tree", str(tree), "--port", str(port), "--ctl", str(port + 1), "--glass", glass],
                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env, cwd=tree)
     line = p.stdout.readline()
     if not line.startswith("{"):
@@ -140,6 +140,7 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--screens", default="perf-busy,perf-typical")
     ap.add_argument("--soak", type=int, default=0)
+    ap.add_argument("--glass", default="bright_pre", help="perf-busy's look (perf_house.py --glass)")
     ap.add_argument("--summary")
     a = ap.parse_args()
     if a.summary:
@@ -148,7 +149,7 @@ def main():
         raise SystemExit("perf_matrix.py: needs --base, --cand and PLAYWRIGHT_PATH (and NODE)")
     houses, procs = {}, []
     for who, tree, port in (("base", a.base, 8811), ("cand", a.cand, 8821)):
-        p, h = start_house(Path(tree).resolve(), port)
+        p, h = start_house(Path(tree).resolve(), port, a.glass)
         procs.append(p)
         houses[who] = h
     only = {x for x in a.only.split(",") if x}

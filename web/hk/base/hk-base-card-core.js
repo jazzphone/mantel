@@ -185,7 +185,34 @@
         p + ' :focus-visible:not([tabindex="-1"]){outline:2px solid var(--hk-accent,#0a84ff);outline-offset:3px}' +
         p + ' [tabindex="-1"]:focus{outline:none}';
     }
-    var FLAT_ROOTS = new Set();
+    // THE FLAT LOOK'S ROOTS, re-toned when the look changes (syncFlat), held weakly (2026-12-01, the follow-up): a strong Set
+    // let go of what had left the page only at a look change, so on a Flat screen every plate a session ever drew stayed.
+    // A WeakRef each, the dead ones dropped as the list doubles; where there is no WeakRef, a plain Set as before.
+    var FLAT_ROOTS = typeof WeakRef === 'function' ? weakRoots() : new Set();
+    function weakRoots() {
+      /** @type {any[]} */ var refs = [];
+      var at = 64, has = new WeakMap();
+      return {
+        add: function (/** @type {any} */ el) {
+          if (has.has(el)) return;
+          var r = new WeakRef(el);
+          has.set(el, r);
+          refs.push(r);
+          if (refs.length >= at) { refs = refs.filter(function (x) { return !!x.deref(); }); at = Math.max(64, refs.length * 2); }
+        },
+        delete: function (/** @type {any} */ el) {
+          var r = has.get(el);
+          if (!r) return false;
+          has.delete(el);
+          refs = refs.filter(function (x) { return x !== r; });
+          return true;
+        },
+        forEach: function (/** @type {(el: any) => void} */ fn) {
+          refs.slice().forEach(function (r) { var el = r.deref(); if (el) fn(el); });
+        },
+        get size() { return refs.filter(function (x) { return !!x.deref(); }).length; }
+      };
+    }
     // A SHEET FLAT ON ITS OWN (the Home block's Sheet option, 2026-11-13, the owner: "the main goal is to make it easier on the
     // tablet to run"): `hk-flat-force` (light or dark) on an element makes it and everything inside it Flat whatever the screen
     // wears. Looked up once a card is in the page (it never moves between sheets) and kept; null where none says so.
@@ -967,10 +994,17 @@
     // not on the hope that some unrelated state changes soon. A card on a cached,
     // detached view catches up on its next state push, because its _hkGen is behind.
     var GEN = { n: 0 };
+    // (the cards gone are let go as the list doubles, not only at the next module or setting: every card a session ever made
+    // stayed in it, a WeakRef each, ~110 a soak cycle on the busy screen -- 2026-12-01)
+    var liveAt = 64;
     function track(el) {
       if (el._hkTracked || typeof WeakRef !== 'function') return;
       el._hkTracked = true;
       ST.LIVE.push(new WeakRef(el));
+      if (ST.LIVE.length >= liveAt) {
+        ST.LIVE = ST.LIVE.filter(function (r) { return !!r.deref(); });
+        liveAt = Math.max(64, ST.LIVE.length * 2);
+      }
     }
 
     // THE SHARED BLUR'S MEMBERS (look.glass = blur; modules/hk-glass.js). A card

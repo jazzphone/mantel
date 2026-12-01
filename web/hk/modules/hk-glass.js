@@ -526,19 +526,6 @@
       into.insertBefore(layer, into.firstChild);
     }
     layer._hkOverlay = overContent(layer);
-    // (a frost picture placed by hand follows its scroller: a pager's track paging, a row scrolled sideways)
-    if (typeof anchor.addEventListener === 'function' || anchor === DOC) {
-      var placing = 0;
-      (anchor === DOC ? window : anchor).addEventListener('scroll', function () {
-        if (!(FROST || byHand(layer)) || placing) return;
-        placing = requestAnimationFrame(function () {
-          placing = 0;
-          if (!layer.isConnected) return;
-          var m = rides(layer) ? alongOf(layer) : null;
-          frostPlaceAll(layer, m, m ? viewOf(layer) : null);
-        });
-      }, { passive: true });
-    }
     preDress(layer);
     return layer;
   }
@@ -1131,13 +1118,19 @@
     if (fading) fading.forEach(function (m) { if (m.fromUrl === u) used = true; });
     return used;
   }
+  // (ONE LOOK A PICTURE, however many ask: each ask for a picture still in use started its own chain of looks, every second
+  // for as long as it stayed in use -- 35 pending at a soak's fifth cycle, 80 at its fifteenth, each walking every layer)
+  var freeing = new Set();
   function freePic(u) {
-    if (!u) return;
-    setTimeout(function () {
-      if (inUse(u)) { if (active) freePic(u); return; }
+    if (!u || freeing.has(u)) return;
+    freeing.add(u);
+    var look = function () {
+      if (inUse(u)) { if (active) setTimeout(look, Math.max(PRE_FADE, FADE_MS, PRE_AHEAD) + 100); else freeing.delete(u); return; }
+      freeing.delete(u);
       pics.delete(u);
       try { URL.revokeObjectURL(u); } catch (e) { /* gone */ }
-    }, Math.max(PRE_FADE, FADE_MS, PRE_AHEAD) + 100);
+    };
+    setTimeout(look, Math.max(PRE_FADE, FADE_MS, PRE_AHEAD) + 100);
   }
   function remember(path, url) {
     var was = cache.get(path);
@@ -1180,7 +1173,13 @@
         if (!same) { was.remove(); return; }
         requestAnimationFrame(function () {
           img.style.opacity = '1';
-          var gone = false, drop = function () { if (gone) return; gone = true; was.remove(); };
+          // (its listener taken off either way: `once` goes only when the fade reports, and a fade that never does -- a
+          // layer off the stage -- kept it on the new picture, holding the old one, which held the one before it...)
+          var gone = false, drop = function () {
+            if (gone) return; gone = true;
+            if (img.removeEventListener) img.removeEventListener('transitionend', drop);
+            was.remove(); was = null;
+          };
           if (img.addEventListener) img.addEventListener('transitionend', drop, { once: true });
           setTimeout(drop, ms + 250);
         });
@@ -1374,7 +1373,26 @@
       anchor.style.position = 'relative';
       anchor._hkGlassPos = posWas;
     }
-    rec = { layers: [], posWas: posWas };
+    rec = { layers: [], posWas: posWas, scroll: null };
+    // (a frost picture placed by hand follows its scroller: a pager's track paging, a row scrolled sideways). ONE LISTENER
+    // FOR THE ANCHOR, let go with it (dropLayer): one a layer, never removed, kept every layer the anchor ever had -- and
+    // each layer its picture -- for as long as the anchor lived (a pager's track, the soak, 2026-12-01)
+    var on = anchor === DOC ? window : anchor;
+    if (typeof on.addEventListener === 'function') {
+      var placing = 0, r = rec;
+      rec.scroll = function () {
+        if (placing) return;
+        placing = requestAnimationFrame(function () {
+          placing = 0;
+          r.layers.forEach(function (layer) {
+            if (!layer.isConnected || !(FROST || byHand(layer))) return;
+            var m = rides(layer) ? alongOf(layer) : null;
+            frostPlaceAll(layer, m, m ? viewOf(layer) : null);
+          });
+        });
+      };
+      on.addEventListener('scroll', rec.scroll, { passive: true });
+    }
     layers.set(anchor, rec);
     if (ro && anchor !== DOC) ro.observe(anchor);
     return rec;
@@ -1383,6 +1401,7 @@
     var rec = layers.get(anchor);
     if (!rec) return;
     rec.layers.forEach(function (l) { l.remove(); });
+    if (rec.scroll) (anchor === DOC ? window : anchor).removeEventListener('scroll', rec.scroll, { passive: true });
     // (only our own `relative`: a page the swipe has made `fixed` meanwhile keeps it -- the swipe puts it back)
     if (rec.posWas !== null && anchor !== DOC) {
       if (anchor.style.position === 'relative') anchor.style.position = rec.posWas;

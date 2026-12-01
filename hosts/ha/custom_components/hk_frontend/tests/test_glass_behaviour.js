@@ -66,6 +66,10 @@ E.prototype.setAttribute = function (k, v) { this.attrs[k] = String(v); };
 E.prototype.getAttribute = function (k) { return k in this.attrs ? this.attrs[k] : null; };
 E.prototype.hasAttribute = function (k) { return k in this.attrs; };
 E.prototype.remove = function () { if (this.parentNode) this.parentNode.removeChild(this); };
+// (listeners kept, so a test can see what an element still holds)
+E.prototype.addEventListener = function (t, f) { var L = this._l || (this._l = {}); (L[t] = L[t] || []).push(f); };
+E.prototype.removeEventListener = function (t, f) { if (this._l && this._l[t]) this._l[t] = this._l[t].filter(function (x) { return x !== f; }); };
+function heard(el, t) { return (el && el._l && el._l[t] || []).length; }
 Object.defineProperty(E.prototype, 'isConnected', { get: function () {
   for (var n = this; n; n = n.nodeType === 11 ? n.host : n.parentNode) if (n === DOCUMENT_NODE) return true;
   return false;
@@ -456,6 +460,15 @@ ok('a change (a new page, a new cover, rain) fades in quickly', pl.every(functio
    imgsOf(pl[0]).map(function (i) { return i.style.transition; }));
 advance(900);
 ok('...done in well under a second', pl.every(function (l) { var i = imgsOf(l); return i.length === 1 && i[0].src === 'blob:three'; }));
+// LET GO (2026-12-01, the soak): a fade that never reports (here, as on a layer off the stage) left its `transitionend`
+// listener on the new picture, holding the old one, which held the one before it; and every layer an anchor ever had kept
+// a scroll listener of its own on the anchor
+ok('a fade that never reported: its listener goes with the backstop, so the picture holds no older one',
+   pl.every(function (l) { return imgsOf(l).every(function (i) { return heard(i, 'transitionend') === 0; }); }));
+var anchorsOf = function (ls) { var out = []; ls.forEach(function (l) { var a = l.parentNode && (l.parentNode.host || l.parentNode); if (a && out.indexOf(a) < 0) out.push(a); }); return out; };
+var an10 = anchorsOf(pl);
+ok('one scroll listener an anchor, however many layers it holds', an10.length > 0 && an10.every(function (a) { return heard(a, 'scroll') === 1; }),
+   an10.map(function (a) { return heard(a, 'scroll'); }));
 var r10 = row(V10.grid, 500);
 r10._cs.transform = 'translateY(24px) scale(0.98)';  // a sheet sliding in: a fixed background under it is out of line
 add(r10, card({ x: 20, y: 507, w: 192, h: 70 })); advance(300);
@@ -468,6 +481,7 @@ G._pre.show('blob:three'); setLook('blur'); advance(300);
 ok('back to Shared Layer: the layers are rebuilt, live, no pictures anywhere',
    G.stats().active && !G.stats().pre && layersIn(V10.v).every(live) && layersIn(V10.v).length > 0);
 V10.v.remove(); Array.from(GL).forEach(leave); advance(300);
+ok('...and none once the anchor\'s layers are let go', an10.every(function (a) { return heard(a, 'scroll') === 0; }), an10.map(function (a) { return heard(a, 'scroll'); }));
 document.createElement = mkEl;
 
 // ---------------------------------------------------------------------------
