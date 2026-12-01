@@ -277,8 +277,12 @@
       if (this._dragOff) { this._dragOff(); this._dragOff = null; }
     }
 
+    // ONLY WHILE IT IS IN THE PAGE (2026-12-01, the performance pass's soak): a row is configured, and so built, before it is
+    // put anywhere, and again after its page has gone -- wired then, its listeners stayed on document with no disconnect to
+    // take them off, and held the row and every card of its page: about 560 nodes kept for each Home -> Lights -> Home by tab,
+    // for as long as the tablet ran. connectedCallback wires it when the row arrives.
     _wireDrag() {
-      if (this._dragOff) { return; }                 // already wired
+      if (this._dragOff || !this.isConnected) { return; }    // already wired; not in the page
       var row = this._root.querySelector('.row');
       if (row) { this._wireMouseDrag(row); }
     }

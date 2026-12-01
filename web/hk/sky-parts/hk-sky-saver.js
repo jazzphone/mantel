@@ -90,20 +90,32 @@
     // the loop is past its streak (which shows only at the loop's start) -- so a
     // sky the saver holds between slides can never move one mid-flight. A few
     // looks a minute: often while it runs, seldom while it is held.
+    // HELD WEAKLY (2026-12-01, the performance pass's soak): a sky made for a page that was let go before it was ever shown
+    // was never connected, so its timer looked again every 15 s for the life of the tablet's page -- and kept the whole sky,
+    // and the page under it, one more for each such page. The timer holds the elements weakly now: a sky in the page, or one
+    // the screensaver holds between slides, is still there and still re-aimed; one nothing else holds goes, and so does its
+    // timer. (`aim` is handed the element, and made outside any drawing, so it holds none of its own.)
     function reaim(el, anim, period, aim) {
       var ms = period * 1000, seen = false, done = null;
       var RUN = Math.min(5000, ms / 4), HELD = 15000;
+      var weak = typeof WeakRef === 'function', elRef = weak ? new WeakRef(el) : null, animRef = weak ? new WeakRef(anim) : null;
+      if (weak) { el = null; anim = null; }
       function tick() {
-        if (!el.isConnected) { if (!seen) setTimeout(tick, HELD); return; }   // rebuilt: stop
+        var e = elRef ? elRef.deref() : el, an = animRef ? animRef.deref() : anim;
+        if (!e || !an) return;                                                      // let go: nothing else held it
+        if (!e.isConnected) { if (!seen) setTimeout(tick, HELD); return; }   // rebuilt: stop
         seen = true;
-        var a = anim.getAnimations ? anim.getAnimations()[0] : null;
+        var a = an.getAnimations ? an.getAnimations()[0] : null;
         var t = a && a.playState === 'running' && a.effect ? a.effect.getComputedTiming() : null;
         if (!t || typeof t.progress !== 'number') { setTimeout(tick, HELD); return; }   // hidden or held
-        if (t.currentIteration !== done && t.progress > 0.1 && t.progress < 0.9) { done = t.currentIteration; aim(); }
+        if (t.currentIteration !== done && t.progress > 0.1 && t.progress < 0.9) { done = t.currentIteration; aim(e); }
         setTimeout(tick, RUN);
       }
       setTimeout(tick, RUN);
     }
+    // (made here, not where a sky is drawn: a function made there shares that drawing's scope, and would hold its layer)
+    function meteorAimNow(ss) { meteorAim(ss, Math.random); }
+    function fireworkAimNow(e) { fireworkAim(e, Math.random); }
     function meteorAim(ss, rnd) {
       var right = rnd() < 0.5, a = 16 + rnd() * 24;
       ss.style.left = (right ? 8 + rnd() * 52 : 40 + rnd() * 52).toFixed(1) + '%';
@@ -145,7 +157,7 @@
         meteorAim(ss, rnd);
         if (!mc) return;                   // Off: drawn for the streams after, never shown
         if (mc !== 1) lvCycleOn(i, host, 'hk-meteor', md0, mc, '--md');
-        reaim(ss, i, md, function () { meteorAim(ss, Math.random); });
+        reaim(ss, i, md, meteorAimNow);
         ss.appendChild(i);
         host.appendChild(ss);
       });
@@ -203,7 +215,7 @@
         fireworkAim(e, rnd);
         if (!fc) return;                   // Off: drawn, never shown
         if (fc !== 1) lvCycleOn(e, host, 'hk-fw', fd0, fc, '--fd');
-        reaim(e, e, fd, function () { fireworkAim(e, Math.random); });
+        reaim(e, e, fd, fireworkAimNow);
         host.appendChild(e);
       });
     }

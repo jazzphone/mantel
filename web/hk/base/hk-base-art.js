@@ -9,12 +9,17 @@
   (window.hkBaseParts = window.hkBaseParts || {})['hk-base-art'] = function (K) {
     var ARTJ = K.ARTJ;
 
+    // (A CALLER IS KEPT ONLY UNTIL THE ONE FETCH HAS ANSWERED, 2026-12-01, the performance pass's soak: each was kept for
+    // good, and each holds its card -- every visit to the Power or Security page added one, and the page it was drawn on
+    // stayed in memory with it. Nothing calls them after that answer: one fetch a page load.)
     function artJson(base, fn) {
       var a = ARTJ[base];
+      if (a && a.json && a.settled) { fn(a.json); return; }
       if (a && a.json) { fn(a.json); a.fns.push(fn); return; }
       if (!a) {
-        a = ARTJ[base] = { fns: [], json: null };
+        a = ARTJ[base] = { fns: [], json: null, settled: false };
         var key = 'hk-art:' + base, kept = null;
+        var settle = function () { var w = a.fns; a.fns = []; a.settled = true; return w; };
         try { kept = JSON.parse(window.localStorage.getItem(key) || 'null'); } catch (e) { kept = null; }
         if (kept) a.json = kept;
         (typeof fetch === 'function' ? fetch(base + 'art.json', { cache: 'no-cache' }) : Promise.reject(new Error('no fetch')))
@@ -22,11 +27,11 @@
           .then(function (t) {
             var j = JSON.parse(t), same = a.json && JSON.stringify(a.json) === JSON.stringify(j);
             try { window.localStorage.setItem(key, t); } catch (e) { /* full or private: next load asks again */ }
-            if (same) return;
+            if (same) { settle(); return; }
             a.json = j;
-            a.fns.slice().forEach(function (f) { f(j); });
+            settle().forEach(function (f) { f(j); });
           }).catch(function () {
-            if (a.json) return;                 // the kept copy stands
+            if (a.json) { settle(); return; }   // the kept copy stands
             var w = a.fns; delete ARTJ[base];
             w.forEach(function (f) { f(null); });
           });

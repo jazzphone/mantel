@@ -52,6 +52,15 @@ steps = []; made = [];
 var rowChild = Row.prototype._createCard.call({ client: client }, cfg);
 ok('hk-row makes its children through it (hui-card in HA)', rowChild.tagName === 'hui-card' && steps.join() === 'hass,preview,config,load' &&
    rowChild.config === cfg, steps);
+// A ROW BUILT BEFORE IT IS IN THE PAGE (2026-12-01, the performance pass's soak): its mouse drag goes on document only once
+// it is connected -- wired as it was configured, the listeners outlived a page let go and held every card of it
+var wired = 0, rowStub = { isConnected: false, _dragOff: null, _root: { querySelector: function () { return {}; } },
+  _wireMouseDrag: function () { wired++; this._dragOff = function () {}; } };
+Row.prototype._wireDrag.call(rowStub);
+ok('a row configured before it is in the page puts nothing on document', wired === 0, wired);
+rowStub.isConnected = true;
+Row.prototype._wireDrag.call(rowStub); Row.prototype._wireDrag.call(rowStub);
+ok('...in the page it is wired, once', wired === 1, wired);
 var Live = customElements.get('hk-camera-live-card');
 steps = []; made = [];
 var still = Live.prototype._card.call({ client: client, _config: { entity: 'camera.x' } }, false);
