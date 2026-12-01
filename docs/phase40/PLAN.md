@@ -1,6 +1,8 @@
 # Phase 40: Mantel on the iPad and the Apple TV (plan, 2026-12-01)
 
-**Status: a plan. Nothing built. The decisions at the end are the owner's; step 0 needs the owner at an Apple TV.
+**Status: built 2026-12-01 (Build log, at the end): the Apple TV app, its Top Shelf, the Apple Watch app and the iPhone
+and iPad additions on mantel-ios main (960b73f), uploaded to TestFlight; the live camera route on this repository's main,
+NOT on the house (a hotfix needs the owner's OK). Step 0 on a real Apple TV still to do.
 Mockups of the TV's Home and Cameras (decision 8): the private canvas "Mantel for Apple TV — Home and Cameras",
 https://claude.ai/artifact/UikwafCoC1uN6bFqryv1Jb (2026-12-01; Home A tiles, Home B words and a hero camera, Home A
 quiet at night; the camera grid, one camera full screen, Picture in Picture).**
@@ -83,6 +85,12 @@ the app: turn the screen off (the Sleep Screen draws black at the lowest brightn
 - `tools/testflight.py` learns `--tv` (an `appletvos` archive, uploaded as a tvOS build of the same app).
 
 ### B2. Signing a TV in (server + TV): the device grant
+
+**Superseded (2026-12-01, built instead):** the owner chose the TV signs in AS THE PERSON (decision 2), and a server
+change would need a house hotfix, so the iPhone hands the TV a pairing code of its own over the home network
+(MantelKit `HandOff`: a committed key, six digits both screens show, the `mantel://pair` link sealed with ECDH +
+AES-GCM; the iPhone's web view makes the code with `POST /api/app/pairing`). Nothing below is built; it stays the
+plan for a TV added from any browser.
 
 RFC 8628's device authorization grant, on top of phase 10's tokens and DPoP:
 
@@ -179,10 +187,15 @@ release waits for the owner's OK for that release.
 ## Decisions for the owner
 
 1. **A wall-mounted iPad (A2):** build it in this phase (recommended if an iPad will hang on a wall), later, or no.
+   **As built:** Use as a Wall Tablet… in the app's menu (claim code; screen stays on, no Face ID lock).
 2. **Who a TV is:** **a device with its own role, "Apple TV"** (recommended: anyone in the room holds the remote, so
    it shouldn't be the person who added it), or the person who approved it.
+   **Answered (2026-12-01): the person** ("sign in as me, to not confuse the user"). The Watch likewise.
 3. **What a TV may do:** view only; **view plus a short list: scenes, lights, a lock with a confirmation, never the
    alarm** (recommended); or whatever its role allows. And: music (MA) on the TV, yes or no?
+   **As built (the owner: "build the app fully"):** the recommended list (scenes, lights, locks and garage doors with a
+   confirmation, a leak's Turn Off Water, thermostats, fans, a laundry Done's Clear, Now Playing's pause; never the
+   alarm), and Now Playing on Home; no music browsing on the TV.
 4. **The glance:** keep, drop or add to B4 1's list.
    **Answered (2026-12-01), from Home A's review:** add a row of scenes (Movie Time, Good Night...); every plate and
    row is a focus target and a click opens its page or sheet, or asks first ("Close Garage Door?"); the next calendar
@@ -192,8 +205,32 @@ release waits for the owner's OK for that release.
    Water"), the time moving to the tab bar's left: never full screen ("a user may use the app to look around at
    what's going on"). No in-app doorbell takeover: the app is rarely open when it rings (phase 31 covers that).
 5. **Staying on:** **the tvOS screensaver as for any app** (recommended), or the glance kept on while Home is in front.
+   **As built:** the screensaver, as for any app.
 6. **Which Apple TVs** get it first (step 0 runs on one).
 7. **The oldest tvOS** to support: the newest that every one of the house's Apple TVs runs (step 0 reads them).
 8. **Mockups first** for the TV's Home and Cameras (recommended, as phase 36), or build from this plan and adjust.
    **Answered (2026-12-01): mockups made; the owner chose Home A** (the glance tiles: "Go with Home A ... Looks
    great!"). Home B is not built.
+
+## Build log (2026-12-01)
+
+The owner: "Go ahead and build the app fully ... push the full app bundle with iPad and tvOS, iOS, CarPlay, HomeView,
+even Apple Watch to TestFlight." Built by the lead session with six agents in parallel worktrees (TV Home, TV Cameras
+and Top Shelf, the other TV pages, the Watch app, the iPhone and iPad side: Sonnet 5.5 high; this repository's camera
+route: Opus 5.5).
+
+| Where | What |
+|---|---|
+| mantel-ios `MantelKit` | builds for tvOS and watchOS; `HandOff` (the iPhone→TV sign-in), `Glance` + `GlanceLoader` (what Home and the Watch show), `GlanceSample` (a made-up house: `-MantelSample YES`) |
+| mantel-ios `MantelTV` | the session, the theme from the mockups, tvOS's tab bar; Home (Home A with the owner's additions, the safety plate, the quiet night), Cameras (grid, full screen with the camera's light and lock, Picture in Picture from stills or the live route), Security, Climate, Energy, Timeline, Settings (Sign Out) |
+| mantel-ios `MantelTVTopShelf` | the cameras' stills above the app's icon, each opening that camera |
+| mantel-ios `MantelWatch` | Alert, Security, Scenes, On Now, Cameras; signed in by the iPhone over WatchConnectivity (`mantel.pair`) |
+| mantel-ios `Mantel` | Add Apple TV, Set Up Apple Watch, Use as a Wall Tablet, the iPad pass (Escape closes sheets, readable form widths) |
+| mantel-ios tools | `make_tv_icons.py` (the layered TV icon from the fireplace), `testflight.py --tv`; the TV and Watch sign by hand in Release (App Store profiles "Mantel TV App Store", "Mantel TV Top Shelf App Store", "Mantel Watch App Store", made 2026-12-01; tvOS added to the "Mantel Smart Home" record) |
+| this repository | `POST /api/app/camera/stream` (B3, above): NOT on the house |
+
+Checked: every TV page, the Watch's pages and the iPhone sheets in the Simulators on the sample house, at their real
+sizes; a spacing pass measured each TV page's margins (80 pt) and kept lit rows apart (the owner: "the unlocked doors
+are super close together"); MantelKit's tests; the iPhone app's pairing link and wall-tablet claim against
+`tools/app_dev_server.py`. Not checked: anything on a real Apple TV or Watch (step 0), the hand-offs end to end, remote
+and Digital Crown input, Picture in Picture, the Top Shelf, the live route on a camera.
