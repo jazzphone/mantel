@@ -70,8 +70,10 @@ SIGNED_OUT = frozenset({
     "/api/app/timeline/summary", "/api/app/timers", "/api/app/todo", "/api/app/tv/icon", "/api/app/tvs",
     "/api/app/vacuums", "/api/app/vacuums/clean", "/api/app/weather", "/api/app/vacuums/history",
     "/api/app/energy/period", "/api/app/water", "/api/app/batteries",
-    "/api/app/laundry/history"})
-# /go2rtc/key/: a Live TV stream's own key (cameras/stream_keys.py), what an AirPlayed screen plays it by
+    "/api/app/laundry/history",
+    # the Apple TV app's live camera (apps/app_camera_stream.py, phase 40 B3)
+    "/api/app/camera/stream"})
+# /go2rtc/key/: a Live TV stream's or a camera's own key (cameras/stream_keys.py): an AirPlayed screen, the Apple TV app
 SIGNED_OUT_PREFIXES = frozenset({"/mcp/preview/", "/go2rtc/key/"})
 # what opens a stream in a handler's own source (R5): a heuristic over text, stated as one
 STREAM_MARKS = re.compile(r"\b(?:web\.)?(?:StreamResponse|WebSocketResponse|FileResponse)\(|\.prepare\(|"

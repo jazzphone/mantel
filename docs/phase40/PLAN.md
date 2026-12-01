@@ -114,6 +114,16 @@ stream (`cameras/stream_keys.py`, `/go2rtc/key/<key>/`) already solves that for 
   audio, and two `#audio` on one go2rtc stream drop the picture) is step 0's finding. A camera that can't play live
   shows its still, refreshed.
 
+**Built (2026-12-01, branch `tv-camera-stream`, not on the house):** `POST /api/app/camera/stream` {`id`, `quality:
+main|low`} -> `{url: "/go2rtc/key/<key>/api/stream.m3u8?src=<stream>&mp4", expires_in: 600}` (`apps/app_camera_stream.py`):
+400 for a bad body, 404 without Mantel's own go2rtc (the HA App), 403 when `Authz.may_view` refuses (the offer's question,
+asked first), 409 `not_direct` for a camera whose video isn't in Mantel's go2rtc, 503 when go2rtc can't. Every direct
+camera (and an HA camera whose Video From is Direct) plays through a derived `mantel_cam_<slug>_<quality>_hls` stream,
+Live TV's recipe (`live_tv.hls_source`: the picture copied, the sound as AAC), until step 0 says which need it. The key
+lives ten minutes; asked again by the same credential it is the same key, renewed. Each fetch holds both streams
+(`cameras_direct.hold`, 30 s); they go after the hold and the 5 s grace, and the key with them. No audit row (watching
+is not a command). Tests: `tests/test_app_camera_stream.py`.
+
 ### B4. The app
 
 Its pages, in tvOS's top tab bar. Their look comes from mockups the owner picks (decision 8), as phase 36 did for the

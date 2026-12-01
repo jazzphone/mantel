@@ -105,12 +105,13 @@ G_GET = {
     "video-rtc.js": frozenset(),
     "video-stream.js": frozenset(),
 }
-# what a Live TV stream's own key opens (stream_keys.py): its HLS playlists and segments, nothing else
+# what a Live TV stream's or a camera's own key opens (stream_keys.py): its HLS playlists and segments, nothing else
 KEYED = frozenset({"api/stream.m3u8", "api/hls/playlist.m3u8", "api/hls/segment.ts", "api/hls/segment.m4s",
                    "api/hls/init.mp4"})
 KEY_PREFIX = GO2RTC + "/key/"
-WHY_KEYED = ("a Live TV stream's own key (stream_keys.py): the address a screen is handed to play it (AirPlay) carries "
-             "it; media_proxy.keyed asks the same question as a signed-in request, as the person it was made for")
+WHY_KEYED = ("a Live TV stream's or a camera's own key (stream_keys.py): the address a screen (AirPlay) or the Apple TV "
+             "app's player is handed carries it; media_proxy.keyed asks the same question as a signed-in request, as the "
+             "person it was made for")
 
 
 def _error(status: int, code: str, service: str | None = None) -> web.Response:
@@ -488,10 +489,11 @@ class MediaProxy:
         return handle
 
     def keyed(self, up: Upstream):
-        """``/go2rtc/key/<key>/<tail>``: a Live TV stream's HLS for a screen with no Mantel session (stream_keys.py).
-        The key stands for the person it was made for: their principal, re-read, goes through the same handler and
-        authorize() as a signed-in request, limited to the key's stream. Each request holds the stream a while longer
-        (live_tv.hold): the screen keeps playing after the page that sent it is gone. A key that opens nothing: 404."""
+        """``/go2rtc/key/<key>/<tail>``: a Live TV stream's or a direct camera's HLS for a player with no Mantel session
+        (stream_keys.py). The key stands for the person it was made for: their principal, re-read, goes through the same
+        handler and authorize() as a signed-in request, limited to the key's stream. Each request holds the stream a
+        while longer (live_tv.hold, cameras_direct.hold): the screen keeps playing after the page that sent it is gone,
+        the Apple TV while it fetches. A key that opens nothing: 404."""
         inner = self.handler(up)
 
         @open_route("proxy", why=WHY_KEYED, reads="view", stream="live:media_proxy")
@@ -509,9 +511,10 @@ class MediaProxy:
             if plan is None or not up.authorize(request.app, grant.principal, plan, request):
                 self.stats[up.name]["refused"] += 1
                 return _error(404, "not_found", up.service)      # before it holds anything (the handler asks again)
-            tv = request.app.get("live_tv")
-            if tv is not None and hasattr(tv, "hold"):
-                tv.hold(grant.src)
+            for holder in ("live_tv", "cameras_direct"):          # each holds only a stream of its own
+                h = request.app.get(holder)
+                if h is not None and hasattr(h, "hold"):
+                    h.hold(grant.src)
             return await inner(request)
         return handle
 
@@ -871,7 +874,7 @@ def register(app: web.Application, hub: Any = None) -> MediaProxy | None:
             raise web.HTTPFound(_p + "/" + (f"?{request.query_string}" if request.query_string else ""))
         app.router.add_route("*", up.prefix, bare)
         if isinstance(up, Go2rtc):
-            # a Live TV stream's own key: signed out on purpose (stream_keys.py), so it comes before the open tail
+            # a Live TV stream's or a camera's own key: signed out on purpose (stream_keys.py), before the open tail
             app.router.add_get(KEY_PREFIX + "{key}/{tail:.*}", proxy.keyed(up))
             app.setdefault("public_prefixes", set()).add(KEY_PREFIX)
         app.router.add_route("*", up.prefix + "/{tail:.*}", proxy.handler(up))

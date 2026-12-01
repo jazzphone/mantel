@@ -21,8 +21,8 @@ from __future__ import annotations
 
 from aiohttp import web
 
-from . import (app_activity, app_api, app_auth, app_house, app_music, app_music_device, app_parts, app_power, app_today, app_tv,
-               app_watch)
+from . import (app_activity, app_api, app_auth, app_camera_stream, app_house, app_music, app_music_device, app_parts, app_power,
+               app_today, app_tv, app_watch)
 from .. import push
 from ..identity.guards import WHY_STATIC, open_route
 
@@ -79,3 +79,4 @@ def register(app: web.Application, hub=None) -> None:
     app_activity.register(app, hub)  # the Timeline, recent alerts and their mute
     app_house.register(app, hub)    # the vacuums and Clean Areas
     app_parts.register(app, hub)    # energy's week and month, Flowprint's fixtures, Device Care's batteries
+    app_camera_stream.register(app, hub)   # phase 40: a camera live on the Apple TV (HLS under the camera's own key)
