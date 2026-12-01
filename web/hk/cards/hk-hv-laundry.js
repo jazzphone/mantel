@@ -547,7 +547,7 @@
       }
       if (name === 'lkey') {
         var k = el.getAttribute('data-k') || '';
-        if (k === 'clear') { this._call('script', L.CLEAR, { machine: mid }); return true; }
+        if (k === 'clear') { this._call.apply(this, L.clearCall(this.client, mid)); return true; }
         var cc = L.controls(c, w.m)[k];
         if (cc) this._call(cc[0], cc[1], cc[2]);
         return true;

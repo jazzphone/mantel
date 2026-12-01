@@ -67,7 +67,11 @@ Most machines say they finished for a moment and then go back to off, and a powe
 
 It is shared as Mantel's own `sensor.laundry_done` (`machines: {id: {since, words}}`), the way the vacuum's water tank is, kept in the `laundry_done` table across a restart, and cleared through `script.laundry_done_clear {machine}` by the gateway. A machine that finished while Mantel wasn't running isn't guessed at.
 
-**HK Frontend inside Home Assistant** has no server: a machine there is Done only while it says so itself.
+**HK Frontend inside Home Assistant** reads the same Done: while Mantel runs the house and watches a machine, Mantel
+Link mirrors `sensor.laundry_done` there (Mantel's `linked/linked_house.py`, `OWN_SENSORS`), and the Clear key sends
+`mantel.clear_done {kind: laundry, machine}` (`hkLaundry.clearCall`: the script on Mantel, Mantel Link's action where
+Home Assistant has it), run by Mantel through the same gateway path as the screens' Clear. Without Mantel a machine
+there is Done only while it says so itself.
 
 ## Notifications (phase 37)
 

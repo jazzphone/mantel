@@ -506,7 +506,7 @@
       root.querySelectorAll('button[data-k]').forEach(function (/** @type {any} */ b) {
         b.addEventListener('click', function () {
           var id = b.getAttribute('data-m'), kind = b.getAttribute('data-k');
-          if (kind === 'clear') { self._call('script', L.CLEAR, { machine: id }); return; }
+          if (kind === 'clear') { self._call.apply(self, L.clearCall(self.client, id)); return; }
           var m = L.byId(self.client, id), c = m ? L.controls(self.client, m)[kind] : null;
           if (c) self._call(c[0], c[1], c[2]);
         });
@@ -539,7 +539,7 @@
         b.addEventListener('click', function (e) {
           e.stopPropagation();
           var id = b.getAttribute('data-m'), k = b.getAttribute('data-k');
-          if (k === 'clear') { self._call('script', L.CLEAR, { machine: id }); return; }
+          if (k === 'clear') { self._call.apply(self, L.clearCall(self.client, id)); return; }
           var m = L.byId(self.client, id), c = m ? L.controls(self.client, m)[k] : null;
           if (c) self._call(c[0], c[1], c[2]);
         });

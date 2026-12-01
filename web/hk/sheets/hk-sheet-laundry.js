@@ -159,7 +159,7 @@
           });
           this._root.querySelector('.clr').addEventListener('click', function () {
             var cur = self._machine();
-            if (cur) self._call('script', L.CLEAR, { machine: cur.id });
+            if (cur) self._call.apply(self, L.clearCall(self.client, cur.id));
           });
           this._art = ''; this._keys = ''; this._moreH = null;
         }

@@ -9,6 +9,9 @@ own alias (that would go round in a circle):
   music_transport, music_play_media           music commands go; refused in words when Mantel's music isn't on
   clean_areas {areas, dry_run?}               hk_core's Clean Areas over Mantel's house: the plan, then one vacuum call
                                               per robot through the gateway (a dry run only plans)
+  clear_done {kind, machine}                  Mantel's own (never an alias: HK Frontend never had it): a held Done
+                                              cleared, the Laundry's (``kind: laundry``) or the Dishwasher's, as the
+                                              Clear key on a page clears it (the same Clear script, through the gateway)
   pause_automation {entity_id, until?}        the automation off until `until` (default: the next midnight, the house's
   resume_automation {entity_id}               time) and on again then, through the gateway; resumed early on request,
                                               forgotten when someone turns it on in the meantime
@@ -38,7 +41,8 @@ log = logging.getLogger("mantel.linked_actions")
 
 MUSIC = ("music_play", "music_transfer", "music_stop", "music_transport", "music_play_media")
 DIRECT = ("clean_areas", "pause_automation", "resume_automation")      # a page's own, when the bridge is Mantel's
-SERVICES = MUSIC + DIRECT
+CLEAR_DONE = "clear_done"
+SERVICES = MUSIC + DIRECT + (CLEAR_DONE,)
 Caller = Callable[[str, str, Mapping[str, Any]], Awaitable[Any]]   # (domain, service, data) -> result, or LinkedError
 AUTOMATION = re.compile(r"^automation\.[a-z0-9_]+$")
 KEY = "automation_snoozes"
@@ -82,6 +86,10 @@ class LinkedActions:
                      users={LINKED_ACTOR}, note="Mantel Link: hk_frontend.music_*"),
                Grant(effect="allow", actions=("control",), resource_kind="feature", resource="music",
                      users={LINKED_ACTOR}, note="Mantel Link: hk_frontend.music_*")]
+        from hk_core import dishwasher as DW, laundry as LD
+        for script in (LD.CLEAR, DW.CLEAR):           # mantel.clear_done: the Clear key's own script
+            out.append(Grant(effect="allow", actions=("control",), resource_kind="entity", resource=f"script.{script}",
+                             users={LINKED_ACTOR}, note="Mantel Link: mantel.clear_done"))
         host = self.app.get("features")
         if host is not None and host.on("clean_areas"):
             for vac in sorted({v["vacuum"] for v in host.clean_coverage().get("coverage", []) if v.get("taking_part")}):
@@ -147,7 +155,22 @@ class LinkedActions:
             return flat(await self.command("hk_frontend", service, data, peer, return_response=True))
         if service in DIRECT:
             return await self.act(service, data, self.as_linked(peer))
+        if service == CLEAR_DONE:
+            return await self.clear_done(data, peer)
         raise _err("unknown_service", f"{service} is not one of Mantel's")
+
+    async def clear_done(self, data: Mapping[str, Any], peer: str | None) -> Any:
+        """``mantel.clear_done {kind: laundry | dishwasher, machine}``: the Clear key's script, through the gateway."""
+        from hk_core import dishwasher as DW, laundry as LD
+        kind, machine = data.get("kind"), data.get("machine")
+        script = {"laundry": LD.CLEAR, "dishwasher": DW.CLEAR}.get(kind) if isinstance(kind, str) else None
+        if script is None:
+            raise _err("invalid", "kind: laundry or dishwasher")
+        if not isinstance(machine, str) or not 0 < len(machine) <= 255:
+            raise _err("invalid", "machine: the machine's id")
+        if self.app.get("laundry" if kind == "laundry" else "dishwasher") is None:
+            raise _err("not_set_up", f"Mantel has no {kind} here; nothing was cleared")
+        return flat(await self.command("script", script, {"machine": machine}, peer, return_response=True))
 
     def as_linked(self, peer: str | None) -> Caller:
         """The engines' hands when Home Assistant forwarded the action: ``mantel:linked``'s gateway."""

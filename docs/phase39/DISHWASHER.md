@@ -118,8 +118,12 @@ The Done latch, the block and the sheet are Laundry's, shared rather than copied
 A card reads its states when told: Mantel's `sensor.hk_dishwasher`, the watts, the leak sensor and the energy sensor it was found
 through (so a narrowed screen keeps it). The server does the watching; no card reads history.
 
-**HK Frontend inside Home Assistant** has no server: there it shows Running or Off from the watts and the leak, no
-phase, Done or time left.
+**HK Frontend inside Home Assistant** reads the same as a page on Mantel: while Mantel runs the house, Mantel Link
+mirrors `sensor.hk_dishwasher` there with every change (Mantel's `linked/linked_house.py`, `OWN_SENSORS`; only
+while Mantel watches a dishwasher), and Clear sends `mantel.clear_done {kind: dishwasher, machine}`
+(`hkDishwasher.clearCall`). Home Assistant's copy coming back to Mantel is ignored (`ha/state.py`: Mantel's own ids are
+never Home Assistant's). With no Mantel at all it shows Running or Off from the watts and the leak, no phase, Done or
+time left.
 
 ## No integration
 

@@ -344,10 +344,17 @@
     return !!D.open(null, { name: d.name, icon: glyph() }, { panel: { tag: 'hk-detail-dishwasher', config: { machine: d.id } } });
   }
 
+  // THE CLEAR KEY'S CALL [domain, service, data], as hkLaundry.clearCall: the script on Mantel, mantel.clear_done
+  // inside Home Assistant (Mantel Link mirrors sensor.hk_dishwasher there; the script is Mantel's alone)
+  function clearCall(client, id) {
+    var sv = client && client.services;
+    return sv && sv.mantel && sv.mantel.clear_done ? ['mantel', 'clear_done', { kind: 'dishwasher', machine: id }]
+      : ['script', CLEAR, { machine: id }];
+  }
   global.hkDishwasher = {
     shown: shown, keys: keys, facts: facts, settingsOf: settingsOf, trace: trace,
     STATES: STATES, RUNNING: RUNNING, ROLES: ROLES, NAMES: NAMES, KIND_NAMES: KIND_NAMES, STEP_COLORS: STEP_COLORS, STEP_OF: STEP_OF,
-    HELD: SENSOR, SENSOR: SENSOR, CLEAR: CLEAR, ON: ON, HEAT: HEAT, tidy: tidy, found: found, machines: machines, byId: byId, areaOf: areaOf,
+    HELD: SENSOR, SENSOR: SENSOR, CLEAR: CLEAR, clearCall: clearCall, ON: ON, HEAT: HEAT, tidy: tidy, found: found, machines: machines, byId: byId, areaOf: areaOf,
     stateOf: stateOf, look: look, lookAll: lookAll, open: open, dur: dur, placed: placed, tile: tile, first: first, rank: rank, ids: ids,
     controls: controls, art: art, display: display, glyph: glyph, kwhWords: kwhWords, clock: clock,
     // (the words Laundry's block and sheet say of their own: what one is called, where it is set up, a run)

@@ -44,17 +44,23 @@ class StateStore:
         self.ours: set[str] = set()         # Mantel's own, not Home Assistant's (timers.py): never counted as the house's
 
     def apply_event(self, event: dict) -> set[str]:
-        """Apply one subscribe_entities event; return the entity_ids that changed."""
+        """Apply one subscribe_entities event; return the entity_ids that changed.
+
+        Mantel's own (``ours``) are never Home Assistant's to change: once Mantel Link mirrors one into Home Assistant
+        (linked_house.py: the dishwasher, the Laundry's Done), its copy there comes back here and is ignored."""
         touched: set[str] = set()
+        ours = self.ours
         for eid, raw in (event.get("a") or {}).items():
+            if eid in ours:
+                continue
             self.states[eid] = normalize(raw)
             touched.add(eid)
         for eid in event.get("r") or ():
-            if self.states.pop(eid, None) is not None:
+            if eid not in ours and self.states.pop(eid, None) is not None:
                 touched.add(eid)
         for eid, change in (event.get("c") or {}).items():
             old = self.states.get(eid)
-            if old is None:
+            if old is None or eid in ours:
                 continue  # diff for an entity we never saw: ignore, never invent state
             self.states[eid] = patch(old, change)
             touched.add(eid)

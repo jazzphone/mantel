@@ -57,3 +57,21 @@ async def test_commands_off_is_refused_in_words(hass, mantel):
     mantel.answer = refuse
     with pytest.raises(ServiceValidationError, match="Mantel refused mantel.clean_areas: house commands are disabled"):
         await hass.services.async_call("mantel", "clean_areas", {"areas": ["kitchen"]}, blocking=True)
+
+
+async def test_clear_done_is_mantel_s_own_and_forwarded_as_called(hass, mantel):
+    """mantel.clear_done: the Clear key of HK Frontend's Laundry and Dishwasher cards inside Home Assistant (Mantel holds
+    the Done; hk-laundry.js / hk-dishwasher.js clearCall). Never under HK Frontend's name: it never had one."""
+    await linked(hass, mantel)
+    await until(hass, lambda: hass.services.has_service("mantel", "clear_done"))
+    await hass.services.async_call("mantel", "clear_done", {"kind": "dishwasher", "machine": "dishwasher"}, blocking=True)
+    await hass.services.async_call("mantel", "clear_done", {"kind": "laundry", "machine": "sensor.washer"}, blocking=True)
+    got = [(m["service"], m["data"]) for m in mantel.calls()][-2:]
+    assert got == [("clear_done", {"kind": "dishwasher", "machine": "dishwasher"}),
+                   ("clear_done", {"kind": "laundry", "machine": "sensor.washer"})]
+    n = len(mantel.calls())
+    for bad in ({"kind": "oven", "machine": "x"}, {"kind": "laundry"}, {"kind": "laundry", "machine": ""}):
+        with pytest.raises(Exception):
+            await hass.services.async_call("mantel", "clear_done", bad, blocking=True)
+    assert len(mantel.calls()) == n, "refused here: nothing sent to Mantel"
+    assert not hass.services.has_service("hk_frontend", "clear_done")

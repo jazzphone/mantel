@@ -6,6 +6,7 @@ All notable changes to Mantel are listed here. Versions follow [semantic version
 
 **Added**
 - **A Dishwasher accessory** (Accessories → Dishwasher), for a dishwasher with no integration of its own: Mantel reads what it is doing from its circuit's power (Washing, Heating, Drying), learns how long a run usually takes to say the time left, and holds Done until you press Clear, it runs again, or Clear After passes. It has a Home Grid block at every size, a sheet with this run's power and the last runs, a tile in its room, a chip, and its own animated drawing. A water leak under it shows first, in red.
+- **The Dishwasher and the Laundry's Done in Home Assistant's dashboards:** Mantel Link copies Mantel's dishwasher sensor (its step, time left and Done) and the Laundry's held Done into Home Assistant, so HK Frontend's blocks and sheets there read the same as Mantel's screens, and their Clear key clears it in Mantel (`mantel.clear_done`). Needs Mantel Link 0.1.20 and HK Frontend 1.62.0.
 - **A washer's, dryer's or dishwasher's tile on the room pages can be a Regular pill**, like the Home app's, as well as Tall (its accessory's Size; Accessories → Dishwasher → In Its Room for the dishwasher).
 
 ## 0.1.170 - 2026-11-25

@@ -5,6 +5,10 @@ Mantel Link's releases, newest first. A GitHub release's notes are its section h
 
 ## Unreleased
 
+**Added**
+- **`mantel.clear_done {kind, machine}`:** clears the Done Mantel holds for a washer, dryer (`kind: laundry`) or dishwasher, as the Clear key on its card does. HK Frontend's Laundry and Dishwasher cards send it inside Home Assistant.
+- **The Dishwasher's and the Laundry's sensors:** `sensor.hk_dishwasher` (its step, time left, runs and Done) and `sensor.laundry_done` (the machines held Done) appear while Mantel runs the house and watches such a machine. Needs the Mantel of 2026-12-01 or newer.
+
 ## 0.1.19 - 2026-11-26
 
 **Added**

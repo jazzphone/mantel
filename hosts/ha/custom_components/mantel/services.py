@@ -19,6 +19,8 @@ same schema HK Frontend had; Mantel checks it all again and answers.
   live_tv_stop       the screen's TV in Apple's Home app does (Mantel's own:
                      only a channel its TV has; never an alias, HK Frontend
                      never had them)
+  clear_done         a held Done cleared, the Laundry's or the Dishwasher's
+                     (Mantel's own, never an alias)
 
 THE ALIASES. Registered only for a name HK Frontend does not have right now:
 if HK Frontend (still installed) sets up later, its own registration replaces
@@ -161,6 +163,10 @@ MORE_SCHEMAS: dict[str, Any] = {
 TV_SCHEMAS: dict[str, Any] = {
     "live_tv_play": vol.Schema({vol.Required("channel"): cv.string, vol.Required("screen"): cv.string}),
     "live_tv_stop": vol.Schema({vol.Required("screen"): cv.string}),
+    # a held Done cleared (the Laundry's or the Dishwasher's), as the Clear key on its card does; HK Frontend's cards
+    # inside Home Assistant send it (hk-laundry.js / hk-dishwasher.js `clearCall`)
+    "clear_done": vol.Schema({vol.Required("kind"): vol.In(("laundry", "dishwasher")),
+                              vol.Required("machine"): vol.All(cv.string, vol.Length(min=1, max=255))}),
 }
 # which of them answer (HK Frontend's: music and Clean Areas)
 ANSWERS = {"music_play", "music_transfer", "music_stop", "music_transport", "music_play_media", "clean_areas"}

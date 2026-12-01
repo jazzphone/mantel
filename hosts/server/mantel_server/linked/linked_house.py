@@ -34,6 +34,12 @@ pop-ups and the photo / black switches. This module adds, behind the same hook p
     never had gets entities of its own. Otherwise viewers 0 and the cameras *unavailable*. This
     module is the one publisher of these unique ids.
 
+  - Mantel's own sensors the house's cards read (``OWN_SENSORS``): the Dishwasher's ``sensor.hk_dishwasher``
+    (features/dishwasher.py: its runs, read from the watts) and the Laundry's held Done ``sensor.laundry_done``
+    (features/laundry.py), copied as Mantel says them, so HK Frontend's cards in Home Assistant read the same as a
+    page on Mantel does. Republished on every change (``own_changed``, a hub tap); Clear is ``mantel.clear_done``
+    (linked_actions.py). Home Assistant's copy coming back is ignored (ha/state.py: ``ours``).
+
   Which of them exist, their unique and entity ids, and the protected alarm are read from Home
   Assistant's own entity registry and states (``platform: hk_frontend``, the entry's), so nothing is
   invented; what was learned is remembered (``linked_house`` table), so a restart while HA mirrors
@@ -53,6 +59,7 @@ from typing import Any
 
 from aiohttp import web
 
+from hk_core import dishwasher as DW, laundry as LD
 from hk_core.notifications import banner as NB
 from hk_core.notifications import dnd as ND
 from hk_core.settings import model as SM
@@ -70,6 +77,12 @@ _NOW = re.compile(r"^(?P<item>.+)_(?P<n>\d{1,4}(?:\.\d{1,4})?)_now$")
 _CAMERA = re.compile(r"^(?P<item>.+)_(?P<n>\d{1,4}(?:\.\d{1,4})?)_camera$")
 _GONE = ("unavailable", "unknown")
 TICK_S = 60.0
+# Mantel's own sensors mirrored as they are (entity id -> unique id's tail, name, icon, and the feature watching the
+# machines: app key, its list), only while that feature watches one (a house with no dishwasher gets no Dishwasher
+# sensor). ``friendly_name`` and ``icon`` are the entity's own here; ``plumbing`` stays (never offered as an accessory).
+OWN_SENSORS = {DW.SENSOR: ("mantel_dishwasher", "Dishwasher", "mdi:dishwasher", "dishwasher", "dishwashers"),
+               LD.SENSOR: ("mantel_laundry_done", "Laundry done", "mdi:washing-machine", "laundry", "machines")}
+_OWN_LEFT_OUT = ("friendly_name", "icon")
 
 
 class LinkedHouse:
@@ -278,6 +291,7 @@ class LinkedHouse:
                                     "features": {"tv": dict(c["tv"])} if c is not None and c.get("tv") else {}},
                                    ("camera", n))
         self._homepod_alarms(entry, out)
+        self._own_sensors(entry, out)
         tv = self.app.get("tv_alerts")
         if tv is not None:
             out.update(tv.descriptors(entry))       # phase 31: the Apple TVs' camera and its motion sensor
@@ -303,6 +317,46 @@ class LinkedHouse:
                          "device": {"identifier": entry, "name": "HK Frontend"},
                          "state": row["at"], "available": up, "attributes": attrs,
                          "features": {"device_class": "timestamp"}}, ("homepod_alarm", row["tile"]))
+
+    def _own_sensors(self, entry: str, out: dict[str, tuple[dict[str, Any], tuple[str, Any]]]) -> None:
+        """The Dishwasher's and the Laundry's sensors (OWN_SENSORS), while Mantel has them (the feature on)."""
+        hub = getattr(self.host, "hub", None)
+        states = getattr(getattr(hub, "store", None), "states", None) or {}
+        for eid, (tail, name, icon, key, watched) in OWN_SENSORS.items():
+            st = states.get(eid)
+            if not isinstance(st, dict) or not getattr(self.app.get(key), watched, None):
+                continue
+            uid = f"{entry}_{tail}"
+            attrs = {k: v for k, v in (st.get("a") or {}).items() if k not in _OWN_LEFT_OUT}
+            out[uid] = ({"unique_id": uid, "platform": "sensor", "entity_id": eid, "name": name, "has_entity_name": False,
+                         "icon": icon, "device": {"identifier": entry, "name": "HK Frontend"},
+                         "state": st.get("s"), "attributes": copy.deepcopy(attrs)}, ("own", eid))
+
+    def own_changed(self, changed: set[str]) -> None:
+        """A hub tap: one of OWN_SENSORS changed (a run's minute, a Done held or cleared): its copy in Home Assistant
+        follows. Cheap when it isn't one of them; published only while Mantel publishes the house's."""
+        if not changed or OWN_SENSORS.keys().isdisjoint(changed) or self.wanted() is None:
+            return
+        self.host.spawn(self._own_update(set(changed) & set(OWN_SENSORS)))
+
+    async def _own_update(self, eids: set[str]) -> None:
+        reg, entry = self._registry(), self.wanted()
+        if reg is None or not entry:
+            return
+        got: dict[str, tuple[dict[str, Any], tuple[str, Any]]] = {}
+        self._own_sensors(entry, got)
+        uids = {f"{entry}_{OWN_SENSORS[e][0]}" for e in eids}
+        if any((u in got) != (u in self.descs) for u in uids):
+            await self.refresh()                    # one appeared or went: the whole set, as a refresh does
+            return
+        async with self._lock:
+            for uid, (desc, kind) in got.items():
+                if kind[1] not in eids or uid not in self.descs:
+                    continue
+                have = reg.get(uid)
+                if have is not None and (have["state"], have["attributes"]) != (desc["state"], desc["attributes"]):
+                    await reg.update(uid, state=desc["state"], attributes=desc["attributes"], merge=False)
+                self.descs[uid] = desc
 
     def _handed_over(self, uid: str) -> bool:
         """A HomePod's next alarm leaves HA's registry too once the reader publishes its own (HomePod Helper's MQTT):
@@ -582,6 +636,8 @@ def register(app: web.Application, hub: Any = None) -> LinkedHouse | None:
         await house.refresh()
     host.reload = reload_and_refresh
 
+    if hub is not None and hasattr(hub, "taps"):
+        hub.taps.append(house.own_changed)          # the Dishwasher's and the Laundry's sensors into Home Assistant
     ha = getattr(hub, "ha", None)
     if ha is not None:
         first_change, first_registry = ha.on_change, ha.on_registry

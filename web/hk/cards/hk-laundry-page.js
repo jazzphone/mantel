@@ -488,7 +488,7 @@
       } else if (act === 'pause' || act === 'resume' || act === 'stop') {
         var c = L.controls(this.client, m)[act];
         if (c) this._call(c[0], c[1], c[2]);
-      } else if (act === 'clear') this._call('script', L.CLEAR, { machine: id });
+      } else if (act === 'clear') this._call.apply(this, L.clearCall(this.client, id));
       else if (act === 'live') {
         var row = pn.live.concat(pn.options).filter(function (r) { return r.role === role; })[0];
         if (row) this._set(m, role, !row.on);

@@ -154,5 +154,7 @@ def test_mantel_linked_s_grants_are_exactly_what_these_actions_act_on():
     la = LA.LinkedActions({"features": host})
     got = {(g.resource_kind, g.resource) for g in la.grants()}
     assert got == {("domain", "automation"), ("domain", "media_player"), ("feature", "music"),
-                   ("entity", "vacuum.robot")}
+                   ("entity", "vacuum.robot"),
+                   # mantel.clear_done: the Clear key's own scripts (test_linked_own_sensors.py)
+                   ("entity", "script.laundry_done_clear"), ("entity", "script.dishwasher_done_clear")}
     assert all(g.users == frozenset({"mantel:linked"}) and g.effect == "allow" for g in la.grants())

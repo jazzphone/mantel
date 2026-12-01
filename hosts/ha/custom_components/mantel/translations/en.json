@@ -224,6 +224,20 @@
           "description": "The AirPlay screen's name, as Mantel's Settings show it."
         }
       }
+    },
+    "clear_done": {
+      "name": "Clear a machine's Done",
+      "description": "Clears the Done Mantel holds for a washer, dryer or dishwasher that finished, as the Clear key on its card does.",
+      "fields": {
+        "kind": {
+          "name": "Kind",
+          "description": "laundry (a washer or dryer) or dishwasher."
+        },
+        "machine": {
+          "name": "Machine",
+          "description": "The machine's id, as its sensor's attributes name it (sensor.laundry_done's machines, sensor.hk_dishwasher's dishwashers)."
+        }
+      }
     }
   },
   "entity": {

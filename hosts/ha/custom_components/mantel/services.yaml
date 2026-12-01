@@ -239,3 +239,18 @@ live_tv_stop:
       example: Den HomeView
       selector:
         text:
+clear_done:
+  fields:
+    kind:
+      required: true
+      example: dishwasher
+      selector:
+        select:
+          options:
+            - laundry
+            - dishwasher
+    machine:
+      required: true
+      example: sensor.dishwasher_power
+      selector:
+        text:

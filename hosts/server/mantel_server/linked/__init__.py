@@ -67,9 +67,11 @@ SCOPE = "linked"
 SERVICES = ("set_black_screen", "show_popup", "close_popup", "notify")
 # protocol 2 also forwards HK Frontend's other actions, run by Mantel's own engines (linked_actions.py)
 SERVICES_2 = SERVICES + ("music_play", "music_transfer", "music_stop", "music_transport", "music_play_media",
-                         "clean_areas", "pause_automation", "resume_automation", "live_tv_play", "live_tv_stop")
+                         "clean_areas", "pause_automation", "resume_automation", "live_tv_play", "live_tv_stop",
+                         "clear_done")
 # (mantel.live_tv_play / live_tv_stop: Live TV on a paired AirPlay screen, as its TV in the Home app plays and stops;
-# Mantel Link's own, never HK Frontend's: cameras/live_tv_buttons.py)
+# Mantel Link's own, never HK Frontend's: cameras/live_tv_buttons.py; mantel.clear_done, a held Done cleared from Home
+# Assistant: linked_actions.py)
 TV_SERVICES = ("live_tv_play", "live_tv_stop")
 PLATFORMS = ("switch", "sensor", "binary_sensor", "camera", "alarm_control_panel", "media_player")
 ALARM_COMMANDS = frozenset({"alarm_disarm", "alarm_arm_home", "alarm_arm_away", "alarm_arm_night",

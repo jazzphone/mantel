@@ -862,11 +862,18 @@
     if (o.pct != null) out.push({ t: Math.round(o.pct) + '%', b: 'Progress' });
     return out;
   }
+  // THE CLEAR KEY'S CALL [domain, service, data]: on Mantel its script (the gateway clears it); inside Home Assistant,
+  // where Mantel Link mirrors sensor.laundry_done, Mantel Link's mantel.clear_done (no such script there)
+  function clearCall(client, id) {
+    var sv = client && client.services;
+    return sv && sv.mantel && sv.mantel.clear_done ? ['mantel', 'clear_done', { kind: 'laundry', machine: id }]
+      : ['script', 'laundry_done_clear', { machine: id }];
+  }
   global.hkLaundry = {
     shown: shown, keys: keys, facts: facts,
     settingsOf: settingsOf, trace: trace,
     STATES: STATES, RUNNING: RUNNING, ROLES: ROLES, WORDS: WORDS, STEPS: STEPS, STEP_OF: STEP_OF, STEP_COLORS: STEP_COLORS, NAMES: NAMES, KIND_NAMES: KIND_NAMES,
-    HELD: HELD, CLEAR: 'laundry_done_clear', tidy: tidy, word: word, found: found, machines: machines, byId: byId, areaOf: areaOf, stateOf: stateOf,
+    HELD: HELD, CLEAR: 'laundry_done_clear', clearCall: clearCall, tidy: tidy, word: word, found: found, machines: machines, byId: byId, areaOf: areaOf, stateOf: stateOf,
     look: look, lookAll: lookAll, open: open, dur: dur, placed: placed, tile: tile, first: first, rank: rank, ids: ids, controls: controls, art: art, display: display, glyph: glyph,
     controlsOf: controlsOf, panel: panel, controlCall: controlCall, choices: choices, choiceWord: choiceWord, settable: settable,
     mayStart: mayStart, loads: loads, week: week, CONTROLS: CTL,

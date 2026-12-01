@@ -118,5 +118,18 @@ function () {
     xl.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
   var none = (SAVED = [], drawn('S', H.house({}).hass()))._kitHtml;
   ok('none: the block names itself and where to set it up', /Dishwasher/.test(none) && /No dishwasher yet/.test(none) && /Accessories/.test(none), none);
+},
+function () {
+  H.section('Clear: the script on Mantel, mantel.clear_done inside Home Assistant (Mantel Link mirrors the sensor there)');
+  eq('on Mantel (no mantel.* actions): its script', D.clearCall({ services: {} }, 'dishwasher'),
+    ['script', 'dishwasher_done_clear', { machine: 'dishwasher' }]);
+  eq('...a client with no list at all: the same', D.clearCall({}, 'dishwasher')[0], 'script');
+  var ha = { services: { mantel: { clear_done: {} } } };
+  eq('inside Home Assistant: Mantel Link\'s action', D.clearCall(ha, 'dishwasher'),
+    ['mantel', 'clear_done', { kind: 'dishwasher', machine: 'dishwasher' }]);
+  eq('Laundry\'s the same way, its own kind', window.hkLaundry.clearCall(ha, 'sensor.washer'),
+    ['mantel', 'clear_done', { kind: 'laundry', machine: 'sensor.washer' }]);
+  eq('...and its script on Mantel', window.hkLaundry.clearCall({ services: {} }, 'sensor.washer'),
+    ['script', 'laundry_done_clear', { machine: 'sensor.washer' }]);
 }
 ]);

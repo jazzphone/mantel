@@ -146,6 +146,9 @@ From docs/phase4/FEATURE-PARITY.md, checked per house; anything unchecked keeps 
 - Live TV: Mantel's transcode and go2rtc, the viewers sensor, and the channel cameras.
 - Energy, Clean Areas, notifications (with the Companion relay), Alarm PIN: in Mantel.
 - Automation snooze (`pause_automation` / `resume_automation`): through the gateway.
+- Laundry's and the Dishwasher's held Done: Mantel's `sensor.laundry_done` and `sensor.hk_dishwasher` mirrored
+  (house-level, `linked_house.OWN_SENSORS`); `mantel.clear_done {kind, machine}` (Mantel's own, no alias) clears one
+  through the gateway as the Clear key does.
 - The tablets watch (offline / charging alerts, scheduled restart): Mantel's `tablets` piece, and Kiosk Satellite
   direct (phase 8).
 - **Every wire to HK Frontend, not just the features** (settings saves, the Alarm PIN page, the house's own
