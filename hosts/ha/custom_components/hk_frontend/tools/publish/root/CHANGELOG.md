@@ -5,6 +5,8 @@ HK Frontend's releases, newest first. A GitHub release's notes are its section h
 
 ## Unreleased
 
+## 1.62.0 - 2026-12-01
+
 **Added**
 - **A Dishwasher accessory:** a Home Grid block at every size, a sheet, a tile in its room (a Regular pill or Tall) and a chip, for a dishwasher read from its circuit's power. With Mantel running the house (through Mantel Link) it shows the step, the time left and Done as Mantel's screens do; on its own, Running or Off from the watts and its leak sensor.
 - **Laundry's and the Dishwasher's Clear key work in Home Assistant** with Mantel: they clear the Done Mantel holds (`mantel.clear_done`, Mantel Link 0.1.20 or newer).
