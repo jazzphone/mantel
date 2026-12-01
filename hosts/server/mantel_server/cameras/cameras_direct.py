@@ -78,6 +78,15 @@ has no HA device to carry them), ``sensor_links()`` for the House port's ``camer
 it in place of a device: hk_core/notifications/accessories.py), ``on_links`` (the notifications look again when they
 change) and ``testing`` (the Add Camera page's temporary streams, which ``reap`` leaves alone while a test runs).
 
+2026-12-01, phase 40 B3: **HLS for the Apple TV** (apps/app_camera_stream.py). AVPlayer plays HLS, not WebRTC, and
+fetches it itself without the app's proof, under a camera's own key (stream_keys.py). ``hls_stream`` sets up the
+camera's stream as an offer does (``high`` for the main picture, ``low`` for a grid) and an HLS stream read from it,
+``mantel_cam_<slug>_<quality>_hls``: Live TV's recipe (live_tv.hls_source: the picture copied, the sound as AAC,
+which is what Apple's player takes; one ``#audio`` on each go2rtc stream, never two on one, which dropped the
+picture). Both are registered with the /go2rtc/ gate as the camera's, so every fetch asks that camera's own
+``may_view``. Each fetch under the key holds both (``hold``: SCREEN_HOLD_S); they go STOP_GRACE_S after the last hold
+runs out, and the key is forgotten with them.
+
 Wiring (server.wire, after live_tv.register)::
 
     cameras_direct.register(app, hub, hooks)
@@ -103,7 +112,8 @@ from ..connectors import Ctx, Forbidden, Hooks, Route, read_routes, resolve, spl
 from ..identity.guards import guard
 from . import image_work
 from .live_tv import (
-    CANDIDATE, CONFIG, ICE_SERVERS, MAX_SDP, OFFER, Go2rtc, Go2rtcError, LocalEntities, go2rtc_api_url, relay_go2rtc,
+    CANDIDATE, CONFIG, ICE_SERVERS, MAX_SDP, OFFER, Go2rtc, Go2rtcError, LocalEntities, go2rtc_api_url, hls_source,
+    relay_go2rtc,
 )
 
 log = logging.getLogger("mantel.cameras_direct")
@@ -123,6 +133,8 @@ QUALITIES = ("high", "medium", "low")
 # that stream plays the nearest one it has. No hint (an older page) is a pop-up's: high.
 PREFER = {"high": ("high", "medium", "low"), "medium": ("medium", "high", "low"), "low": ("low", "medium", "high")}
 STOP_GRACE_S = 5.0
+SCREEN_HOLD_S = 30.0                        # a player's fetch under a camera's key holds its HLS stream (hold)
+HLS_TAIL = "_hls"                           # a camera stream's HLS stream: <stream>_hls (hls_stream)
 TICK_S = 30.0
 MAX_SESSIONS = 64                           # connectors/camera.py's MAX_OFFERS
 MAX_SESSIONS_PER_SOCKET = 16                # ...and its MAX_OFFERS_PER_SOCKET
@@ -315,9 +327,10 @@ class CamSession:
 
 @dataclass
 class DirectHooks:
-    """Tests replace the tick and the stop grace."""
+    """Tests replace the tick, the stop grace and a player's hold."""
     tick: float = TICK_S
     stop_grace: float = STOP_GRACE_S
+    screen_hold: float = SCREEN_HOLD_S
 
 
 StillProvider = Callable[[DirectSource, "int | None", "int | None"], Awaitable["tuple[bytes, str] | None"]]
@@ -344,6 +357,8 @@ class DirectCameras:
         self.starting = 0
         self.streams: dict[str, str] = {}                    # go2rtc stream name -> slug, set up there
         self._stop_timers: dict[str, asyncio.TimerHandle] = {}
+        self.holds: dict[str, float] = {}                    # stream -> until when a player's fetches hold it (hold)
+        self.monotonic: Callable[[], float] = time.monotonic
         self._stills_busy: dict[str, int] = {}               # stream -> stills being drawn from it
         self.still_providers: dict[str, StillProvider] = {}
         self.matched: dict[str, str] = {}                    # slug -> Home Assistant's camera it is (no overlay entity)
@@ -696,6 +711,51 @@ class DirectCameras:
             await sess.ws.send_json({"type": "webrtc/candidate", "value": text})
         return None
 
+    # -- HLS: the Apple TV's player (phase 40 B3) ---------------------------------------------------------------
+    async def hls_stream(self, entity_id: str, quality: str) -> str:
+        """The camera's HLS stream in go2rtc, for a player that fetches it under a key (apps/app_camera_stream.py,
+        which asked ``may_view`` first): its ``quality`` stream set up as an offer does, an HLS stream read from it
+        (live_tv.hls_source), both registered with the /go2rtc/ gate as ``entity_id``'s and held a while for the
+        first fetch. Its name; ConnectionError when the camera is not a direct one or go2rtc can't."""
+        src = self.serves(entity_id)
+        if src is None:
+            raise ConnectionError("not a direct camera")
+        name = stream_name(src.slug, quality)
+        hname = name + HLS_TAIL
+        try:
+            name = await self._ensure(src, quality, entity_id)
+            hname = name + HLS_TAIL
+            if hname not in self.streams:
+                self._cancel_stop(hname)
+                await self.go2rtc.put_stream(hname, hls_source(name))
+                self.streams[hname] = src.slug
+            self._proxy_gate(hname, True, entity_id)
+        except (aiohttp.ClientError, asyncio.TimeoutError, Go2rtcError) as exc:
+            self.error = f"{type(exc).__name__}: {exc}"[:200]
+            log.warning("cameras: go2rtc unavailable for %s's HLS (%s)", src.slug, self.error)
+            for n in (hname, name):
+                if n in self.streams and not self._busy(n):
+                    self._schedule_stop(n)
+            self._stream_failed(src)
+            raise ConnectionError("the camera's stream is unavailable") from exc
+        self.hold(hname)
+        return hname
+
+    def hold(self, stream: str) -> None:
+        """A player fetching a camera's HLS stream under its key (media_proxy.keyed) holds it, and the stream it reads,
+        for ``screen_hold`` more seconds; both go ``stop_grace`` after the last hold runs out. Any other name: nothing."""
+        if not stream.endswith(HLS_TAIL) or stream not in self.streams:
+            return
+        base = stream[: -len(HLS_TAIL)]
+        now, hold = self.monotonic(), self.cam_hooks.screen_hold
+        for n in (stream, base) if base in self.streams else (stream,):
+            self.holds[n] = max(now + hold, self.holds.get(n, now))
+            self._schedule_stop(n, self.holds[n] - now + self.cam_hooks.stop_grace)
+
+    def _held(self, name: str) -> float:
+        """Seconds a player's hold on ``name`` has left (0 when none)."""
+        return max(0.0, self.holds.get(name, 0.0) - self.monotonic())
+
     async def _end(self, sess: CamSession) -> None:
         """Synchronous first (a socket's close may be cancelled midway), as Live TV's."""
         if sess.ended:
@@ -777,21 +837,26 @@ class DirectCameras:
 
     # -- streams' lifetime -------------------------------------------------------------------------------------
     def _busy(self, name: str) -> bool:
-        return any(s.stream == name for s in self.sessions.values()) or bool(self._stills_busy.get(name))
+        return any(s.stream == name for s in self.sessions.values()) or bool(self._stills_busy.get(name)) \
+            or self._held(name) > 0
 
     def _cancel_stop(self, name: str) -> None:
         h = self._stop_timers.pop(name, None)
         if h is not None:
             h.cancel()
 
-    def _schedule_stop(self, name: str) -> None:
+    def _schedule_stop(self, name: str, delay: float | None = None) -> None:
         self._cancel_stop(name)
         loop = asyncio.get_running_loop()
-        self._stop_timers[name] = loop.call_later(self.cam_hooks.stop_grace, lambda: self.spawn(self._drop_if_idle(name)))
+        wait = self.cam_hooks.stop_grace if delay is None else delay
+        self._stop_timers[name] = loop.call_later(wait, lambda: self.spawn(self._drop_if_idle(name)))
 
     async def _drop_if_idle(self, name: str) -> None:
         self._stop_timers.pop(name, None)
-        if not self._busy(name):
+        left = self._held(name)
+        if left > 0:            # a viewer left while a player still holds it: looked at again when the hold runs out
+            self._schedule_stop(name, left + self.cam_hooks.stop_grace)
+        elif not self._busy(name):
             await self._drop(name)
 
     def _proxy_gate(self, name: str, on: bool, camera: str | None = None) -> None:
@@ -807,7 +872,11 @@ class DirectCameras:
     async def _drop(self, name: str) -> None:
         self._cancel_stop(name)
         self.streams.pop(name, None)
+        self.holds.pop(name, None)
         self._proxy_gate(name, False)
+        keys = self.app.get("stream_keys")
+        if keys is not None:
+            keys.forget(name)                          # a camera's key opens nothing once its stream is gone
         await self.go2rtc.drop_stream(name)
 
     async def reap(self) -> None:

@@ -426,6 +426,9 @@ its gain is the video's one hop fewer, which waits on the house's move to the LX
   Assistant, and Mantel's own cameras play that stream or the nearest one (Protect: high, medium, low; RTSP: high and
   an optional low). RTSP cameras gained a **Snapshot Address** (the camera's own picture URL, with its login as HTTP
   Basic): stills come from it, else the low stream, else the high one. Protect's stills were already its snapshots.
+- 2026-12-01, phase 40 B3: the Apple TV app plays a direct camera as HLS (`POST /api/app/camera/stream`,
+  `apps/app_camera_stream.py`): its stream as an offer sets it up, an `_hls` stream read from it (Live TV's recipe), a
+  key of ten minutes the app renews (`stream_keys.py`), held while it is fetched (`cameras_direct.hold`). Same RBAC.
 
 ## Still to try on the house
 

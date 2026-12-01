@@ -10,9 +10,10 @@ PLAN = {
     "levels": [{"entity": "number.reserve", "name": "Backup Reserve"}],
     "status": [{"entity": "sensor.bat_state"}],
     "cars": [{"name": "Car", "level": "sensor.car_pct", "charge": "switch.car_charge", "limit": "number.car_limit"}],
-    "sections": [{"id": "kitchen", "name": "Kitchen", "items": [
-        {"key": "fridge", "name": "Fridge", "power": "sensor.fridge_w", "control": "switch.fridge", "backed": True},
-        {"key": "oven", "name": "Oven", "power": "sensor.oven_w", "control": None, "backed": False},
+    "sections": [{"id": "kitchen", "name": "Kitchen", "color": "orange", "items": [
+        {"key": "fridge", "name": "Fridge", "power": "sensor.fridge_w", "control": "switch.fridge", "backed": True,
+         "icon": "hk:fridge", "color": "green"},
+        {"key": "oven", "name": "Oven", "power": "sensor.oven_w", "control": None, "backed": False, "icon": 7},
         {"key": "secret", "name": "Hidden", "power": "sensor.secret_w", "control": "switch.secret", "backed": False}]}],
 }
 S = lambda s, **a: {"s": s, "a": a}
@@ -59,6 +60,8 @@ def test_the_page_as_the_person_may_see_it():
     fridge = got["circuits"][0]
     assert fridge["control"] == "switch.fridge" and fridge["on"] is True and fridge["backed"] is True
     assert got["circuits"][1]["control"] is None
+    assert (fridge["icon"], fridge["color"]) == ("hk:fridge", "green")        # Mantel's own glyph, its own color
+    assert (got["circuits"][1]["icon"], got["circuits"][1]["color"]) == (None, "orange")   # no string: none; the section's
 
 
 def test_a_mode_without_the_pages_words_offers_the_selects_own():

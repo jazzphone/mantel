@@ -49,7 +49,7 @@ def changes(rows: Any) -> list[tuple[float, str]]:
 def _stretches(seq: list[tuple[float, str]], going, now: float) -> list[dict[str, Any]]:
     """Each run of states that ``going`` counts, a pause under GAP inside it, as {start, end, spans: [(state, secs)]}."""
     out: list[dict[str, Any]] = []
-    run = None
+    run: dict[str, Any] | None = None
     for i, (t, st) in enumerate(seq):
         t1 = seq[i + 1][0] if i + 1 < len(seq) else now
         if going(st):

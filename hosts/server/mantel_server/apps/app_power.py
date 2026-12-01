@@ -17,8 +17,10 @@ each entity's state now, and only the entities the person may view:
   levels      [{entity, name, value, unit, min, max, step}] -- its levels (numbers: backup reserve, charge limit)
   status      [{entity, name, state}]
   cars        [{name, level, power, plugged, charge: {entity, on}, limit: {entity, value, min, max, step}}]
-  circuits    [{key, name, section, entity, value, unit, control, on, backed, parent}] -- every device on the page, what
-              it draws now and its switch (``control``) with its state
+  circuits    [{key, name, section, entity, value, unit, control, on, backed, parent, icon, color}] -- every device on
+              the page, what it draws now and its switch (``control``) with its state; ``icon`` its glyph (one its
+              name suggests, else its room's, else hk:lightning-bolt: hk_core.energy.plan guess_icon; or the one
+              chosen in Energy Devices) and ``color`` its own or its section's, each a string or None
 
 Nothing here acts: a switch, a mode or a level is a command the app sends (``/api/app/command``), through the gateway
 as the person, audited.
@@ -71,6 +73,10 @@ def _number_ctl(states: Mapping[str, Any], eid: Any, may: set, name: str | None 
         return None
     return {"entity": eid, "name": _name(states, eid, name), "value": value, "unit": a.get("unit_of_measurement"),
             "min": _number(a.get("min")), "max": _number(a.get("max")), "step": _number(a.get("step"))}
+
+
+def _text(v: Any) -> str | None:
+    return v if isinstance(v, str) and v else None
 
 
 def _switch(states: Mapping[str, Any], eid: Any, may: set) -> dict | None:
@@ -172,7 +178,8 @@ def power_page(power: Mapping[str, Any], states: Mapping[str, Any], may: set) ->
                              "entity": reading["entity"] if reading else None,
                              "value": reading["value"] if reading else None, "unit": reading["unit"] if reading else None,
                              "control": sw["entity"] if sw else None, "on": sw["on"] if sw else None,
-                             "backed": bool(it.get("backed")), "parent": it.get("parent")})
+                             "backed": bool(it.get("backed")), "parent": it.get("parent"),
+                             "icon": _text(it.get("icon")), "color": _text(it.get("color")) or _text(s.get("color"))})
     out["circuits"] = circuits[:CIRCUITS_MAX]
     return out
 

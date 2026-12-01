@@ -86,7 +86,8 @@ def fixture(eid: str, states: Mapping[str, Any], entries: Mapping[str, Any], dev
         return None
     a = st.get("a") or {}
     k, unit = per_liter(a)
-    usual = a.get("usual") if isinstance(a.get("usual"), Mapping) else {}
+    u = a.get("usual")
+    usual: Mapping[str, Any] = u if isinstance(u, Mapping) else {}
     recent = [r for r in (a.get("recent") or []) if isinstance(r, Mapping)][:RECENT]
     return {"entity_id": eid, **words(eid, a, entries.get(eid), devices), "fixture_id": a.get("fixture_id"),
             "today": _num(st.get("s")) or 0.0, "unit": unit, "uses": int(_num(a.get("uses_today")) or 0),
@@ -123,7 +124,7 @@ def page(found: Mapping[str, Any], states: Mapping[str, Any], entries: Mapping[s
     rows = [r for r in (a.get("fixtures") or []) if isinstance(r, Mapping)]
     rows.sort(key=lambda r: -(_num(r.get("liters")) or 0.0))
     other = found.get("other") if found.get("other") in may else None
-    where = [{"name": str(r.get("name") or ""), "kind": str(r.get("kind") or "other"), "amount": _amt(r.get("liters"), k) or 0.0,
+    where: list[dict[str, Any]] = [{"name": str(r.get("name") or ""), "kind": str(r.get("kind") or "other"), "amount": _amt(r.get("liters"), k) or 0.0,
               "uses": int(_num(r.get("uses")) or 0),
               "entity_id": by_fid.get(str(r.get("fixture_id"))) if r.get("fixture_id") is not None else other}
              for r in rows]
@@ -135,13 +136,14 @@ def page(found: Mapping[str, Any], states: Mapping[str, Any], entries: Mapping[s
            "usual": _amt(a.get("usual_day_liters"), k), "hours": hours, "where": where}
     fixtures = [x for x in (fixture(f, states, entries, devices) for f in mine) if x]
     fixtures.sort(key=lambda x: (x["room"].lower() or "~", x["name"].lower()))
-    rv = states.get(found.get("review")) if found.get("review") in may else None
+    rid, nid = found.get("review"), found.get("now")
+    rv = states.get(rid) if isinstance(rid, str) and rid in may else None
     review = None
     if rv:
         nf = (rv.get("a") or {}).get("not_found")
         review = {"entity_id": found["review"], "count": int(_num(rv.get("s")) or 0),
                   "not_found": len(nf) if isinstance(nf, list) else 0}
-    nw = states.get(found.get("now")) if found.get("now") in may else None
+    nw = states.get(nid) if isinstance(nid, str) and nid in may else None
     now = None
     if nw:
         na = nw.get("a") or {}

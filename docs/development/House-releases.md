@@ -1473,3 +1473,62 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Before: quick 7/7 on 87b0120e (the pre-push run, after two runs slowed past the 60 s test limit by the Mac's load).
 - Hotfix `0.1.170-main.87b0120e3`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
   disk 47%.
+
+## Hotfix 0.1.170-main.0ace3ae6d and Mantel Link 0.1.20 (2026-12-01)
+
+- The owner: "Yes, ship all three" (the hotfix, Mantel Link 0.1.20, HK Frontend 1.62.0), then "we probably should also
+  do a new release of mantel". The house ran hotfix 0.1.170-main.afa366e29 (read on the LXC first); main since then:
+  25f2679e (its record), 07d834f2 and 0ace3ae6 (the Dishwasher's and the Laundry's Done mirrored into Home Assistant
+  through Mantel Link, Clear as `mantel.clear_done`). All ship.
+- Before: quick 7/7 on 0ace3ae6 (from a local-disk worktree); Mantel Link's Home Assistant suite 90 passed.
+- Hotfix `0.1.170-main.0ace3ae6d`: healthy (strict healthz 200, Home Assistant connected), no traceback or error in the
+  log, disk 46%. Home Assistant had `sensor.hk_dishwasher` (off, the one dishwasher) and `sensor.laundry_done` at once,
+  through Mantel Link 0.1.19.
+- Before the components and the release: `tools/ci.py full --release` on 02d17932, 58 passed, 41 unchanged, 0 failed,
+  after 3cc8c7cd put types-py back under its baseline (five hk_core files over it since the last whole run) and taught
+  the Music page check the upright player (Plays on at the foot, 953eebaf).
+- mantel-link 0.1.20, commit `f4c8660`, tagged `mantel-link/v0.1.20`, copied with rsync --inplace (diff clean);
+  Home Assistant restarted; Mantel reconnected (strict health ok, connected again 321 s later). The tool stopped at its
+  revision check (the house ran a hotfix, not v0.1.170), as for 0.1.19; the tag and the public release were finished
+  by hand with its own functions: jazzphone/mantel-link main `004b441`, tagged `v0.1.20` and released on GitHub.
+- After all three (Mantel 0.1.171, HK Frontend 1.62.0 below): Home Assistant serves `/hk/modules/hk-dishwasher.js`
+  (with `clearCall`); `mantel.clear_done {kind: dishwasher, machine: dishwasher}` from Home Assistant reached Mantel and
+  answered `{cleared: false, reason: not_done}` (nothing held). Not yet seen on a Home Assistant dashboard by eye.
+- Mantel 0.1.171's first attempt stopped at `tools/ci.py versions` (the Mantel Link suite passed but took 73 s, over the
+  60 s limit, under load), before anything was pushed; run again from origin/main, it went through.
+
+## Mantel 0.1.171 (2026-12-01)
+
+- Mantel 0.1.171, release commit `caf67b9`, tagged `v0.1.171`; the LXC 0.1.170 -> 0.1.171 (build `881a5323d1a1cd79`).
+- Images run 46653223652 (stage=images), promote run 46654571561, GitHub Release `v0.1.171`.
+- Strict health 200, all services healthy, mantel-server built from `caf67b9`, Home Assistant connected for 63 s; no "Traceback" or "ERROR" in Mantel's log.
+- Linux suite passed.
+- Times: preflight 11 s, release commit on main 78 s, images run started 5 s, images built and pushed 284 s, the LXC updated and healthy 180 s, Linux suite passed 3 s, tagged 2 s, promoted (latest, ha-apps) 101 s, GitHub Release 1 s; 11.1 minutes in all.
+- No Kiosk Satellite tablet found: nothing reloaded.
+
+## HK Frontend 1.62.0 (2026-12-01)
+
+- hk-frontend 1.62.0, commit `a1e728a`, tagged `hk-frontend/v1.62.0`, copied with rsync --inplace; diff -rq shows no difference.
+- Home Assistant restarted and serves `/hk/panels/hk-settings.js` (47 s from the restart).
+- Mantel on the LXC reconnected to Home Assistant and was still healthy a minute later (84 s).
+- Published to jazzphone/hk-frontend main as `298beae`, tagged `v1.62.0` and released on GitHub.
+- The Wiki pushed (publish.py had committed changes to it).
+- No Kiosk Satellite tablet found: nothing reloaded.
+
+## Hotfix 0.1.171-main.dd4812685 (2026-12-01)
+
+- The owner: "Go ahead and hotfix the camera route to the house". `packaging/lxc/mantel-hotfix.sh dd48126` over the
+  release 0.1.171 (`caf67b9`, read from `docker ps` first): `POST /api/app/camera/stream`, a camera live as HLS under
+  its own key for Mantel for Apple TV (phase 40 B3). Main beyond the release carried only release records and HK
+  Frontend's version note besides it.
+- Healthy about 25 s after the recreate; no "Traceback" or "ERROR" in Mantel's log; disk 46%. The route's module is in
+  the running image (and Mantel does not start with an undeclared route). Not yet played by an Apple TV: step 0.
+
+## Hotfix 0.1.171-main.38fad96b2 (2026-12-01)
+
+- The owner: "Yes, ship both" (this hotfix and a TestFlight build). `packaging/lxc/mantel-hotfix.sh 38fad96b` over
+  `0.1.171-main.dd4812685` (read from `docker ps` first; main beyond it carried only that hotfix's record): the
+  iPhone app's routes for the HomeView pages -- `/api/app/cameras` leaves out Mantel Link's own cameras (the Live TV
+  channels and the Apple TV alerts camera), `/api/app/vacuums` follows Hidden Accessories (Status & Chips' vacuums),
+  `/api/app/power`'s circuits carry their glyph and color.
+- Healthy about 35 s after the recreate; no "Traceback" or "ERROR" in Mantel's log; disk 49%.

@@ -3,9 +3,9 @@ website does but the dashboard and the room pages): the house's cameras as still
 
   GET /api/app/cameras                    the house's cameras the person may see as stills: [{entity_id, name, area,
                                           state, keys}], A to Z by room then name; one per device (a camera's "low" stream
-                                          first, as the screens choose), never a tablet's or Live TV's. ``keys`` are its
-                                          own light and lock the person may view (hk_core.device_parts, the camera
-                                          sheet's keys): [{entity_id, kind, name, state}]
+                                          first, as the screens choose), never a tablet's, Live TV's or Mantel Link's.
+                                          ``keys`` are its own light and lock the person may view (hk_core.device_parts,
+                                          the camera sheet's keys): [{entity_id, kind, name, state}]
   GET /api/app/camera?id=&width=&height=  one still (camera_still.py's rule and shared fetch: ``may_still``)
   GET /api/app/tvs                        every TV set the person may view (hk_core.tv_remote: a TV and the player in its
                                           room, Accessories -> TVs' wiring): what it shows now, its inputs, its apps, and
@@ -34,8 +34,9 @@ from .app_parts import device_index
 
 CAMERA_ID = re.compile(r"^camera\.[a-z0-9_]+$")
 APP_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,159}$")
-# a camera that is not the house's own (hk-strategy-rooms.js notHouseCamera): a tablet's, HK Frontend's, Live TV's
-NOT_HOUSE = frozenset({"fully_kiosk", "hk_frontend", "hk_tv"})
+# a camera that is not the house's own (hk-strategy-rooms.js notHouseCamera): a tablet's, HK Frontend's, Live TV's, and
+# the host's own integration's (Mantel Link's Live TV channels and Apple TV alerts: the shell's notHouseCameraPlatforms)
+NOT_HOUSE = frozenset({"fully_kiosk", "hk_frontend", "hk_tv", "mantel"})
 NOT_HOUSE_MAKERS = frozenset({"kiosk_satellite"})
 CAMERAS_MAX = 60
 TVS_MAX = 24

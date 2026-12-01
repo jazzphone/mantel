@@ -30,7 +30,7 @@ def by_device(entries: Mapping[str, Mapping[str, Any]]) -> dict[str, list[str]]:
 
 
 def _usable(e: Mapping[str, Any] | None) -> bool:
-    return bool(e) and not e.get("hidden_by") and not e.get("disabled_by") and not e.get("entity_category")
+    return e is not None and bool(e) and not e.get("hidden_by") and not e.get("disabled_by") and not e.get("entity_category")
 
 
 def camera_keys(camera: str, entries: Mapping[str, Mapping[str, Any]], by_dev: Mapping[str, list[str]]) -> list[dict[str, str]]:
@@ -53,8 +53,11 @@ def camera_keys(camera: str, entries: Mapping[str, Mapping[str, Any]], by_dev: M
 def _level(st: Mapping[str, Any] | None) -> float | None:
     if not st:
         return None
+    s = st.get("s")
+    if s is None:
+        return None
     try:
-        v = float(st.get("s"))
+        v = float(s)
     except (TypeError, ValueError):
         return None
     return v if v == v else None

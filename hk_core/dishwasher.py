@@ -174,7 +174,7 @@ def state_of(d: Mapping[str, Any], states: Mapping[str, Any]) -> str:
             return "done"
         st = ours.get("state")
         if st == "running":
-            return ours.get("phase") if ours.get("phase") in P.PHASES else "washing"
+            return str(ours["phase"]) if ours.get("phase") in P.PHASES else "washing"
         if st in ("paused", "offline", "off"):
             return st
     pw = states.get(d.get("power") or "")

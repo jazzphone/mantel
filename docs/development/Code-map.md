@@ -535,6 +535,7 @@ Mantel Server.
   - `app_activity.py` — THE APP'S ACTIVITY AND ALERTS (the iPhone app's CarPlay Today tab on a HomeView, 2026-11-29, the owner
   - `app_api.py` — What the apps' system surfaces ask the house (docs/phase10/APPLE-APPS.md §1, §6, §7; slice 10.3).
   - `app_auth.py` — Signing in the iPhone, iPad and Mac apps (docs/phase10/APPLE-APPS.md §2-§4, slice 10.2).
+  - `app_camera_stream.py` — A CAMERA LIVE ON THE APPLE TV (phase 40 B3, docs/phase40/PLAN.md, 2026-12-01).
   - `app_crypto.py` — The cryptography the phone and Mac apps and Web Push share (docs/phase10/APPLE-APPS.md §3, §5).
   - `app_house.py` — THE APP'S VACUUMS (the iPhone app's CarPlay House tab on a HomeView, 2026-11-29, the owner
   - `app_music.py` — The apps' music, over REST (docs/phase10/APPLE-APPS.md §12

@@ -16,9 +16,13 @@ function measureSrc() {
   const r = card.shadowRoot, q = (s) => r.querySelector(s), R = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; };
   const playerLook = PLAYER_LOOK, strip = q('.hks'), left = q('.left'), front = q('.front');
   const cols = q('.mu') && q('.mu').getAttribute('cols'), shown = (e) => e && e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none';
-  const out = { cols, sheet: !!(left && left.classList.contains('sheetup')), card: R(card) };
+  const out = { cols, sheet: !!(left && left.classList.contains('sheetup')), card: R(card), up: !!(q('.mu') && q('.mu').hasAttribute('up')) };
+  // HELD UPRIGHT (hk-music.js [up], 2026-11-29, the owner's "read at the top, touch at the bottom"): no speaker line over the
+  // title -- Plays on, beside the search at the player's foot (hk-library.js `foot`), says where it plays and opens the speakers
+  const deep = (root, sel) => [...root.querySelectorAll('*')].flatMap((e) => [...(e.matches(sel) ? [e] : []), ...(e.shadowRoot ? deep(e.shadowRoot, sel) : [])]);
+  if (out.up) { const pon = deep(r, '.srow .route').filter(shown)[0]; out.playsOn = pon ? R(pon) : null; }
   if (strip && window.hkNpStrip) {
-    out.strip = window.hkNpStrip.check(strip, { min: 44, line: q('.ttl .hksl') });
+    out.strip = window.hkNpStrip.check(strip, { min: 44, line: out.up ? null : q('.ttl .hksl') });
     out.ends = [...r.querySelectorAll('.hks .mctl > [data-act]')].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).visibility !== 'hidden').map(
       (e) => e.getAttribute('data-act'));
     out.look = playerLook(r, { bar: '.mbar', pp: '.mpp svg', vol: '.mvt', buttons: '.hks .mbtn' });
@@ -69,12 +73,13 @@ const measure = new Function('return ' + measureSrc.toString().replace('PLAYER_L
       if (input.shots) await page.screenshot({ path: `${input.shots}/${tag}-music.png` });
       if (!input.only) {
         assert(m.strip, tag + ': the player is the controls strip ' + JSON.stringify(m));
-        assert(!m.strip.breaks.length && m.strip.gapTV >= 12 && m.strip.gapPT >= 12 && m.strip.gapL >= 12 && m.strip.targets.line[1] >= 43.5,
+        assert(!m.strip.breaks.length && m.strip.gapTV >= 12 && m.strip.gapPT >= 12 && (m.up || m.strip.gapL >= 12 && m.strip.targets.line[1] >= 43.5),
                tag + ': 44 px targets (the speaker line\'s too), play / pause the biggest, nothing overlapping, 12 px clear round the keys and the line ' + JSON.stringify(m.strip));
         // (the owner's mockup 12h, 2026-11-09: Browse at the row's left end, Up Next at its right; the speaker line opens the speakers)
         assert.deepEqual([m.ends[0], m.ends[m.ends.length - 1]], ['brw', 'queue'], tag + ': Browse left, Up Next right ' + JSON.stringify(m.ends));
         const card = page.locator('hk-music-card');
-        await card.locator('.ttl .hksl').tap();
+        if (m.up) assert(m.playsOn && m.playsOn.h >= 43.5 && m.playsOn.t > m.card.t + m.card.h / 2, tag + ': upright, Plays on at the foot, a 44 px target ' + JSON.stringify(m.playsOn));
+        await card.locator(m.up ? '.srow .route' : '.ttl .hksl').first().tap();
         await card.locator('.mpanel [data-p="speakers"]:not([hidden])').first().waitFor({ state: 'visible', timeout: 8000 });
         await page.waitForTimeout(700);
         if (input.shots) await page.screenshot({ path: `${input.shots}/${tag}-speakers.png` });
@@ -169,7 +174,9 @@ const measure = new Function('return ' + measureSrc.toString().replace('PLAYER_L
           assert.deepEqual(seen, ['true', 'tap:false', 'tap:true', 'click:false', 'click:true'], tag + ': untick and tick again, finger and mouse ' + JSON.stringify(seen));
         }
         assert(!m.look.wells.length && m.look.above !== undefined && Math.abs(m.look.above - m.look.below) <= 3, tag + ': the player bare, the pause halfway ' + JSON.stringify(m.look));
-        assert(Math.abs(m.margins.left - m.margins.right) <= 1, tag + ': the column\'s margins even ' + JSON.stringify(m.margins));
+        // (upright the cover stands left of the controls, so only the right side is a margin: the plate's 24 px inset and its edge)
+        if (m.up) assert(Math.abs(m.margins.right - 25) <= 1.5, tag + ': upright, the controls 24 px in from the plate\'s right ' + JSON.stringify(m.margins));
+        else assert(Math.abs(m.margins.left - m.margins.right) <= 1, tag + ': the column\'s margins even ' + JSON.stringify(m.margins));
         console.log(`PASS ${input.engine} ${tag} (${m.cols} column${m.cols === '1' ? ', the sheet' : 's'}): targets ${JSON.stringify(m.strip.targets)}, keys to volume ${m.strip.gapTV} px, ` +
                     `progress to keys ${m.strip.gapPT} px, ${m.look.above} px above the pause and ${m.look.below} below, margins ${JSON.stringify(m.margins)}` +
                       (m.mini ? `, mini ${JSON.stringify(m.mini)}` : ''));

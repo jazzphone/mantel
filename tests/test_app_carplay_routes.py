@@ -12,6 +12,7 @@ HOUSE = {
     "camera.porch_low": {"s": "idle", "a": {"friendly_name": "Porch Low"}, "lc": 1.0, "lu": 1.0},
     "camera.yard": {"s": "recording", "a": {"friendly_name": "Yard"}, "lc": 1.0, "lu": 1.0},
     "camera.tv_channel_4": {"s": "idle", "a": {"friendly_name": "Channel 4"}, "lc": 1.0, "lu": 1.0},
+    "camera.tv_channel_7": {"s": "idle", "a": {"friendly_name": "TV Channel 7"}, "lc": 1.0, "lu": 1.0},
     TV: {"s": "on", "a": {"friendly_name": "Living Room TV", "device_class": "tv", "source": "HDMI 1",
                           "source_list": ["HDMI 1", "HDMI 2"], "supported_features": 4 | 8 | 128 | 256 | 2048},
          "lc": 1.0, "lu": 1.0},
@@ -38,6 +39,7 @@ ENTITIES = [
     {"entity_id": "camera.porch_low", "platform": "unifiprotect", "device_id": "cam1"},
     {"entity_id": "camera.yard", "platform": "unifiprotect", "device_id": "cam2", "area_id": "yard"},
     {"entity_id": "camera.tv_channel_4", "platform": "hk_tv"},
+    {"entity_id": "camera.tv_channel_7", "platform": "mantel"},                # Mantel Link's own (Live TV, alerts)
     {"entity_id": TV, "platform": "samsungtv", "device_id": "tv1", "area_id": "living"},
     {"entity_id": ATV, "platform": "apple_tv", "device_id": "atv1", "area_id": "living"},
     {"entity_id": "remote.living_room_apple_tv", "platform": "apple_tv", "device_id": "atv1", "area_id": "living"},
@@ -69,7 +71,7 @@ async def test_the_cameras_are_the_houses_one_per_device_and_a_child_sees_none(m
     phone = await house(m)
     r, got = await phone.call("GET", "/api/app/cameras")
     assert r.status == 200
-    assert [c["entity_id"] for c in got["cameras"]] == ["camera.yard", "camera.porch_low"]   # Live TV's left out
+    assert [c["entity_id"] for c in got["cameras"]] == ["camera.yard", "camera.porch_low"]   # Live TV's, Mantel Link's out
     assert got["cameras"][0]["area_name"] == "Yard"
     r, got = await phone.call("GET", "/api/app/camera?id=light.kitchen")
     assert r.status == 404
@@ -227,6 +229,21 @@ async def test_the_vacuums_and_clean_areas_off(mantel):
     assert r.status == 200 and got["vacuums"][0]["battery"] == 100 and got["configured"] is False
     r, got = await phone.call("POST", "/api/app/vacuums/clean", {"areas": ["kitchen"]})
     assert r.status == 409 and got["error"] == "not_set_up"
+
+
+async def test_the_vacuums_are_status_and_chips_less_hidden_accessories(mantel, monkeypatch):
+    m = mantel
+    m.app["hub"].store.states.update({
+        "vacuum.twin": {"s": "docked", "a": {"friendly_name": "Robo (Other Integration)"}, "lc": 1.0, "lu": 1.0},
+        "vacuum.gone": {"s": "docked", "a": {"friendly_name": "Gone"}, "lc": 1.0, "lu": 1.0}})
+    phone = await house(m)
+    m.app["hub"].registry.load(AREAS, [], ENTITIES + [{"entity_id": "vacuum.gone", "platform": "x", "hidden_by": "user"}])
+    monkeypatch.setattr(m.app["settings"], "kind_lists", lambda: None)            # before Mantel has the house
+    r, got = await phone.call("GET", "/api/app/vacuums")
+    assert r.status == 200 and [v["entity_id"] for v in got["vacuums"]] == ["vacuum.robo", "vacuum.twin"]
+    monkeypatch.setattr(m.app["settings"], "kind_lists", lambda: {"vacuums": ["vacuum.robo"]})   # twin hidden in Mantel
+    r, got = await phone.call("GET", "/api/app/vacuums")
+    assert [v["entity_id"] for v in got["vacuums"]] == ["vacuum.robo"]
 
 
 async def test_a_vacuums_water_tank_report_and_its_week(mantel, monkeypatch):

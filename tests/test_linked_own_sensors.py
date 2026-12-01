@@ -31,7 +31,7 @@ async def settle(env):
         await asyncio.sleep(0.02)
 
 
-async def test_published_while_a_dishwasher_is_watched_and_following_each_change(make_env):
+async def test_published_while_a_dishwasher_is_watched_and_following_each_change(make_env):  # noqa: F811 (the fixture)
     env = await house_env(make_env)
     reg, house = env.app["linked"].registry, env.app["linked_house"]
     await house.refresh()
@@ -56,7 +56,7 @@ async def test_published_while_a_dishwasher_is_watched_and_following_each_change
     assert hub.store.states[D.SENSOR]["s"] == "done"
 
 
-async def test_the_laundry_s_done_only_with_a_machine_watched(make_env):
+async def test_the_laundry_s_done_only_with_a_machine_watched(make_env):  # noqa: F811 (the fixture)
     env = await house_env(make_env)
     reg, house = env.app["linked"].registry, env.app["linked_house"]
     env.app["hub"].on_change(set())
@@ -69,7 +69,7 @@ async def test_the_laundry_s_done_only_with_a_machine_watched(make_env):
     assert got["entity_id"] == LD.SENSOR and got["attributes"]["machines"] == {}
 
 
-async def test_not_while_home_assistant_runs_the_house(make_env):
+async def test_not_while_home_assistant_runs_the_house(make_env):  # noqa: F811 (the fixture)
     env = await make_env(settings={"linked": {"enabled": True, "entry_id": ENTRY}})
     dishwasher(env)
     await env.app["linked_house"].refresh()
@@ -77,7 +77,7 @@ async def test_not_while_home_assistant_runs_the_house(make_env):
     assert env.app["linked"].registry.get(UID) is None
 
 
-async def test_clear_done_from_home_assistant_through_the_gateway(make_env):
+async def test_clear_done_from_home_assistant_through_the_gateway(make_env):  # noqa: F811 (the fixture)
     env = await house_env(make_env, commands=True)
     dishwasher(env)
     dw = env.app["dishwasher"]
