@@ -1,6 +1,9 @@
 # Phase 40: Mantel on the iPad and the Apple TV (plan, 2026-12-01)
 
-**Status: a plan. Nothing built. The decisions at the end are the owner's; step 0 needs the owner at an Apple TV.**
+**Status: a plan. Nothing built. The decisions at the end are the owner's; step 0 needs the owner at an Apple TV.
+Mockups of the TV's Home and Cameras (decision 8): the private canvas "Mantel for Apple TV — Home and Cameras",
+https://claude.ai/artifact/UikwafCoC1uN6bFqryv1Jb (2026-12-01; Home A tiles, Home B words and a hero camera, Home A
+quiet at night; the camera grid, one camera full screen, Picture in Picture).**
 
 - **Line numbers** are left out on purpose. Search for the names.
 - **Two repositories.** The apps are `jazzphone/mantel-ios` (`/Volumes/data/mantel-ios`); the server's part is here.
