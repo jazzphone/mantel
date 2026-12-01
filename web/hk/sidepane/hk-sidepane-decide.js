@@ -215,7 +215,7 @@
     // ONE WALK A SNAPSHOT (2026-12-01, the performance pass): the pane asks for a domain's ids a dozen times a draw, and
     // the fit draws several times -- each a walk of every state and every registry entity (6,400 on a real house: about
     // 460 ms of the busy fixture's start at 4x CPU). A snapshot's states and its registry are new objects whenever
-    // anything in them changes (mantel-host.js _publish; Home Assistant's hass the same), never changed in place, so
+    // anything in them changes (mantel-host.js _publish; Home Assistant's own snapshot the same), never changed in place, so
     // what a walk found is kept with the two objects it walked, and the answer is the same as walking again.
     var DOMAIN_MEMO = typeof WeakMap === 'function' ? new WeakMap() : null;
     function domainIds(c, dom) {

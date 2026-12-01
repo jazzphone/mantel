@@ -299,16 +299,17 @@
     function idsOf(client, opts, domain) {
       var build = opts && opts.__build, idx = build && build.client === client ? build.domains : null;
       var st = client.states, keep = DOMAINS && st && typeof st === 'object';
-      if (!idx && keep) idx = DOMAINS.get(st) || null;
+      // (a build makes its own, as it always has)
+      if (!idx && keep && !build) idx = DOMAINS.get(st) || null;
       if (!idx) {
         idx = {};
         Object.keys(st).forEach(function (id) {
           var d = id.split('.')[0];
           (idx[d] = idx[d] || []).push(id);
         });
+        if (build) { build.domains = idx; build.client = client; }
         if (keep) DOMAINS.set(st, idx);
       }
-      if (build && build.domains !== idx) { build.domains = idx; build.client = client; }
       return (idx[domain] || []).slice();
     }
     function shown(client, opts, domain, pred) {
