@@ -1333,6 +1333,21 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Hotfix `0.1.170-main.0e267045c`: healthy (strict healthz 200, Home Assistant connected), no traceback in the log,
   disk 47%.
 
+## Hotfix 0.1.170-main.afa366e29 (2026-12-01)
+
+- The owner: "Yes hotfix it", and the Dishwasher on the generated dashboard as "the HomeKit Style Pill and tall Pill",
+  in the Kitchen. The house ran hotfix 0.1.170-main.5a522dcbe (read on the LXC before building); main since then carries
+  its record (822a7661) and ships phase 39, the Dishwasher (docs/phase39/DISHWASHER.md):
+  - Its runs read from the circuit's watts, learned and held Done on the server; Laundry's Done latch shared (c51040f9).
+  - The block, sheet, room tile, chip, Accessories -> Dishwasher, Notifications -> Dishwasher and its drawing (c5d58680).
+  - A washer's, dryer's or dishwasher's room tile follows its accessory's Size: a Regular pill or Tall (c3d82d3e).
+  - The history read at start asked again when Home Assistant couldn't answer yet (afa366e2).
+- Before: quick 7/7 on afa366e2 (from a local-disk worktree); HK Frontend's jsc suites all green on c3d82d3e plus the
+  dishwasher tests on afa366e2; the house's own screens drawn with `house_twin.py --dishwasher` (Chromium).
+- Hotfix `0.1.170-main.afa366e29`: healthy in about 10 s, migration 0042_dishwasher applied, the dishwasher found
+  (the circuit's watts through its energy sensor, the Kitchen from its leak sensor) and 10 runs learned from the
+  recorder's history (usual 71 min, 4 heats, 0.66 kWh); no traceback in the log, disk 46%.
+
 ## Hotfix 0.1.170-main.5a522dcbe (2026-11-30)
 
 - The owner: "please push all the commits that have been made since the last hotfix". The house ran hotfix
