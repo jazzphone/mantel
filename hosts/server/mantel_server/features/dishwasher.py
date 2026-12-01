@@ -34,6 +34,7 @@ log = logging.getLogger("mantel.dishwasher")
 
 LOOK_EVERY = 5.0        # seconds between ticks of the watches, Clear After, the settings
 SEED_DAYS = 10          # the recorder history read for a dishwasher Mantel has no runs of
+SEED_AGAIN = 60.0       # seconds before the history is asked for again when Home Assistant couldn't answer (still starting)
 KEEP = 50               # runs kept per dishwasher
 SHOWN = 5               # runs on the sheet ("Last runs")
 SCRIPT = "script." + D.CLEAR
@@ -82,6 +83,7 @@ class Dishwasher:
         self.watched: set[str] = set()
         self.seeded: set[str] = set()
         self.seeding: asyncio.Task | None = None
+        self.seed_after = 0.0                       # (no history read before this: the last ask failed)
         self.looking: asyncio.Task | None = None
         self.shown: dict[str, Any] | None = None    # what the sensor said last
 
@@ -193,7 +195,7 @@ class Dishwasher:
         gone = self.held.expire(self.hours, now)
         if ended or gone or self._look_settings() or self._said(now) != self.shown:
             self.hub.on_change({D.SENSOR})
-        if self.seeding is None or self.seeding.done():
+        if (self.seeding is None or self.seeding.done()) and now >= self.seed_after:
             todo = [d for d in self.dishwashers if d["id"] not in self.seeded]
             if todo and getattr(self.hub, "readproxy", None) is not None:
                 self.seeding = asyncio.ensure_future(self.seed(todo))
@@ -258,9 +260,10 @@ class Dishwasher:
                 res = await proxy.request({"type": "history/history_during_period", "start_time": iso(since), "end_time": iso(now),
                                            "entity_ids": [d["power"]], "minimal_response": True, "no_attributes": True,
                                            "significant_changes_only": False}, server_read=True)
-            except Exception:  # noqa: BLE001 -- no history: it learns from what it sees
-                log.debug("dishwasher: no history for %s", d["power"], exc_info=True)
-                res = None
+            except Exception:  # noqa: BLE001 -- Home Assistant not answering yet: ask again in a minute
+                log.debug("dishwasher: no history for %s yet", d["power"], exc_info=True)
+                self.seed_after = float(self.clock()) + SEED_AGAIN
+                continue
             self.seeded.add(d["id"])
             samples = RUNS.changes((res or {}).get(d["power"])) if isinstance(res, dict) else []
             if not samples or self.watches.get(d["id"]) is None:

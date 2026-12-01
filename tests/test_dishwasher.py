@@ -137,3 +137,41 @@ async def test_a_leak_and_the_sensor_published_only_when_it_says_something_new(g
     assert 0 < sum(seen) <= 16, f"published {sum(seen)} times for {len(seen)} batches"
     h.put(LEAK, "on")
     assert D.state_of(h.host.dishwashers[0], {k: v for k, v in h.hub.store.states.items()}) == "leak"
+
+
+class History:
+    """Home Assistant's history, stood in: the fixture's watts ending now, or no answer at all (still starting)."""
+    def __init__(self, now, fail=False):
+        self.now, self.fail, self.asked = now, fail, 0
+
+    async def request(self, msg, server_read=False):
+        self.asked += 1
+        if self.fail:
+            raise ConnectionError("not connected yet")
+        shift = self.now - SAMPLES[-1][0]
+        return {POWER: [{"s": "unavailable" if w is None else str(w), "lu": t + shift} for t, w in SAMPLES]}
+
+    async def close(self):
+        pass
+
+
+async def test_the_recorders_history_gives_the_usual_run_on_day_one(gw):
+    h = House(gw)
+    h.hub.readproxy = History(gw.now[0])
+    await h.host.seed(list(h.host.dishwashers))
+    assert h.said["usual"]["minutes"] == 71 and len(h.said["runs"]) == 5
+    assert gw.m.app["store"].db.execute("SELECT COUNT(*) FROM dishwasher_runs").fetchone()[0] == 12
+
+
+async def test_a_history_home_assistant_could_not_answer_is_asked_again_a_minute_later(gw):
+    h = House(gw)
+    h.hub.readproxy = History(gw.now[0], fail=True)
+    await h.host.seed(list(h.host.dishwashers))
+    assert h.host.seeded == set() and h.host.seed_after == gw.now[0] + 60
+    h.host.tick()
+    assert h.host.seeding is None or h.host.seeding.done()          # (not before the minute is up)
+    h.hub.readproxy.fail = False
+    gw.now[0] += 61
+    h.host.tick()
+    await h.host.seeding
+    assert h.host.seeded == {"dishwasher"} and h.said["usual"] is not None
