@@ -64,7 +64,7 @@ def period(kind: str, stats: Mapping[str, list[str]], rows: Mapping[str, Any], n
             for t, v in _hours(rows.get(sid) or [], start_of).items():
                 hours[t] = hours.get(t, 0.0) + v
         by_key[key] = hours
-    out_days = []
+    out_days: list[dict[str, Any]] = []
     for i, d in enumerate(days):
         if d > today:
             out_days.append({"t": edges[i], "today": False, "values": None})
