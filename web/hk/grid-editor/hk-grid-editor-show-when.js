@@ -72,7 +72,7 @@
           rows.push(K.text({ label: 'Until', type: 'time', value: c.to, onCommit: (v) => { if (/^\d{2}:\d{2}$/.test(v)) set('to', v); } }));
           return;
         } else if (c.kind === 'solar_window') return void G.solar.rows(K, c, rows, put, (this.panel.client || {}).states, () => this.side());
-        if (c.kind !== 'after_sunset') rows.push(K.select({ label: 'Watch', value: c.entity || '',
+        if (c.kind !== 'after_sunset' && c.kind !== 'dishwasher_running') rows.push(K.select({ label: 'Watch', value: c.entity || '',
           // (Music Is Playing's Automatic is any of the house's speakers -- not a TV -- 2026-11-01: say so; A TV Is On's, any TV)
           options: (c.kind === 'entity_state' ? [] : [['', c.kind === 'music_playing' ? 'Any Speaker' : c.kind === 'tv_on' ? 'Any TV' : 'Automatic']]).concat(
             this.choices({ music_playing: 'speaker', timer_running: 'timer', alarm_armed: 'alarm',
