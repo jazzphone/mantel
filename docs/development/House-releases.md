@@ -1523,3 +1523,12 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   Frontend's version note besides it.
 - Healthy about 25 s after the recreate; no "Traceback" or "ERROR" in Mantel's log; disk 46%. The route's module is in
   the running image (and Mantel does not start with an undeclared route). Not yet played by an Apple TV: step 0.
+
+## Hotfix 0.1.171-main.38fad96b2 (2026-12-01)
+
+- The owner: "Yes, ship both" (this hotfix and a TestFlight build). `packaging/lxc/mantel-hotfix.sh 38fad96b` over
+  `0.1.171-main.dd4812685` (read from `docker ps` first; main beyond it carried only that hotfix's record): the
+  iPhone app's routes for the HomeView pages -- `/api/app/cameras` leaves out Mantel Link's own cameras (the Live TV
+  channels and the Apple TV alerts camera), `/api/app/vacuums` follows Hidden Accessories (Status & Chips' vacuums),
+  `/api/app/power`'s circuits carry their glyph and color.
+- Healthy about 35 s after the recreate; no "Traceback" or "ERROR" in Mantel's log; disk 49%.
