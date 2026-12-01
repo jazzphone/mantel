@@ -1267,6 +1267,18 @@
           pick('energy', 'Energy', { domains: ['sensor'], dc: 'energy' })]), 'features.dishwasher'));
         c.appendChild(K.group({ header: 'Around It', footer: 'A leak is shown first, in red, on every screen.' }, [
           pick('leak', 'Leak Sensor', { domains: ['binary_sensor'], dc: 'moisture' })]));
+        // ITS TILE ON THE ROOM PAGES (the owner, 2026-11-30: "the HomeKit Style Pill and tall Pill"): its power sensor stands for it in its
+        // room, so the size is that accessory's own (accessory/set), as its gear sets any accessory's
+        var acc = (((this.data || {}).accessories || {}).entities || {})[d.power] || {};
+        c.appendChild(K.group({ header: 'In Its Room', footer: 'How its tile shows on the room pages and Home: a Tall pill with its glyph over its words, or a ' +
+            'Regular pill like the Home app’s. Automatic is Tall.' }, [
+          K.select({ label: 'Size', sk: 'dishwasher:size', fk: 'dishwasher:size', value: acc.size || '',
+                     options: [['', 'Automatic'], ['regular', 'Regular'], ['tall', 'Tall']], onChange: function (v) {
+            self.status('saving');
+            self.actions().callWS({ type: DOMAIN + '/accessory/set', entity_id: d.power, size: v || null }).then(function () {
+              self.status('saved'); return self.reload();
+            }, function (e) { self.status('error'); self.announce('Not saved: ' + ((e && e.message) || e)); }).then(function () { self.render(); });
+          } })]));
         c.appendChild(K.group({}, [K.button({ label: 'Remove Dishwasher', destructive: true, center: true, fk: 'dishwasher:remove', onClick: function () {
           K.confirm(self.shadowRoot, { title: 'Remove “' + d.name + '”?', ok: 'Remove', destructive: true, message: 'Its block, tile and chip go. Find Again brings a found one back.' })
             .then(function (yes) {

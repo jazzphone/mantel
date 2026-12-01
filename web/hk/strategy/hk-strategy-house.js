@@ -354,9 +354,12 @@
       var d = id.split('.')[0];
       var e = (client.entities || {})[id], dv = e && e.device_id && (client.devices || {})[e.device_id];
       var a = accOf(id), show = a && a.show_as;
-      var t, lm = window.hkLaundry && window.hkLaundry.placed(client).by[id]; if (lm) return sized(Object.assign(window.hkLaundry.tile(lm, name), { entity: id, view_layout: TALL }));
+      // A WASHER, A DRYER OR THE DISHWASHER (phases 22, 39): its tile stands for it, Tall unless its accessory's Size says Regular (the
+      // owner, 2026-11-30: the Dishwasher "on the generated dashboard with the HomeKit Style Pill and tall Pill")
+      var t, lm = window.hkLaundry && window.hkLaundry.placed(client).by[id];
+      if (lm) return resized(sized(Object.assign(window.hkLaundry.tile(lm, name), { entity: id, view_layout: TALL })), a && a.size);
       var DW = /** @type {any} */ (window).hkDishwasher, dm = DW && DW.placed(client).by[id];
-      if (dm) return sized(Object.assign(DW.tile(dm, name), { entity: id, view_layout: TALL }));
+      if (dm) return resized(sized(Object.assign(DW.tile(dm, name), { entity: id, view_layout: TALL })), a && a.size);
       if (show && (d === 'switch' || d === 'light' || d === 'input_boolean')) {
         // drawn as what it is shown as: a switch's tile, with that glyph and,
         // for a fan, the fans' blue

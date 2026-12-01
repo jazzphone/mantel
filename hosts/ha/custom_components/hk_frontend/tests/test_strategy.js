@@ -900,6 +900,17 @@ window.hkStrategy.generate({}, hass).then(function (cfg) {
   delete ACC.entities['lock.front'];
   var auto = window.hkStrategy.tileFor(H2, 'lock.front', 'x');
   ok('Automatic: the lock\'s own tall tile', !auto.size && auto.view_layout && auto.view_layout['grid-row'] === 'span 2', auto);
+  // THE DISHWASHER'S TILE (phase 39; the owner: "the HomeKit Style Pill and tall Pill"): found from its watts, Tall unless its
+  // accessory's Size says Regular
+  var DWH = { states: Object.assign({}, S, { 'sensor.dishwasher_power': { entity_id: 'sensor.dishwasher_power', state: '52',
+    attributes: { device_class: 'power', unit_of_measurement: 'W', friendly_name: 'Dishwasher Power' } } }), entities: { 'sensor.dishwasher_power': {} } };
+  var dwt = window.hkStrategy.tileFor(DWH, 'sensor.dishwasher_power', 'x');
+  ok('the dishwasher: a tall tile of its own, its glyph, a tap its sheet', dwt.type === 'custom:hk-tall-card' && dwt.label_mode === 'dishwasher' &&
+     dwt.icon === 'hk:dishwasher' && dwt.tap_action.action === 'dishwasher' && dwt.view_layout['grid-row'] === 'span 2', dwt);
+  ACC.entities['sensor.dishwasher_power'] = { size: 'regular' };
+  dwt = window.hkStrategy.tileFor(DWH, 'sensor.dishwasher_power', 'x');
+  ok('...Size Regular: a pill, one row', dwt.size === 'regular' && !dwt.view_layout && dwt.label_mode === 'dishwasher', dwt);
+  delete ACC.entities['sensor.dishwasher_power'];
   ACC.entities['switch.kitchen_coffee'] = { name: 'Coffee Maker', icon: 'hk:coffee', show_as: 'light' };
   return g;
 }).then(function () {

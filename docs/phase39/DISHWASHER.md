@@ -110,7 +110,7 @@ The Done latch, the block and the sheet are Laundry's, shared rather than copied
 | The drawing, `look()`, the glyph | `web/hk/modules/hk-dishwasher.js`: the same interface as `hkLaundry`, so Laundry's block and sheet draw it |
 | The block | `web/hk/cards/hk-dishwasher-card.js`: Laundry's block (`hk-laundry-card.js`, now reading its source module `SRC`) reading `hkDishwasher` |
 | The sheet | `DishwasherPanel` in `web/hk/sheets/hk-sheet-laundry.js`: Laundry's panel with its own readings, this run's power and the last runs |
-| Room tile, chip | beside Laundry's (`hk-tile-cards.js` `label_mode: 'dishwasher'`, the `dishwasher` chip kind, quiet by default) |
+| Room tile, chip | beside Laundry's (`hk-tile-cards.js` `label_mode: 'dishwasher'`, the `dishwasher` chip kind, quiet by default). The tile is Tall unless its accessory's Size (Accessories → Dishwasher → In Its Room, the power sensor's own accessory setting) says Regular: the owner, 2026-11-30, "the HomeKit Style Pill and tall Pill"; a washer's or dryer's tile follows its accessory's Size the same way |
 | Accessories → Dishwasher | `web/hk/settings/hk-settings-accessories.js` |
 | Notifications | `hk_core/notifications/dishwasher.py`, as Laundry's |
 | Pictures | `tools/headless/house_twin.py render SCREEN --dishwasher running|done|leak` stages it on the house's own screens |
