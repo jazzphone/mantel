@@ -1482,3 +1482,12 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Linux suite passed.
 - Times: preflight 11 s, release commit on main 78 s, images run started 5 s, images built and pushed 284 s, the LXC updated and healthy 180 s, Linux suite passed 3 s, tagged 2 s, promoted (latest, ha-apps) 101 s, GitHub Release 1 s; 11.1 minutes in all.
 - No Kiosk Satellite tablet found: nothing reloaded.
+
+## HK Frontend 1.62.0 (2026-12-01)
+
+- hk-frontend 1.62.0, commit `a1e728a`, tagged `hk-frontend/v1.62.0`, copied with rsync --inplace; diff -rq shows no difference.
+- Home Assistant restarted and serves `/hk/panels/hk-settings.js` (47 s from the restart).
+- Mantel on the LXC reconnected to Home Assistant and was still healthy a minute later (84 s).
+- Published to jazzphone/hk-frontend main as `298beae`, tagged `v1.62.0` and released on GitHub.
+- The Wiki pushed (publish.py had committed changes to it).
+- No Kiosk Satellite tablet found: nothing reloaded.
