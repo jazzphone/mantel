@@ -344,13 +344,9 @@
     return !!D.open(null, { name: d.name, icon: glyph() }, { panel: { tag: 'hk-detail-dishwasher', config: { machine: d.id } } });
   }
 
-  // THE CLEAR KEY'S CALL [domain, service, data], as hkLaundry.clearCall: the script on Mantel, mantel.clear_done
-  // inside Home Assistant (Mantel Link mirrors sensor.hk_dishwasher there; the script is Mantel's alone)
-  function clearCall(client, id) {
-    var sv = client && client.services;
-    return sv && sv.mantel && sv.mantel.clear_done ? ['mantel', 'clear_done', { kind: 'dishwasher', machine: id }]
-      : ['script', CLEAR, { machine: id }];
-  }
+  // THE CLEAR KEY'S CALL [domain, service, data]: hkLaundry.clearCall's, as a dishwasher -- the script on Mantel,
+  // mantel.clear_done inside Home Assistant (Mantel Link mirrors sensor.hk_dishwasher there; the script is Mantel's alone)
+  function clearCall(client, id) { return global.hkLaundry.clearCall(client, id, 'dishwasher', CLEAR); }
   global.hkDishwasher = {
     shown: shown, keys: keys, facts: facts, settingsOf: settingsOf, trace: trace,
     STATES: STATES, RUNNING: RUNNING, ROLES: ROLES, NAMES: NAMES, KIND_NAMES: KIND_NAMES, STEP_COLORS: STEP_COLORS, STEP_OF: STEP_OF,

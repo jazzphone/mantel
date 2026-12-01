@@ -863,11 +863,13 @@
     return out;
   }
   // THE CLEAR KEY'S CALL [domain, service, data]: on Mantel its script (the gateway clears it); inside Home Assistant,
-  // where Mantel Link mirrors sensor.laundry_done, Mantel Link's mantel.clear_done (no such script there)
-  function clearCall(client, id) {
-    var sv = client && client.services;
-    return sv && sv.mantel && sv.mantel.clear_done ? ['mantel', 'clear_done', { kind: 'laundry', machine: id }]
-      : ['script', 'laundry_done_clear', { machine: id }];
+  // where Mantel Link mirrors sensor.laundry_done, Mantel Link's mantel.clear_done (no such script there). The
+  // Dishwasher's too (hkDishwasher.clearCall: its kind and script).
+  var CLEAR_DONE = ['mantel', 'clear_done'];      // (the action's domain and name, never a word on screen)
+  function clearCall(client, id, kind, script) {
+    var sv = client && client.services, d = sv && sv[CLEAR_DONE[0]];
+    return d && d[CLEAR_DONE[1]] ? [CLEAR_DONE[0], CLEAR_DONE[1], { kind: kind || 'laundry', machine: id }]
+      : ['script', script || 'laundry_done_clear', { machine: id }];
   }
   global.hkLaundry = {
     shown: shown, keys: keys, facts: facts,

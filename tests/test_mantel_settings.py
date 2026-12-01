@@ -202,7 +202,9 @@ def test_the_ha_build_ships_nothing_of_mantel_settings():
 
 # The one thing HK Frontend says of Mantel: the Intercom block on a host that has no Intercom (docs/phase17/INTERCOM.md,
 # "Intercom needs Mantel"). Every other word for the host comes from hkShell.productName().
-SAYS_MANTEL = ("Intercom needs Mantel", "'Needs Mantel'")
+SAYS_MANTEL = ("Intercom needs Mantel", "'Needs Mantel'",
+               # not a word but an action's domain: the Clear key inside Home Assistant (hk-laundry.js clearCall)
+               "var CLEAR_DONE = ['mantel', 'clear_done'];")
 
 
 def test_nothing_the_ha_build_ships_says_mantel_outside_a_comment():
