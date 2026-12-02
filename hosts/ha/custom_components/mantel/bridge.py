@@ -159,6 +159,7 @@ class Bridge:
                                frames=self.frames(), on_auth_failed=self.on_auth_failed, ca=link.get("ca"),
                                **({"timeout": timeout} if timeout is not None else {}))
         self.descs: dict[str, dict[str, Any]] = {}          # unique id -> Mantel's descriptor (all of them)
+        self.listed = False                                  # Mantel's whole list heard (a hello) since setup
         self.entities: dict[str, Any] = {}                   # unique id -> the entity added
         self.adders: dict[str, Any] = {}                     # platform -> async_add_entities
         self._placing: dict[str, asyncio.Task] = {}          # unique id -> its hand-over in progress
@@ -303,6 +304,7 @@ class Bridge:
 
     @callback
     def on_hello(self, entities: list[dict[str, Any]]) -> None:
+        self.listed = True
         seen: set[str] = set()
         for e in entities:
             d = self._checked(e)
@@ -494,6 +496,13 @@ class Bridge:
             reg = er.async_get(self.hass)
             if reg.async_get(eid):
                 reg.async_remove(eid)
+
+    def listed_devices(self) -> set[str] | None:
+        """The device identifiers Mantel lists now; None before its list has been heard."""
+        if not self.listed:
+            return None
+        return {d["device"]["identifier"] for d in self.descs.values()
+                if isinstance(d.get("device"), Mapping) and isinstance(d["device"].get("identifier"), str)}
 
     # ---- forwarding
     def _fail(self, what: str, err: LinkError) -> HomeAssistantError:

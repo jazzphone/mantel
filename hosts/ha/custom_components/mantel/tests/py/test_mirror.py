@@ -47,6 +47,20 @@ async def test_mantel_s_entities_with_hk_frontend_s_ids_on_mantel_s_devices(hass
     assert reg.async_get_entity_id("switch", "mantel", UIDS[SEASONAL]) == "switch.mantel_seasonal_decorations"
 
 
+async def test_a_device_mantel_no_longer_lists_can_be_deleted(hass, mantel):
+    # stale tablets (removed from Mantel, old kiosks) get Home Assistant's Delete; Mantel's own devices don't
+    from custom_components.mantel import async_remove_config_entry_device as removable
+    e = await linked(hass, mantel)
+    await until(hass, lambda: hass.states.get(BLACK) is not None)
+    devs = dr.async_get(hass)
+    live = devs.async_get(er.async_get(hass).async_get(BLACK).device_id)
+    stale = devs.async_get_or_create(config_entry_id=e.entry_id, identifiers={("mantel", f"{ENTRY}_old_kiosk")}, name="Old")
+    assert await removable(hass, e, stale) is True
+    assert await removable(hass, e, live) is False
+    e.runtime_data.listed = False                       # Mantel's list not heard yet: nothing is called stale
+    assert await removable(hass, e, stale) is False
+
+
 async def test_an_entity_the_house_has_keeps_its_entity_id(hass, mantel):
     pre = MockConfigEntry(domain="mantel", unique_id="pre")
     pre.add_to_hass(hass)

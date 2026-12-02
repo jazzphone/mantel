@@ -25,6 +25,7 @@ import logging
 from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntry, ConfigEntryChange
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.device_registry import DeviceEntry
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.typing import ConfigType
 
@@ -112,6 +113,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: MantelConfigEntry) -> bo
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     _LOGGER.info("%s: linked to Mantel at %s (%s)", NAME, bridge.link.url, bridge.state)
     return True
+
+
+async def async_remove_config_entry_device(hass: HomeAssistant, entry: MantelConfigEntry, device: DeviceEntry) -> bool:
+    """Home Assistant's Delete on one of Mantel Link's devices (a tablet removed from Mantel, an old kiosk): allowed
+    once Mantel no longer lists anything on it; never while it does, nor before Mantel's list has been heard."""
+    bridge = getattr(entry, "runtime_data", None)
+    listed = bridge.listed_devices() if bridge is not None else None
+    if listed is None:
+        return False
+    return not any(domain == DOMAIN and ident in listed for domain, ident in device.identifiers)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: MantelConfigEntry) -> bool:
