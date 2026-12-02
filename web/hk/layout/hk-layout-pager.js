@@ -41,7 +41,8 @@
     //
     // It claims only a drag that starts outside a control: one that starts on
     // a slider, the thermostat's dial (touch-action pan-y or none, a range,
-    // role slider, data-hk-control) is the control's, and so is one in the left
+    // role slider, data-hk-control) is the control's -- pan-y on a list that
+    // scrolls up and down is no control: its rows swipe the pages -- and so is one in the left
     // 20 px, which are the menu's edge swipe. Taking the drag, it cancels the
     // touch for the card under it (pointercancel), as a browser's scroll does,
     // so a light's press-and-hold never fires mid-swipe; a light that is
@@ -147,15 +148,22 @@
       try { r = HS && typeof HS.rendering === 'function' ? HS.rendering() : null; } catch (e) { r = null; }
       return !!(r && r.motion === false);
     }
-    // A CONTROL that owns its own sideways drag
+    // A CONTROL that owns its own sideways drag. touch-action pan-y says so only on what does not scroll up and down
+    // itself (the thermostat's dial, a chart scrubbed by the finger): on a list that scrolls (House Status's rows, the
+    // Music block's covers) it is the list's own pan, and a sideways drag on it is the pager's -- hk-drag.js
+    // claimsSideways reads it the same for the page swipe (2026-12-01, the owner: "the swipe cards on the homegrid
+    // dashboard don't really allow you to swipe anywhere on the card to switch pages")
     function pagerControl(el) {
       if (!el || el.nodeType !== 1 || !el.getAttribute) return false;
       if (el.localName === 'input' && String(el.type || el.getAttribute('type')).toLowerCase() === 'range') return true;
       if (el.getAttribute('role') === 'slider' || el.hasAttribute('data-hk-control')) return true;
-      var ta = '';
-      try { ta = typeof getComputedStyle === 'function' ? getComputedStyle(el).touchAction : ''; } catch (e) { ta = ''; }
-      ta = ta || (el.style && el.style.touchAction) || '';
-      return ta === 'none' || ta === 'pan-y';
+      var cs = null;
+      try { cs = typeof getComputedStyle === 'function' ? getComputedStyle(el) : null; } catch (e) { cs = null; }
+      var st = el.style || {}, ta = (cs && cs.touchAction) || st.touchAction || '';
+      if (ta === 'none') return true;
+      if (ta !== 'pan-y') return false;
+      var oy = (cs && cs.overflowY) || st.overflowY || '';
+      return oy !== 'auto' && oy !== 'scroll';
     }
     // DOES THE PAGER TAKE THIS TOUCH: path is the event's composed path, from
     // the element touched up to (not past) `stop`; x its clientX. The pager's
