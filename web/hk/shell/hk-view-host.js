@@ -152,6 +152,42 @@
   }
 
   function later(fn, ms) { return (global.setTimeout || setTimeout)(fn, ms); }
+
+  // LIVE STREAMS IN TURN ON ANDROID (the Kitchen Tablet, 2026-12-02): its video decoder service (Rockchip's codec2)
+  // crashes destroying a decoder while another is half made -- a page's nine live tiles starting together, or closing
+  // three seconds after the page is left, as another page's start -- and the app's GPU goes with it
+  // (VK_ERROR_DEVICE_LOST, the app restarted). On Android each live connection is made, and each closed, in its turn:
+  // a start's turn ends when its video plays (its decoder made; LIVE_TURN_MAX_MS at most), a close's at once, and the next waits
+  // LIVE_GAP_MS. Elsewhere (no gap) at once, as before. A host may set `hkHostLiveGap` (ms; 0: at once).
+  var LIVE_GAP_MS = 300, LIVE_TURN_MAX_MS = 3000;
+  var liveQ = [], liveBusy = false, liveLast = -1e12;
+  function liveGap() {
+    if (typeof global.hkHostLiveGap === 'number') return global.hkHostLiveGap;
+    var ua = (global.navigator && global.navigator.userAgent) || '';
+    return /Android/.test(ua) ? LIVE_GAP_MS : 0;
+  }
+  function liveTurn(fn) {
+    if (!liveGap()) { fn(function () {}); return; }
+    liveQ.push(fn);
+    livePump();
+  }
+  function livePump() {
+    if (liveBusy || !liveQ.length) return;
+    liveBusy = true;
+    later(function () {
+      var fn = liveQ.shift(), finished = false, guard = null;
+      var done = function () {
+        if (finished) return;
+        finished = true;
+        if (guard !== null) (global.clearTimeout || clearTimeout)(guard);
+        liveBusy = false;
+        liveLast = Date.now();
+        livePump();
+      };
+      guard = later(done, LIVE_TURN_MAX_MS);
+      try { fn(done); } catch (e) { done(); }
+    }, Math.max(0, liveLast + liveGap() - Date.now()));
+  }
   function noop() { /* a late or refused answer */ }
 
   // ICE gathering finished (a camera that wants every candidate in the offer), or 5 s on.
@@ -905,6 +941,21 @@
         var self = this, gen = this._gen = (this._gen || 0) + 1;
         var alive = function () { return self._gen === gen && self.isConnected; };
         this._pc = 'pending';
+        liveTurn(function (done) {
+          // (in its turn: let go meanwhile, or off the screen now -- the turn passes, and a later look starts again)
+          if (!alive() || self._pc !== 'pending') { done(); return; }
+          if (!self._mayLive()) { self._pc = null; done(); return; }
+          self._liveDone = done;
+          self._connect(cl, port, entity, RTC, gen, alive);
+        });
+      }
+      _turnOver() {
+        var d = this._liveDone;
+        this._liveDone = null;
+        if (d) d();
+      }
+      _connect(cl, port, entity, RTC, gen, alive) {
+        var self = this;
         cl.callWS({ type: 'camera/webrtc/get_client_config', entity_id: entity }).then(function (cfg) {
           if (!alive()) return;
           cfg = cfg || {};
@@ -918,7 +969,11 @@
             var s = stream || (e.streams && e.streams[0]);
             if (stream) stream.addTrack(e.track);
             var v = self._video;
-            if (v && s && v.srcObject !== s) v.srcObject = s;
+            if (v && s && v.srcObject !== s) {
+              v.srcObject = s;
+              // its decoder made: the next tile's turn
+              if (v.addEventListener) v.addEventListener('playing', function first() { v.removeEventListener('playing', first); self._turnOver(); });
+            }
             var p = v && v.play ? v.play() : null;
             if (p && p.catch) p.catch(noop);
           };
@@ -988,13 +1043,14 @@
       }
       _teardown() {
         this._gen = (this._gen || 0) + 1;
+        this._turnOver();
         if (this._unsub) {
           try { var r = this._unsub(); if (r && r.catch) r.catch(noop); } catch (e) { /* socket gone */ }
         }
         this._unsub = null;
         var pc = this._pc;
         this._pc = null;
-        if (pc && pc.close) { try { pc.close(); } catch (e) { /* closed */ } }
+        if (pc && pc.close) liveTurn(function (done) { try { pc.close(); } catch (e) { /* closed */ } done(); });
         var v = this._video;
         if (v) {
           try { if (v.pause) v.pause(); } catch (e) { /* not playing */ }

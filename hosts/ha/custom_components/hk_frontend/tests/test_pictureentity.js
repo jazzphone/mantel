@@ -433,6 +433,45 @@ settle().then(function () {
 }).then(function () {
   ok('on the screen again: a new connection', pcs.length === 2 && subs.length === 2);
   document.body.removeChild(live);
+  runTimeouts();
+  // IN TURN ON ANDROID (a Rockchip decoder service crashed with nine tiles starting and closing at once): each
+  // connection made, and each closed, in its turn -- the next a second after the last one's video plays
+  globalThis.hkHostLiveGap = 1000;
+  sent = []; subs = []; pcs = []; timers = [];
+  var tcfg = { type: 'picture-entity', entity: 'camera.front', camera_image: 'camera.front', camera_view: 'live', show_name: false,
+               show_state: false, aspect_ratio: '16x9', tap_action: { action: 'none' } };
+  var ta = V.createCardElement(tcfg, c2), tb = V.createCardElement(tcfg, c2);
+  document.body.appendChild(ta); document.body.appendChild(tb); intersect(ta, true); intersect(tb, true);
+  var turn = { a: ta, b: tb };
+  return settle().then(function () {
+    ok('in turn: two live tiles on the screen, nothing made before the first turn', pcs.length === 0 && sent.length === 0, sent);
+    runTimeouts();
+    return settle();
+  }).then(function () {
+    ok('...the first tile\'s connection in its turn, the second waiting', pcs.length === 1, pcs.length);
+    runIntervals();
+    pcs[0].ontrack({ track: { kind: 'video' }, streams: [] });
+    var va = turn.a.shadowRoot.childNodes.filter(function (n) { return n.id === 'box'; })[0].childNodes.filter(function (n) { return n.localName === 'video'; })[0];
+    va.dispatchEvent({ type: 'playing' });
+    ok('...its video plays: the next turn a second later', pcs.length === 1 &&
+       timers.some(function (t) { return t.once && t.ms > 900 && t.ms <= 1000; }), timers.map(function (t) { return t.ms; }));
+    timers = timers.filter(function (t) { return !(t.once && t.ms === 3000); });
+    runTimeouts();
+    return settle();
+  }).then(function () {
+    ok('...then the second tile\'s connection', pcs.length === 2);
+    document.body.removeChild(turn.a);
+    ok('a tile let go while another\'s turn runs: its connection closes in its own turn, not at once', !pcs[0].closed);
+    runTimeouts();                                   // the second's turn passes (its video never played: at most 3 s)
+    runTimeouts();                                   // ...then the close, a second later
+    ok('...then it closes', pcs[0].closed);
+    document.body.removeChild(turn.b);
+    runTimeouts(); runTimeouts(); runTimeouts();
+    ok('...and the other closes in its turn', pcs[1].closed);
+    delete globalThis.hkHostLiveGap;
+    return settle();
+  });
+}).then(function () {
   // no WebRTC in this browser (or no subscription port): the still only, nothing asked
   sent = []; timers = [];
   var RTC = globalThis.RTCPeerConnection;

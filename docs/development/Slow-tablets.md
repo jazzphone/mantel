@@ -105,6 +105,13 @@ A live camera is one: on the Kitchen tablet the Cameras page beside Music played
 of its processor (2026-12-01). A live tile asks for its stream when its IntersectionObserver says it is on the screen,
 and lets it go a few seconds after it leaves (`hk-view-host.js` `PIC_AWAY_MS`).
 
+**Live video on Android takes turns.** The Kitchen tablet's video decoder service (Rockchip's codec2) crashed when a
+decoder was destroyed while another was half made, and a stream closed mid-draw lost the app its GPU under Vulkan. Both
+came from a page's nine live tiles starting, or closing, at one moment. `hk-view-host.js` makes and closes live
+connections one at a time on Android (LIVE IN TURN: a start's turn ends when its video plays, then 0.3 s); the tablet
+draws with OpenGL (Mantel Settings, the tablet, Graphics). A page with many live tiles is checked with fast passes on
+and off it, on the tablet (60 passes, no crash, 2026-12-02); nine play in about 7 s instead of 5.
+
 ## Every way to a page
 
 A page is reached by a swipe, a tab tap, Back, the idle return under the screensaver, and a cross-fade (Motion off, or
