@@ -23,7 +23,7 @@ function page(ua, app) {
   globalThis.AudioContext = FakeAC;
   globalThis.requestIdleCallback = function (fn, o) { idle.push([fn, o && o.timeout]); return 1; };
   delete window.hkTimerRing;
-  if (app) window.mantelNative = {}; else delete window.mantelNative;
+  if (app) window.hkHostPlaysUntouched = true; else delete window.hkHostPlaysUntouched;
   load(HK_ROOT + '/frontend/modules/hk-timer-ring.js');
   return window.hkTimerRing;
 }
@@ -37,7 +37,7 @@ var IOS_CHROME = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWe
 
 page(ANDROID_APP, true);
 touch(); idleRuns();
-ok('Mantel for Android: the first touch makes no AudioContext, now or later (its WebView plays without one)', made.length === 0 && idle.length === 0, made);
+ok('A host whose page plays untouched (Mantel for Android): the first touch makes no AudioContext, now or later', made.length === 0 && idle.length === 0, made);
 window.hkTimerRing.hear('bell');
 ok('...the context is made when a sound is wanted, and runs', made.length === 1, made);
 
@@ -58,6 +58,11 @@ ok('WebKit (an iPad\'s Safari): made inside the first touch, as before', made.jo
 page(IOS_CHROME, false);
 touch();
 ok('Chrome on an iPhone is WebKit too: inside the touch', made.join() === 'touch' && idle.length === 0, made);
+page(IPAD, false);
+window.mantelNative = { platform: 'ios' };
+touch();
+ok('the iPhone and iPad app (a bridge, but WebKit, and no word that it plays untouched): inside the touch', made.join() === 'touch', made);
+delete window.mantelNative;
 
 page(CHROME, false);
 delete globalThis.requestIdleCallback;

@@ -70,14 +70,14 @@
   }
   // WHEN THE SOUND IS MADE (2026-12-01, the owner's choice, per engine). Making the context took the first touch after a load
   // about 125 ms at 4x CPU in Chromium (21 ms on the Kitchen tablet), in that touch's own pointerdown.
-  // - Mantel for Android: its WebView plays without a touch (the app turns mediaPlaybackRequiresUserGesture off; a context
-  //   made before any touch runs, checked on the Kitchen tablet), so the context is made when a ring starts, never in a touch.
+  // - A host that says its page plays without a touch (window.hkHostPlaysUntouched: Mantel for Android, whose WebView has
+  //   mediaPlaybackRequiresUserGesture off; a context made before any touch runs, checked on the Kitchen tablet): the
+  //   context is made when a ring starts, never in a touch. (The iPhone and iPad app's page is WebKit's, below.)
   // - Chromium anywhere else: once the page has been touched, a context made later may start, so it is made in an idle
   //   moment just after the first touch, not inside it.
   // - WebKit (Safari, and every browser on an iPad or iPhone): sound is unlocked only inside the touch itself, as before.
   // Whatever comes out suspended is resumed by the next touch (and the pill asks for one while a ring waits).
   var UA = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
-  var APP = !!(/** @type {any} */ (window).mantelNative);
   var CHROMIUM = /Chrome\/|Chromium\//.test(UA) && !/CriOS|EdgiOS|FxiOS/.test(UA);
   var idleMade = false;
   function resume() {
@@ -87,8 +87,9 @@
   // a touch: sound is allowed, and the ring starts if it was waiting for that
   function unlock() {
     if (root) { var p = root.querySelector('.pill'); if (p) p.remove(); }
-    if (ctx || !(APP || CHROMIUM)) { resume(); return; }
-    if (APP || idleMade) return;
+    var untouched = !!window.hkHostPlaysUntouched;
+    if (ctx || !(untouched || CHROMIUM)) { resume(); return; }
+    if (untouched || idleMade) return;
     idleMade = true;
     var ric = /** @type {any} */ (window).requestIdleCallback;
     if (typeof ric === 'function') ric(resume, { timeout: 1500 }); else setTimeout(resume, 250);

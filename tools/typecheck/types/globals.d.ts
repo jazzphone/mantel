@@ -41,6 +41,7 @@ declare global {
     hkHostClient: any;
     hkHostNotifies: any;
     hkHostPlayer: any;
+    hkHostPlaysUntouched: any;
     hkHouseStatus: any;
     hkIcons: any;
     hkIdle: any;

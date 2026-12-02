@@ -50,6 +50,9 @@
   // manages the app through this page's socket. The page tells Mantel the app's status when it connects and every
   // minute, and has the app do what Mantel asks (one of apps/tablet_app.py COMMANDS), answering with how it went.
   function android(g, A) {
+    // SOUND WITHOUT A TOUCH: the app's WebView plays without one (Bridge: mediaPlaybackRequiresUserGesture off), so the
+    // timer ring makes its sound when a ring starts, never inside a touch (hk-timer-ring.js, WHEN THE SOUND IS MADE)
+    g.hkHostPlaysUntouched = true;
     if (typeof A.status !== 'function' || typeof A.command !== 'function') return;
     const status = () => Promise.resolve(A.status()).then((t) => (typeof t === 'string' ? JSON.parse(t) : t)).catch(() => null);
     let hub = null;
