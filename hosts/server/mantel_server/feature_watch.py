@@ -171,9 +171,8 @@ class TabletWatch:
         return out
 
     def grants(self) -> set[str]:
-        """The buttons the scheduled restart presses (the Service actor's grants): only while the
-        tablets piece and the schedule are on."""
-        if not self.host.on("tablets") or not A.restart_times(self.options()):
+        """The buttons the scheduled restart presses (the Service actor's grants): only while the schedule is on."""
+        if not A.restart_times(self.options()):
             return set()
         out: set[str] = set()
         for _tid, clear, restart in self.plan():
@@ -219,9 +218,9 @@ class TabletWatch:
 
     # -- the scheduled restart -----------------------------------------------------------------------
     def due(self, now: datetime | None = None) -> bool:
-        """Start the scheduled restart if one of its times is this minute (once per minute)."""
-        if not self.host.on("tablets"):
-            return False
+        """Start the scheduled restart if one of its times is this minute (once per minute). Its own switch (Wall
+        Tablets, Upkeep, Scheduled Restart) decides, not the tablets piece: Mantel's Features page has no row for that
+        piece, so a restart switched on in Wall Tablets never ran."""
         local = self.host.house.local_time(now or self.host.now())
         key = local.strftime("%Y-%m-%dT%H:%M")
         if (local.hour, local.minute) not in A.restart_times(self.options()) or key == self._ran:
@@ -302,7 +301,7 @@ class TabletWatch:
         return done
 
     def status(self) -> dict[str, Any]:
-        o = self.options() if self.host.on("tablets") else {}
+        o = self.options()
         return {"up": list(self.up.values()), "log": list(self.log), "restarts": list(self.restarts),
                 "restart_times": ["%02d:%02d" % t for t in A.restart_times(o)] if o else [],
                 "grants": sorted(self.grants())}

@@ -268,6 +268,19 @@ async def test_the_scheduled_restart_with_commands_off_is_audited_not_sent(make_
     assert not env.host.tablet_watch.due(), "not one of its times"
 
 
+async def test_the_scheduled_restart_obeys_its_own_switch_with_the_tablets_piece_off(make_env):
+    # Mantel's Features page has no row for the tablets piece: Wall Tablets' Scheduled Restart is the switch
+    clock = [datetime(2026, 10, 18, 3, 0, 5, tzinfo=timezone.utc)]
+    env = await make_env(hooks={"now": lambda: clock[0]})
+    env.app["settings"].store.write([("house", "settings", {"tablets": {"restart": True, "restart_times": ["03:00"]}})],
+                                    actor=Actor(label="test"))
+    kiosk_extras(env.app)
+    assert not env.host.on("tablets") and env.host.tablet_watch.grants() == {CLEAR, RESTART}
+    assert env.host.tablet_watch.due()
+    await env.host.tablet_watch._task
+    assert [p["button"] for p in env.host.tablet_watch.restarts[-1]["presses"]] == [CLEAR, RESTART]
+
+
 async def test_restart_all_now_runs_as_the_person_through_the_gateway(make_env, monkeypatch):
     monkeypatch.setattr(W.TabletWatch, "CLEAR_WAIT", 0)
     env = await make_env(commands=True, settings={"tablets": {"enabled": True}})
