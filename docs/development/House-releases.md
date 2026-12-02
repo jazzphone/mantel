@@ -1609,5 +1609,14 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   passed.
 - House settings v301: `tablets.restart` on, `tablets.restart_times` ["00:00"] (undo: settings_restore house settings
   v300); v302: the All Tablets alerts (offline, not charging, not back after a restart) off, as they were never on (undo:
-  v301). The schedule runs only with Mantel's tablets piece on (Advanced, Features: owner only).
+  v301). The schedule then still ran only with Mantel's tablets piece on, which Mantel's Features page has no row for.
 - Healthy in about 30 s; Home Assistant (Mantel Link) and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%.
+
+## Hotfix 0.1.171-main.a7e665f5c (2026-12-02)
+
+- The owner: "There is no option to turn on Wall Tablets in features." a7e665f5: the scheduled restart and its
+  Service grants follow Wall Tablets' Scheduled Restart (`tablets.restart` and its times) alone, not the tablets piece
+  (off on this house, and on any Mantel that didn't import it from Home Assistant). The alerts still need the piece.
+  `packaging/lxc/mantel-hotfix.sh a7e665f5` over `0.1.171-main.6828c6c74`; `tools/ci.py quick` passed.
+- Healthy within a minute; Home Assistant (Mantel Link) and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%.
+  The first scheduled run is 00:00 on 2026-12-03.
