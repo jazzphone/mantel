@@ -297,6 +297,8 @@ var video = lbox.childNodes.filter(function (n) { return n.localName === 'video'
 ok('camera_view live: a muted, inline, autoplaying <video> in the shadow root (where hk-cameras.js looks), over the stills',
    !!video && video.muted === true && video.playsInline === true && video.autoplay === true && video.hasAttribute('playsinline') &&
    lbox.childNodes.indexOf(video) === 2);
+ok('...a see-through poster, so no browser paints its own play button over the still before the first frame',
+   /^data:image\/gif;base64,/.test(video.getAttribute('poster') || ''), video.getAttribute('poster'));
 ok('...a pixel-sized aspect ratio (the strip\'s live tile: 405x304)', lbox.style.paddingBottom === '75.06%', lbox.style.paddingBottom);
 document.body.appendChild(live); intersect(live, true);
 var lStills = lbox.childNodes.filter(function (n) { return n.localName === 'img'; });

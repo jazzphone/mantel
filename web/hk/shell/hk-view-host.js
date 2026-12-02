@@ -127,6 +127,8 @@
   // a whole core of the tablet's processor. A live tile asks for its stream once its observer says it is on the screen,
   // and lets it go when it has been off the screen this long (a swipe that peeks and comes back keeps it).
   var PIC_AWAY_MS = 3000;
+  // a 1 x 1 see-through GIF, a <video>'s poster: the picture under it shows until the stream's first frame
+  var BLANK_POSTER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
   var picBust = 0;
 
   // HA's aspect ratio forms: "16x9", "16:9", "1.78" (width over 1), "56.25%" (height in % of width).
@@ -729,6 +731,9 @@
         this._video = null;
         if (this._live()) {
           var v = this._video = doc().createElement('video');
+          // (a see-through poster: with no picture yet, Android's WebView paints its own gray play button over the still --
+          // seen on the Kitchen tablet once a tile's stream waited for the screen, 2026-12-01)
+          v.setAttribute('poster', BLANK_POSTER);
           v.muted = true; v.defaultMuted = true; v.autoplay = true; v.playsInline = true;
           v.setAttribute('muted', ''); v.setAttribute('autoplay', ''); v.setAttribute('playsinline', '');
           box.appendChild(v);
