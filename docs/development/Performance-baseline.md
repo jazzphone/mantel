@@ -154,6 +154,81 @@ screens is pixel-identical before and after in both engines, at a fixed time, bu
 and the glass's style reads per plate (`hk-glass.js` `collect`); the sky's drift drawing frames at rest (by design, its own
 switch). The house's tablets were not measured with the pass: the Kitchen tablet's app has no DevTools, so its check is by hand.
 
+## The follow-up (2026-12-01, evening)
+
+What the pass left, in its order, and the first numbers from a real tablet: the Kitchen tablet (an Apolosign RK3576,
+Android 16, Mantel for Android 0.1.19, its screen 900 x 1600 CSS px at Scale 80 %, Flat dark, a Side Pane band with a
+camera and the calendar) on the house's own screen. The app has DevTools by an adb broadcast ([Slow tablets](Slow-tablets.md),
+"Measuring"), so the before and after on the tablet are main's build and the follow-up's, the changed files answered
+through DevTools in place of the app's own copies, taken in turn, the page at `?hk_saver=off`.
+
+**The house as it ran (hotfix 0.1.171-main.4e7a86e89), on the tablet**
+
+| Measure | Cold (cache cleared) | Warm |
+|---|---|---|
+| First draw (Home's `rendered`), median of 3 | 1,856 ms | 1,875 ms |
+| Longest task / total blocking to 5 s after it | 395 / 1,091 ms | 407 / 963 ms |
+| First tab tap (Weather) to its page ready | 844 ms | 874 ms |
+
+- **The first tap's cost is the feed, not the sound.** The ring's AudioContext was 21 ms of a 61 ms `pointerdown`; the
+  frame after it, 320 ms, was the hub applying a 1.38 MB snapshot of the whole house: a page seen for the first time
+  widens the feed so its reads can be recorded (narrowing, `home.js`), and so does every page's first visit after a load.
+- **Swipes** (10 Home <-> Pages flicks, 5 slow drags, real `adb input` touches, `screenrecord` alongside): the longest
+  frame per flick 166 ms median, 306 worst, a third of the frames missed; drags 185 / 254 ms. Each is the landing's task
+  (`hk-pageswipe.js` `end`, 106-277 ms) and the next page's preparation (`go`, ~100-170 ms); the video shows the same
+  133 ms (flicks) and 166 ms (drags) stall at the landing.
+- **At rest, Home with the Side Pane, 5 minutes:** frames drawn all the time (59 a second: the December snow, the
+  Background's Animations), the app's process a core and the renderer half of one; and a 90-110 ms frame every 15 s:
+  the pane's 15 s look found a new drawing whenever its camera's still had been refreshed (below).
+- **The Cameras page beside Music** played its nine live streams while off the stage: the app at 212 % of a core against
+  106 %, the renderer 93 % against 73 %. Once, leaving it, the app was killed by the GPU (`VK_ERROR_DEVICE_LOST` on the
+  render thread; Android started it again in a second); the log has one more GPU loss on 2026-11-29.
+
+**What changed** (each measured on the tablet, main's files against the follow-up's)
+
+- **A live camera streams only on the screen** (`hk-view-host.js`): on Music, 9 streams -> 0, the app 212 % -> 101 % of
+  a core, the renderer 96 % -> 36 %.
+- **The Side Pane keeps its drawing across a still's refresh**, and a fit lays each draw out once: 75 s at rest, 14 fits
+  (751 ms) -> 1 fit (29 ms) and 6 kept drawings (73 ms).
+- **Flat keeps its last three treated pictures** (`hk-sky-mount.js`): the per-swipe recolor (827 ms over 8 swipes) gone;
+  the main thread over the same 8 swipes 10.9 s -> 7.5 s.
+- **The timer ring's sound, per engine** (the owner's choice): in the app the context is made when a ring starts; Chromium
+  elsewhere in an idle moment after the first touch; WebKit inside the touch, as before. The first touch's `pointerdown`
+  27 ms -> 4-10 ms on the tablet.
+- **The soak's leftovers** (heap snapshots at cycles 5 and 15, strong retainers only): hk-glass's layers each left a
+  scroll listener on their anchor, holding every layer and picture the anchor ever had; a picture's fade listener that
+  never fired held the picture before it; `freePic` started a new chain of looks a second apart for each ask (35 timers
+  pending at cycle 5, 80 at 15); `ST.LIVE` kept a WeakRef for every card ever made. On the busy fictional screen, cycles
+  5-15: Blink nodes +155 -> -7, listeners +97 -> 0. `FLAT_ROOTS` stayed at 8 in a Flat soak; it is held weakly now so
+  it cannot grow.
+- **All of it together, on the tablet** (two runs each, main -> follow-up): 60 s at rest on Home, main thread 7.9 / 6.7 s
+  -> 7.3 / 5.4 s, script 1.95 / 2.06 s -> 1.58 / 1.35 s, frames over 50 ms 21 / 24 -> 14 / 13; cold first draw (no cache at
+  all) 3.50 / 3.55 s -> 3.31 / 3.21 s; first tap to its page 905 ms -> 878 / 842 ms.
+
+**On the fictional house** (`perf_matrix.py`, the busy screen, main 495b07cd against the follow-up, two runs each; burst
+and steady three more, as the first two disagreed; Chromium at 4x, WebKit not slowed):
+
+| Scenario | Browser | Measure | Before | After |
+|---|---|---|---|---|
+| Start, cold | Chromium 4x | first draw; total blocking | 656; 945 ms | 611; 852 ms |
+| | | first tap (next tab) to its page ready; its touch's event | 423; 284 ms | 251; 132 ms |
+| Start, warm | Chromium 4x | first draw; total blocking | 415; 496 ms | 400; 441 ms |
+| Start, cold / warm | WebKit | first draw | 246 / 157 ms | 224 / 156 ms |
+| At rest (10 s) | Chromium 4x | main thread / script | 792 / 127 ms | 655 / 85 ms |
+| Tab taps (14) | Chromium 4x | blocking; worst input to next paint | 557; 160 ms | 527; 64 ms |
+| Swipes (10) | Chromium 4x | blocking; longest frame, median | 661; 104 ms | 612; 98 ms |
+| Steady updates | Chromium 4x | main thread / script (3 runs) | 1,926 / 606 ms | 1,795 / 559 ms |
+| Home Assistant bursts | Chromium 4x | main thread / script (3 runs) | 963 / 204 ms | 962 / 167 ms |
+| Soak (15 cycles), cycles 5-15 | Chromium 4x | Blink nodes / listeners kept | +149 / +96 | -1 / 0 |
+
+**Looked at and left as it is:** `hk-glass.js` `collect()` reads 340-500 elements on these screens (no time unthrottled);
+at 4x its cost is the style recalc its first read forces after a change, which reading fewer elements would not save.
+
+**Left for later:** a page's first visit widening the feed to the whole house (1.38 MB, ~300 ms on the tablet, at the first
+tap on each page after a load): remembering what a page read across loads is a change to the hub's path, measured on its own.
+The landing's own task (the Side Pane drawn again as Home comes back, ~45 ms on the tablet, and its forced layout). The
+December snow draws 60 frames a second at rest (its own switch, the Background's Animations). The GPU loss.
+
 ## Motion
 
 The numbers here are a screen's at rest, and an average: they cannot say whether a swipe is smooth. What a swipe does frame

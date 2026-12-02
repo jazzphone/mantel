@@ -41,6 +41,10 @@ states, keep fewer layers, and never make the page wait.
   back when it is done.
 - **A shipped file is asked for under the build's id** (`hkV(url)`), never `no-cache`: a picture asked for again at
   every showing is a network wait on the page.
+- **A picture worked on is kept.** Flat's photo look reads back and recolors every pixel of its landscape; with one canvas,
+  every swipe between two pages with their own landscapes did it again, about 100 ms of each swipe on the Kitchen tablet.
+  The last three are kept (`hk-sky-mount.js` `renderFlatImage`). A drawing that comes out the same is kept too: the Side
+  Pane's camera put its still's address in its markup, so a still refreshed in place made the next look a new drawing.
 
 ## Anything that moves
 
@@ -70,6 +74,9 @@ states, keep fewer layers, and never make the page wait.
   transformed at rest, it says so the way the grid does (`__hkFit`) and `hk-glass.js` `lined()` knows it.
   `hkGlass.stats()` in a page says how many layers wear the picture and how many are live.
 - **Never `will-change` on a glass layer** (rule 13), and nothing `position: fixed` inside a page.
+- **What a layer adds to its anchor goes with the layer.** A scroll listener added for each layer and never removed kept
+  every layer a pager's track ever had, and each one's picture, and a picture's fade listener that never fired kept the
+  picture before it (2026-12-01, the follow-up's soak): one listener an anchor, dropped with it (`hk-glass.js` `recFor`).
 
 ## A landing is one layout
 
@@ -90,6 +97,9 @@ The hitch people feel in a swipe is the task that ends it, not the drag ([Motion
 The pages either side of the one shown stay attached, off the stage (`data-hk-offstage`, inert). So "connected" is not
 "on the screen". A card with an effect outside itself when it connects (a pop-up, a sound, a timer, a full-screen
 layer) listens for the stage (`hk-swipe-left`, `hk-swipe-landed`) or checks `data-hk-offstage`, as `hk-popup.js` does.
+A live camera is one: on the Kitchen tablet the Cameras page beside Music played nine streams nobody saw, a whole core
+of its processor (2026-12-01). A live tile asks for its stream when its IntersectionObserver says it is on the screen,
+and lets it go a few seconds after it leaves (`hk-view-host.js` `PIC_AWAY_MS`).
 
 ## Every way to a page
 
@@ -130,6 +140,10 @@ two switches touch the same thing, a footer says so (Motion's names the Backgrou
 - **A screenshot repaints fresh.** Flicker and a wrong picture mid-swipe show only in real frames (a recording, or
   `media_card_check.py --pixels`).
 - **An app with no DevTools can still be timed:** Android's pointer bar and `screenrecord`, read frame by frame.
+  Mantel for Android has DevTools by an adb broadcast (`com.jazzphone.mantel.android.DEVTOOLS --ez on true` to its
+  `AdbControl`, then `adb forward` to `webview_devtools_remote_<pid>`), and `FILES --ez on false` lets a DevTools
+  `Fetch` answer a changed file in place of the app's own copy: a before and after on the tablet with no release. Put
+  both back after.
 - **One number at the edge is noise.** Three runs each, old against new.
 
 ## Where the records are
