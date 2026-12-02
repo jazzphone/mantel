@@ -96,7 +96,8 @@
   // a rule's conditions in words (hk-grid-catalog.js CONDITIONS)
   var CONDITION_NAMES = { music_playing: 'Music Is Playing', timer_running: 'A Timer Is Running', alarm_armed: 'The Alarm Is Armed',
     alarm_disarmed: 'The Alarm Is Disarmed', doorbell: 'Someone Is at the Door', after_sunset: 'After Sunset',
-    entity_state: 'An Accessory’s State', time: 'A Time of Day', solar_window: 'A Solar Window', tv_on: 'A TV Is On' };
+    entity_state: 'An Accessory’s State', time: 'A Time of Day', solar_window: 'A Solar Window', tv_on: 'A TV Is On',
+    dishwasher_running: 'The Dishwasher Is Running' };
   // THE STARTER LAYOUTS (hk_core home_grid.STARTERS: the same keys), each
   // shown as a small map of the blocks it would put on this screen
   var STARTERS = [['A', 'Tap Weight', 'What you touch most is biggest'], ['C', 'Glance Up, Touch Down', 'Readings above, controls below'],

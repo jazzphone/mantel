@@ -745,8 +745,11 @@ def _pages(card: str, v: Any) -> dict[str, Any]:
 # each endpoint a clock time in the house's zone ({"at": "HH:MM"}) or sunrise / sunset with a signed offset in
 # minutes ({"sun": "sunset", "offset": -15}). The frontend reads Home Assistant's sun.sun (next_rising /
 # next_setting); without it the condition does not hold, so the block falls through to its next rule or its default.
+# "dishwasher_running" (2026-12-01, the owner: the Kitchen's House Status shows the Dishwasher block while it runs): the
+# house's dishwasher is washing, filling, heating, drying or paused (Mantel's sensor.hk_dishwasher, which Mantel Link
+# also gives Home Assistant); no entity of its own.
 CONDITIONS = ("music_playing", "timer_running", "alarm_armed", "alarm_disarmed", "doorbell", "after_sunset",
-              "entity_state", "time", "solar_window", "tv_on")
+              "entity_state", "time", "solar_window", "tv_on", "dishwasher_running")
 SUN_EVENTS = ("sunrise", "sunset")
 SUN_OFFSET_MAX = 360                    # minutes either side of the event: six hours
 # A BLOCK'S RULES (2026-10-24, the owner: "a default card, and certain cards in the same slot when a condition is
@@ -777,7 +780,7 @@ def condition(v: Any) -> dict[str, Any]:
     kind = v["kind"]
     out: dict[str, Any] = {"kind": kind}
     if "entity" in v:
-        if kind in ("time", "solar_window"):
+        if kind in ("time", "solar_window", "dishwasher_running"):
             raise GridInvalid("grid_condition")
         out["entity"] = _tv_target(v["entity"]) if kind == "tv_on" else _speaker(v["entity"]) if kind == "music_playing" and (
             v["entity"] == TABLET_ROOM or (isinstance(v["entity"], str) and MUSIC_PRESET.match(v["entity"]))) else _domain()(v["entity"])

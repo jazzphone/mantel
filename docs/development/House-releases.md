@@ -1543,3 +1543,13 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   The measures are in [Performance baseline](Performance-baseline.md); none yet from a tablet.
 - Healthy about 30 s after the recreate; Home Assistant, Music Assistant, HK Frontend and Mantel Link connected; no
   "Traceback" or "ERROR" in Mantel's log; disk 49%, build cache empty.
+
+## Hotfix 0.1.171-main.a82f8174b (2026-12-02)
+
+- The owner: "hotfix it to the house once it's pushed". `packaging/lxc/mantel-hotfix.sh a82f8174` over
+  `0.1.171-main.4e7a86e89` (read from `docker ps` first; main beyond it carried only that hotfix's record): Show
+  When's new condition, The Dishwasher Is Running (`dishwasher_running`: sensor.hk_dishwasher washing, filling,
+  heating, drying or paused). `tools/ci.py quick` and HK Frontend's jsc suites passed on the commit.
+- Healthy about 34 s after the recreate; no "Traceback" or "ERROR" in Mantel's log; disk 49%.
+- Then, as the owner asked, Kitchen HomeView's House Status block got a sixth rule: while the dishwasher runs, a Swipe
+  of the Dishwasher block and House Status (screen version 778; undo: restore 777). The house twin drew it mid-run.

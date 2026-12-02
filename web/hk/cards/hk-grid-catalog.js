@@ -443,7 +443,8 @@
       return !!all && all.length > 0 && all.length <= CONDITIONS_MAX && !!cat && cat.sizes.indexOf(it.size) >= 0;
     });
   }
-  var CONDITIONS = ['music_playing', 'timer_running', 'alarm_armed', 'alarm_disarmed', 'doorbell', 'after_sunset', 'entity_state', 'time', 'solar_window', 'tv_on'];
+  var CONDITIONS = ['music_playing', 'timer_running', 'alarm_armed', 'alarm_disarmed', 'doorbell', 'after_sunset', 'entity_state', 'time', 'solar_window', 'tv_on',
+    'dishwasher_running'];
   function hhmm(t) { var m = /^(\d{2}):(\d{2})$/.exec(String(t || '')); return m ? (+m[1]) * 60 + (+m[2]) : null; }
   function houseZone() {
     try { var L = window.hkLocale; return (L && L.zone ? L.zone() : undefined) || undefined; } catch (e) { return undefined; }
@@ -657,6 +658,7 @@
   // music speakers (ctx.speakers' entities): Music Is Playing with no speaker
   // chosen is any of THEM playing (2026-11-01, the owner: "whenever any music is
   // playing from any HomePod") -- not a TV or a receiver, which play for hours
+  var DW_SENSOR = 'sensor.hk_dishwasher', DW_RUNNING = ['washing', 'filling', 'heating', 'drying', 'paused'];
   function matches(when, states, ringing, alarm, now, speakers) {
     if (when && Array.isArray(when.all)) return when.all.length > 0 && when.all.every(function (c) { return matches(c, states, ringing, alarm, now, speakers); });
     var c = when || {}, st = states || {}, ids = c.entity ? [c.entity] : Object.keys(st);
@@ -682,6 +684,8 @@
       if (!TV || !cl) return false;
       return c.entity ? TV.isOn(cl, c.entity) : TV.sets(cl).some(function (x) { return TV.isOn(cl, x.id); });
     }
+    // THE DISHWASHER IS RUNNING (2026-12-01): Mantel's own sensor says a step of a run (hk-dishwasher.js RUNNING), Paused too
+    if (c.kind === 'dishwasher_running') return !!st[DW_SENSOR] && DW_RUNNING.indexOf(st[DW_SENSOR].state) >= 0;
     if (c.kind === 'timer_running') return any('timer', function (s) { return s === 'active' || s === 'paused'; }) ||
       !c.entity && !!st['sensor.running_quick_timers'] && Number(st['sensor.running_quick_timers'].state) > 0;
     if (c.kind === 'alarm_armed') return (c.entity ? ids : alarm ? [alarm] : ids).some(

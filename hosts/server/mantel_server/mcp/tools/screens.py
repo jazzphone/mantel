@@ -137,6 +137,7 @@ async def grid_cards(caller, args: dict) -> dict:
                           "alarm_armed": "{kind, entity?}", "alarm_disarmed": "{kind, entity?}",
                           "doorbell": "{kind, entity?}", "after_sunset": "{kind, entity?} (sun below the horizon)",
                           "tv_on": "{kind, entity?}: entity a TV or its player (media_player) or tablet_room; none is any TV",
+                          "dishwasher_running": "{kind} (the house's dishwasher is washing, filling, heating, drying or paused)",
                           "entity_state": "{kind, entity, state}",
                           "time": "{kind, from: 'HH:MM', to: 'HH:MM'} (house time zone; may cross midnight)",
                           "solar_window": "{kind, from: endpoint, to: endpoint}: open from `from` until the next `to`; "

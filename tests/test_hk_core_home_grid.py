@@ -401,6 +401,7 @@ function check(value, message) { if (!value) throw new Error(message); }
 var states = { 'media_player.den': {state:'playing'}, 'timer.tea': {state:'paused'},
   'alarm_control_panel.home': {state:'armed_home'}, 'sun.sun': {state:'below_horizon'} };
 for (var kind of G.CONDITIONS) {
+ if (kind === 'dishwasher_running') continue;   // (its own sensor: below)
  if (kind === 'entity_state' || kind === 'doorbell' || kind === 'time' || kind === 'alarm_disarmed' || kind === 'solar_window' || kind === 'tv_on') continue;   // (A TV Is On: a client's rooms, test_tv.py)
  check(G.matches({kind:kind}, states, false), kind + ' active');
  check(!G.matches({kind:kind}, {}, false), kind + ' missing is false');
@@ -411,6 +412,10 @@ check(G.matches({kind:'doorbell'}, {}, true), 'doorbell event');
 check(!G.matches({kind:'doorbell'}, {}, false), 'doorbell expires');
 check(G.matches({kind:'timer_running'}, {'sensor.running_quick_timers':{state:'1'}}), 'quick timer sensor');
 check(!G.matches({kind:'timer_running',entity:'timer.tea'}, {'sensor.running_quick_timers':{state:'1'}}), 'explicit timer only');
+// The Dishwasher Is Running: every step of a run and Paused; Off, Done, a leak, no sensor are not
+var dw = function (s) { return G.matches({kind:'dishwasher_running'}, s == null ? {} : {'sensor.hk_dishwasher':{state:s}}); };
+check(['washing','filling','heating','drying','paused'].every(dw), 'dishwasher running');
+check(!['off','done','leak','offline', null].some(dw), 'dishwasher not running');
 var cfg = G.config({card:'clock',size:'W',when:{kind:'music_playing'},fallback:{card:'weather'}}, {});
 check(cfg.type === 'custom:hk-grid-conditional-card', 'conditional wraps the entire block');
 // the new conditions
