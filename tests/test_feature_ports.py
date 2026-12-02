@@ -292,6 +292,29 @@ async def test_restart_all_now_runs_as_the_person_through_the_gateway(make_env, 
     assert len(env.fake.sent) == 2
 
 
+async def test_the_scheduled_restart_restarts_an_app_tablet_through_its_page(make_env, monkeypatch):
+    # a Mantel for Android tablet with no ESPHome device in Home Assistant: its own app clears and restarts
+    from types import SimpleNamespace as NS_
+    from mantel_server.apps import tablet_app as T
+    monkeypatch.setattr(W.TabletWatch, "CLEAR_WAIT", 0)
+    env = await make_env(commands=True, settings={"tablets": {"enabled": True}})
+    page = NS_(principal=NS_(device=NS_(id="dev1", name="Kitchen Tablet", room="kitchen")), gone=False)
+    T.apps_of(env.app).heard("dev1", {"version": "0.1.19"})
+    T.apps_of(env.app).heard("gone", {"version": "0.1.19"})          # a tablet heard once, its page closed since
+    monkeypatch.setattr(T, "sessions_of", lambda app, did: [page] if did == "dev1" else [])
+    asked = []
+
+    async def ask(app, did, command, value=None, wait=0):
+        asked.append((did, command))
+        return {"ok": True}
+    monkeypatch.setattr(T, "ask", ask)
+    assert env.host.tablet_watch.app_plan() == [("dev1", "Kitchen Tablet")]
+    assert await env.host.tablet_watch.restart_all() == ["dev1"]
+    assert asked == [("dev1", "clear_cache"), ("dev1", "restart")]
+    rows = [r for r in env.audit(kind="config") if r["action"] == "device.app_command"]
+    assert [r["actor"] for r in rows] == [None, None] and all("restart" in str(r) for r in rows[1:])
+
+
 async def test_restart_all_now_with_the_piece_off(make_env):
     env = await make_env()
     await env.login("owner1", "owner")

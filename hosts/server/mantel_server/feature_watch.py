@@ -18,6 +18,9 @@
   ``MantelHouse.call_service`` -> FeatureCaller -> the gateway, as the Service actor (its grants are
   exactly the planned buttons, only while the schedule is on) or, for "Restart all now", as the person
   who asked. With house commands off nothing is pressed: each press is audited and listed ``would``.
+  A Mantel for Android tablet with no such buttons in Home Assistant (its ESPHome device not added there) is
+  restarted through its own page instead (``apps/tablet_app.py``): the app's ``clear_cache``, then its
+  ``restart`` (a new WebView, in place), each audited ``device.app_command`` before it is sent.
 """
 from __future__ import annotations
 
@@ -132,6 +135,7 @@ class TabletWatch:
     """All Tablets' alerts and the scheduled restart on Mantel (see the module docstring)."""
 
     CLEAR_WAIT = A.CLEAR_WAIT
+    APP_WAIT = 5.0                                         # s for an app tablet's page to answer a command
 
     def __init__(self, host: "FeatureHost") -> None:
         self.host = host
@@ -150,6 +154,21 @@ class TabletWatch:
 
     def plan(self) -> list[tuple[str, str | None, str]]:
         return A.restart_plan(self.host.house, self.tabs())
+
+    def app_plan(self) -> list[tuple[str, str]]:
+        """Mantel for Android tablets whose page is connected now and that no Home Assistant button restarts (no
+        tablet of the plan in their room): [(device id, its name)]."""
+        from .apps import tablet_app as T
+        app = self.host.app
+        rooms = {(self.tabs().get(tid) or {}).get("room") for tid, _c, _r in self.plan()} - {None}
+        out: list[tuple[str, str]] = []
+        for did in sorted(T.apps_of(app).status):
+            pages = T.sessions_of(app, did)
+            dev = getattr(getattr(pages[0], "principal", None), "device", None) if pages else None
+            if dev is None or getattr(dev, "room", None) in rooms:
+                continue
+            out.append((did, str(getattr(dev, "name", None) or did)))
+        return out
 
     def grants(self) -> set[str]:
         """The buttons the scheduled restart presses (the Service actor's grants): only while the
@@ -225,6 +244,37 @@ class TabletWatch:
             outcome = f"failed:{type(exc).__name__}"
         rec["presses"].append({"button": eid, "outcome": outcome})
 
+    async def _app(self, did: str, name: str, command: str, context: Any, rec: dict[str, Any]) -> None:
+        from .apps import tablet_app as T
+        from .storage import audit
+        app = self.host.app
+        if not T._commands_on(app):
+            outcome = "would"
+        else:
+            try:
+                audit.config(None, context, "device.app_command", {"device": did, "name": name, "command": command,
+                                                                   "scheduled": context is None}, app=app)
+                got = await T.ask(app, did, command, wait=self.APP_WAIT)
+                outcome = "not_connected" if got is None and not T.sessions_of(app, did) else \
+                    "sent" if got is None or got.get("ok") else "refused"
+            except Exception as exc:  # noqa: BLE001 -- one tablet never stops the rest
+                outcome = f"failed:{type(exc).__name__}"
+        rec["presses"].append({"app": did, "command": command, "outcome": outcome})
+
+    async def _apps(self, context: Any, rec: dict[str, Any]) -> list[str]:
+        """The app tablets (app_plan): Clear Cache on each, CLEAR_WAIT, then each one's restart. Their device ids."""
+        todo = self.app_plan()
+        for did, name in todo:
+            await self._app(did, name, "clear_cache", context, rec)
+        if any(p.get("command") == "clear_cache" and p["outcome"] == "sent" for p in rec["presses"]):
+            await asyncio.sleep(self.CLEAR_WAIT)       # (the page reloads with its cache cleared, and comes back)
+        done = []
+        for did, name in todo:
+            await self._app(did, name, "restart", context, rec)
+            if rec["presses"][-1]["outcome"] in ("sent", "would"):
+                done.append(did)
+        return done
+
     async def restart_all(self, context: Any = None) -> list[str]:
         """Clear the cache, then restart: every tablet whose kiosk app can (``context``: the person who
         asked, else the Service actor). The tablets whose restart was pressed (sent or would)."""
@@ -247,6 +297,7 @@ class TabletWatch:
                 self.alerts.restarted[tid] = self.host.now()     # "didn't come back" is checked from here
             if rec["presses"][before]["outcome"] in ("sent", "would"):
                 done.append(tid)
+        done += await self._apps(context, rec)
         rec["tablets"] = done
         return done
 
