@@ -237,5 +237,31 @@ check('...its night version after sunset, or always, or never (its Night Version
       /var wn = opts\.wall \? \(opts\.wall\.night === 'auto' \? !up : opts\.wall\.night === 'night'\) : !up;/.test(src));
 check('the loader brings it in, before the sky, on both products\' pages', /'hk-wallpapers\.js',\s*'hk-sky\.js'/.test(read(HK_ROOT + '/frontend/modules/hk-loader.js')));
 
+// FLAT'S KEPT PICTURES (hk-sky-mount.js renderFlatImage, 2026-12-01, the Kitchen tablet): a page with its own landscape beside
+// Home's drew, read back and recolored the whole picture at every swipe between them; the last few treated pictures are kept
+(function () {
+  var made = document.createElement, painted = [];
+  document.createElement = function () { var n = made(); n.setAttribute = function () {}; return n; };
+  window.hkFlatImage = { paint: function (cv, pic) { painted.push(pic.getAttribute('src')); return true; } };
+  var layer = node(); layer.isConnected = true; layer._hkFlatScrim = node(); layer.appendChild(layer._hkFlatScrim);
+  var pic = { src: '', style: {}, complete: true, naturalWidth: 640, getAttribute: function () { return this.src; } };
+  var look = { mode: 'tinted', strength: 80, depth: 40, brightness: 0 };
+  var show = function (src, lk) { pic.src = src; hkSky._flatImage(layer, pic, lk || look, '#64798e'); return layer._hkImageCanvas; };
+  var shown = function () { return layer.children.filter(function (c) { return c.style.display === 'block'; }); };
+  var home = show('/hk/landscapes/15.webp'), pages = show('/hk/landscapes/42.webp');
+  check('Flat: each picture treated once, on its own canvas', painted.length === 2 && home !== pages && shown().length === 1 && shown()[0] === pages, painted);
+  check('...back to the first: shown again, not treated again', show('/hk/landscapes/15.webp') === home && painted.length === 2 &&
+        shown().length === 1 && shown()[0] === home, painted);
+  check('...the same picture asked again: nothing at all', show('/hk/landscapes/15.webp') === home && painted.length === 2);
+  show('/hk/landscapes/3.webp'); show('/hk/landscapes/4.webp');
+  check('...three kept at most: a fourth takes the least recent one\'s canvas', painted.length === 4 &&
+        layer.children.filter(function (c) { return c !== layer._hkFlatScrim; }).length === 3);
+  show('/hk/landscapes/42.webp');
+  check('...so the one it let go is treated again when it comes back', painted.length === 5 && shown().length === 1, painted);
+  show('/hk/landscapes/42.webp', { mode: 'tinted', strength: 60, depth: 40, brightness: 0 });
+  check('...and a picture under another look is another picture', painted.length === 6 && shown().length === 1);
+  document.createElement = made; delete window.hkFlatImage;
+})();
+
 print(fail ? 'FAIL ' + fail + ' WALLPAPER TESTS' : 'ALL ' + pass + ' WALLPAPER TESTS PASS');
 if (fail) throw new Error('wallpaper tests failed');

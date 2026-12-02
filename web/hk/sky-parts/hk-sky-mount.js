@@ -15,25 +15,48 @@
     // FLAT: one solid color or one still photo under a fixed fade -- no sky
     // layers, canvas, grain, sampling, seasonal scene or blur. `opts.flat` is
     // the page's (resolve: hk-settings.js flatBackground).
-    // One bounded bitmap per mounted wallpaper; no work on repeated state pushes.
+    // A few bounded bitmaps per mounted wallpaper (the last FLAT_KEPT, below); no work on repeated state pushes.
     // The request is replaced on navigation/settings changes, so a late image
     // load can only paint the latest request. Canvas shares the image's cover fit.
+    // THE LAST FEW PICTURES, KEPT (2026-12-01, the Kitchen tablet): a page with its own landscape beside Home's made every
+    // swipe between them draw, read back and recolor the whole picture again -- ~150 ms of each swipe on the tablet, at the
+    // landing. Each treated picture is kept on its own canvas, by what it was drawn from; going back shows it again.
+    var FLAT_KEPT = 3;
     function renderFlatImage(layer, pic, look, color) {
       var key = (pic.getAttribute('src') || '') + '|' + [look.mode, look.strength, look.depth, look.brightness, color].join('|');
-      if (!layer._hkImageCanvas) {
-        var canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true');
-        canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none';
-        layer.insertBefore(canvas, layer._hkFlatScrim); layer._hkImageCanvas = canvas;
-      }
       if (layer._hkImageRequest && layer._hkImageRequest.key === key) return;
-      layer._hkImageRequest = { key: key, look: look, color: color };
-      layer._hkImageCanvas.style.display = 'none'; pic.style.display = 'none';
+      var kept = layer._hkImageKept || (layer._hkImageKept = []), entry = null;
+      for (var i = 0; i < kept.length; i++) if (kept[i].key === key) entry = kept.splice(i, 1)[0];
+      if (layer._hkImageCanvas) layer._hkImageCanvas.style.display = 'none';
+      pic.style.display = 'none';
+      if (entry && entry.painted) {
+        kept.push(entry);
+        layer._hkImageCanvas = entry.canvas;
+        layer._hkImageRequest = { key: key, look: look, color: color, entry: entry, painted: true };
+        pic.onload = null;
+        entry.canvas.style.display = 'block';
+        return;
+      }
+      if (!entry) {
+        if (kept.length >= FLAT_KEPT) entry = kept.shift();
+        else {
+          var canvas = document.createElement('canvas'); canvas.setAttribute('aria-hidden', 'true');
+          canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none';
+          layer.insertBefore(canvas, layer._hkFlatScrim);
+          entry = { canvas: canvas };
+        }
+      }
+      entry.key = key; entry.painted = false;
+      kept.push(entry);
+      layer._hkImageCanvas = entry.canvas;
+      layer._hkImageRequest = { key: key, look: look, color: color, entry: entry };
       var draw = function () {
         var request = layer._hkImageRequest;
         if (!request || request.painted || !pic.getAttribute('src') || !layer.isConnected) return;
         try {
-          if (window.hkFlatImage.paint(layer._hkImageCanvas, pic, request.look, request.color)) {
-            layer._hkImageCanvas.style.display = 'block';
+          if (window.hkFlatImage.paint(request.entry.canvas, pic, request.look, request.color)) {
+            request.entry.canvas.style.display = 'block';
+            request.entry.painted = true;
             request.painted = true;
             layer._hkImagePaints = (layer._hkImagePaints || 0) + 1;
             if (layer._hkGroundAgain) layer._hkGroundAgain();
@@ -193,6 +216,8 @@
       el.parentNode.insertBefore(c, el.nextSibling);
       var a = el.querySelectorAll('canvas'), b = c.querySelectorAll('canvas');
       for (i = 0; i < a.length && i < b.length; i++) {
+        // (a canvas not shown -- one of Flat's kept pictures, renderFlatImage -- is not copied: it would show nothing)
+        if (a[i].style.display === 'none') { b[i].remove(); continue; }
         try { b[i].width = a[i].width; b[i].height = a[i].height; b[i].getContext('2d').drawImage(a[i], 0, 0); } catch (e) { /* a picture it may not read */ }
       }
       if (c.getAnimations && el.getAnimations) {
@@ -317,6 +342,6 @@
     }
 
     // what the shell and the later parts use of this one
-    K.renderFlat = renderFlat; K.selfDrive = selfDrive; K.setGround = setGround; K.swipeCover = swipeCover;
+    K.renderFlat = renderFlat; K.renderFlatImage = renderFlatImage; K.selfDrive = selfDrive; K.setGround = setGround; K.swipeCover = swipeCover;
   };
 })();
