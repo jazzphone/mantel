@@ -1657,3 +1657,13 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   file back (`git -C /opt/mantel checkout packaging/compose/go2rtc/go2rtc.yaml`), as the release carries the change.
   No restart and no fatal error in the 60 passes after it.
 - Hotfix healthy within a minute; Home Assistant (Mantel Link) and HK Frontend linked; no "Traceback" or "ERROR".
+
+## Hotfix 0.1.171-main.d2c15f8e1 (2026-12-02)
+
+- The owner: "Falling snow and christmas effects would be nice to have this time of year" (off for their cost). Over
+  `0.1.171-main.66597fbd2` (read from `docker ps` first): d2c15f8e, Flat's seasonal snow (and leaves, petals) paused and
+  stepped by a timer 20 times a second instead of drawn every frame. On the Kitchen Tablet (OpenGL, at rest on Home,
+  kernel CPU counters, the screen held on): no snow 0.85 cores; snow as it was 54 frames a second, 1.26 cores; stepped
+  21 frames a second, 0.98 cores (two runs each).
+- Healthy within a minute; Home Assistant (Mantel Link) and HK Frontend linked; no "Traceback" or "ERROR"; go2rtc still
+  UDP-only (by hand) and up since its change. The tablet back to its own files, DevTools off.
