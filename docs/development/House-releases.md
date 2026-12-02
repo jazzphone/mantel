@@ -1620,3 +1620,21 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   `packaging/lxc/mantel-hotfix.sh a7e665f5` over `0.1.171-main.6828c6c74`; `tools/ci.py quick` passed.
 - Healthy within a minute; Home Assistant (Mantel Link) and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%.
   The first scheduled run is 00:00 on 2026-12-03.
+
+## Hotfix 0.1.171-main.79daf711d and Mantel Link 0.1.21 (2026-12-02)
+
+- The owner: "Please fix all 3! Mantel settings should show the api key for easy integration into HA." Over
+  `0.1.171-main.a7e665f5c` (read from `docker ps` first): Wall Tablets' Alerts and Restart All follow their own switches,
+  not the tablets piece Mantel's Features page has no row for (71a11418); a Mantel for Android tablet's Advanced page
+  shows In Home Assistant, its ESPHome address, port and encryption key with Copy the Key (d30e6099, b637b642); Mantel
+  Link offers Home Assistant's Delete on a device Mantel no longer lists (342861cb). `tools/ci.py full --release` passed
+  on 79daf711 (11 run, 88 unchanged; the first run's one failure was ruff's count in tests/test_feature_ports.py).
+- Hotfix healthy within a minute; Home Assistant (Mantel Link) and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%.
+- mantel-link 0.1.21, commit `b4dff36`, copied with rsync --inplace; Home Assistant restarted (11:57:48 UTC) and Mantel
+  Link reconnected to Mantel at 11:58:39. `release_house.py` stopped at its revision check (the house runs a hotfix,
+  not v0.1.171), as for 0.1.19 and 0.1.20; the tag `mantel-link/v0.1.21` and the public release were finished by hand
+  with its own functions: jazzphone/mantel-link main `acf4eeb`, tagged `v0.1.21` and released on GitHub.
+- Mantel for Android 0.1.20 (the key in its status) through 0.1.24 (one code: a refused update kept and installed with
+  the screen on) published to the house's `latest.json`; the Kitchen Tablet runs 0.1.24. Its Android (Apolosign) refuses
+  every non-vendor install while dreaming (doze, whenever the screen is off): dreams and doze turned off on it, 30 unused
+  packages removed for its user, then restarted at the owner's ask (back and drawn in 6.0 s).
