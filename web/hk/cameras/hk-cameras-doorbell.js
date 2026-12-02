@@ -352,6 +352,8 @@
         img.addEventListener('error', function () { img.classList.add('dead'); });
         img.addEventListener('load', function () { img.classList.remove('dead'); shape(img.naturalWidth, img.naturalHeight); });
         var v = document.createElement('video');
+        // (see-through until its first frame: Android's WebView paints a gray play button on a <video> with no picture)
+        v.setAttribute('poster', 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');
         v.addEventListener('loadedmetadata', function () { shape(v.videoWidth, v.videoHeight); });
         v.muted = true;
         v.autoplay = true;
