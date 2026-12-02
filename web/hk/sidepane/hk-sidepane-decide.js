@@ -247,11 +247,13 @@
     }
     // (paused or stopped, the screen's music is still the one last seen,
     // while Hide After a Pause holds it)
-    var musicKey = null, musicAt = 0;
+    var musicKey = null, musicMembers = null, musicAt = 0;
     function graceMs() { var Mn = C() && C().menu; return (Mn && Mn.npGrace ? Mn.npGrace() : 30) * 1000; }
     function musicOf(c) {
       var ctx = musicNow(c);
-      if (!ctx && musicKey && Date.now() - musicAt < graceMs() && states(c)[musicKey]) ctx = { key: musicKey };
+      // (...with its group: the key alone made a volume let go in that moment set one room of the group -- the [0.3, 0.83]
+      // of media_card_check under load, 2026-12-01)
+      if (!ctx && musicKey && Date.now() - musicAt < graceMs() && states(c)[musicKey]) ctx = { key: musicKey, members: musicMembers };
       if (!ctx) return null;
       var all = states(c), st = all[ctx.key] || {}, a = st.attributes || {};
       var pic = a.entity_picture_local || a.entity_picture || '';
@@ -286,7 +288,7 @@
     // ...held a grace after it stops (All Screens -> Now Playing -> Hide After a Pause)
     function musicHas(c) {
       var m = musicOf(c);
-      if (m && m.playing) { musicKey = m.key; musicAt = Date.now(); return true; }
+      if (m && m.playing) { musicKey = m.key; musicMembers = m.members; musicAt = Date.now(); return true; }
       return !!m && Date.now() - musicAt < graceMs();
     }
     var QUICK_MEMO = typeof WeakMap === 'function' ? new WeakMap() : null;

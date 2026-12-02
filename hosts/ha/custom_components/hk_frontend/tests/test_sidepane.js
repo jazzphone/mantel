@@ -93,6 +93,19 @@ states['media_player.kitchen'].state = 'paused';
 ok('...paused, within Hide After a Pause', X.has(client, { kind: 'now_playing' }) === true);
 states['media_player.kitchen'].state = 'off';
 ok('...stopped, still the grace', X.has(client, { kind: 'now_playing' }) === true);
+// A GROUP IN THE GRACE (2026-12-01): with no answer from the music for a moment, the one last seen is its whole group, so the
+// volume let go then sets every room (it set the leader's alone: media_card_check under load, [0.3, 0.83])
+(function () {
+  var was = window.hkMusic, st = states['media_player.kitchen'].state;
+  states['media_player.kitchen'].state = 'playing';
+  window.hkMusic = { contexts: function () { return [{ key: 'media_player.kitchen', playing: true, members: ['media_player.kitchen', 'media_player.office'] }]; },
+                     resolve: function () { return null; } };
+  X.has(client, { kind: 'now_playing' });
+  window.hkMusic = { contexts: function () { return []; }, resolve: function () { return null; } };
+  var m = X.musicOf(client);
+  ok('...a group with no answer for a moment: still its whole group', !!m && m.members.join() === 'media_player.kitchen,media_player.office', m && m.members);
+  window.hkMusic = was; states['media_player.kitchen'].state = st;
+})();
 var npg = window.hkCards.menu.npGrace;
 window.hkCards.menu.npGrace = function () { return 0; };
 ok('...the grace over, nothing', X.has(client, { kind: 'now_playing' }) === false);
