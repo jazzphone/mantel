@@ -348,12 +348,37 @@ export function drawTabletAppAdvanced(c, ctx) {
                      { fk: 'mx:app-pin:' + id, disabled: off }));
     c.appendChild(group({ header, footer: 'Seven quick taps in the tablet’s top-left corner open the app’s own menu' + (st.menu_pin ? ', which asks for its PIN.'
       : ' for anyone: give it a PIN.') + ' Each command is in the Audit Log.' }, rows));
+    drawHomeAssistant(c, st, id);
     if (typeof st.airplay === 'boolean') drawAirPlay(c, st, sendAs, off, id);
     drawGraphics(c, st, sendAs, off, id);
     drawDebugging(c, st, send, off, id);
     drawCopy(c, dv, st, got.all, send, off);
   }
   return true;
+}
+
+// IN HOME ASSISTANT (the owner, 2026-12-02: "Mantel settings should show the api key for easy integration into HA"): the
+// app's ESPHome device -- its address, port and encryption key, which the app otherwise shows only on its own setup
+// screen. On the home network only (this page's controls are), to an Owner or Admin (the status's own reads).
+function drawHomeAssistant(c, st, id) {
+  if (!st.esphome_port) return;
+  const key = st.esphome_key || '';
+  const copy = () => {
+    const done = () => { if (panel) panel.announce('Key copied.'); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(key).then(done, () => {});
+    else {
+      const t = hh('textarea', { style: 'position:fixed;opacity:0' });
+      t.value = key; document.body.appendChild(t); t.select();
+      try { if (document.execCommand('copy')) done(); } catch (e) { /* the key stays on the page to select by hand */ }
+      t.remove();
+    }
+  };
+  const keyRow = info('Encryption Key', key ? null : 'Shown by Mantel for Android 0.1.20 and later', key || 'Update the App', key ? '' : 'warn');
+  if (key) keyRow.style.userSelect = 'text';
+  c.appendChild(group({ header: 'In Home Assistant', footer: 'Home Assistant: Settings → Devices & Services → Add Integration → '
+    + 'ESPHome, with this address, port and key. The tablet then has its own controls there, Restart among them.' },
+  [info('Address', null, st.ip || 'Not Known'), info('Port', null, String(st.esphome_port)), keyRow,
+   key ? button('Copy the Key', copy, { fk: 'mx:app-ha-key:' + id }) : null].filter(Boolean)));
 }
 
 // A TABLET'S PICTURE: What's on the Screen, its own page (#/mantel/devices/screen/<device id>)

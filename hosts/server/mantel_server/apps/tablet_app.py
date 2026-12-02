@@ -5,7 +5,8 @@ through it: no port on the tablet, no password of its own.
 
 * **Status.** The page asks the app (``window.mantelNative.status()``) and sends ``{type: "tablet_app", event: "status",
   status: {...}}`` when it loads and every minute: the app's version, the screen and brightness, the curtain, battery,
-  its kiosk mode and ESPHome port, the menu PIN set or not (never the PIN). Kept in memory per enrolled device, newest
+  its kiosk mode and ESPHome port and key (the key for adding it to Home Assistant: an Owner or Admin on the home
+  network reads it, as every status), the menu PIN set or not (never the PIN). Kept in memory per enrolled device, newest
   only; a restart learns it again within a minute. Only a wall tablet's own session is heard.
 * **Commands.** ``POST /api/devices/{id}/app`` {command, value?} (an Owner or Admin, the home network only, audited
   ``device.app_command`` before it is sent) is handed to that tablet's open page(s) as ``{type: "tablet_app", event:
@@ -77,7 +78,7 @@ AIRPLAY_NAME_MAX = 40       # characters; an iPhone's AirPlay list cuts a longer
 SHOT_MAX = 900_000          # bytes of JPEG: the app sends 960 px wide at quality 70 (about 100 KB)
 STATUS_KEYS = {"version": str, "version_code": int, "screen": bool, "brightness": float, "curtain": bool,
                "battery": float, "charging": bool, "kiosk_mode": bool, "owner": bool, "admin": bool,
-               "esphome_port": int, "menu_pin": bool, "page": str, "ip": str, "model": str, "update": str,
+               "esphome_port": int, "esphome_key": str, "menu_pin": bool, "page": str, "ip": str, "model": str, "update": str,
                "rotation": str, "rotation_allowed": bool,
                "airplay": bool, "airplay_mirroring": bool, "airplay_video": bool, "airplay_audio": bool,
                "airplay_state": str, "airplay_name": str,
