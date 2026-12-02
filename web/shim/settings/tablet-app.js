@@ -367,7 +367,7 @@ function drawHomeAssistant(c, st, id) {
     const done = () => { if (panel) panel.announce('Key copied.'); };
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(key).then(done, () => {});
     else {
-      const t = hh('textarea', { style: 'position:fixed;opacity:0' });
+      const t = hh('textarea', { style: 'position:absolute;left:-9999px;opacity:0' });
       t.value = key; document.body.appendChild(t); t.select();
       try { if (document.execCommand('copy')) done(); } catch (e) { /* the key stays on the page to select by hand */ }
       t.remove();
