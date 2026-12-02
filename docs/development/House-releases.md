@@ -1576,3 +1576,16 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   (the push's), HK Frontend's jsc suites, and the media card and Side Pane checks passed on the commits.
 - Healthy about 33 s after the recreate; Home Assistant, Music Assistant, HK Frontend and Mantel Link connected; no
   "Traceback" or "ERROR" in Mantel's log; disk 49%, build cache pruned.
+
+## Hotfix 0.1.171-main.9c8dbae04 (2026-12-02)
+
+- The owner: "If no other sessions are going when you are done...please hot fix the house."
+  `packaging/lxc/mantel-hotfix.sh 9c8dbae0` over `0.1.171-main.078281794` (read from `docker ps` first; 9c8dbae0 is
+  that pin with only acdb0abf on it, merged to main in 726c5f8a), run after the Kitchen tablet's soak had ended: a
+  Swipe block or paged block turns its page from a sideways drag on a list that scrolls up and down (House Status's
+  rows, the Music block's covers), not only from its edges. `pagerControl` no longer counts `touch-action: pan-y` as a
+  slider on an element that scrolls itself; sliders, the thermostat's dial and Now Playing's volume row keep their
+  drags. `tools/ci.py quick`, HK Frontend's jsc suites (test_pager.js's new case fails on the old code) and the pager,
+  page swipe and swipe motion checks passed.
+- Healthy about 37 s after the recreate; no "Traceback" or "ERROR" in Mantel's log; the served hk-layout-pager.js is the
+  fixed one; disk 49%, build cache pruned.
