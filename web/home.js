@@ -32,6 +32,7 @@ import { Host, toast } from './shim/mantel-host.js';
 import { Hub } from './shim/hub.js';
 import { startAgain, started } from './shim/boot-retry.js';
 import { pageHealth } from './shim/page-health.js';
+import { pageMemory } from './shim/page-reads.js';    // what each page read, kept across loads (narrowing)
 import { loadRegistry, followRegistry } from './shim/registry-sync.js';   // the registries follow the house   // how this page is doing, told to Mantel's log and its Performance page
 import '/hk/shell/hk-view-host.js';
 // HK's own toast layer: Mantel draws no toast of its own (hkShell.hostToast() is false)
@@ -111,6 +112,7 @@ const houseIds = new Set();            // every entity id of the house, from eac
 const needed = new Set();              // the states the narrowed subscription keeps (narrowing: below)
 const pinned = new Set();              // ...whatever page is up: a pop-up's, a notification's
 let missTimer = 0;
+let memory = null, rememberT = 0;      // what each page read, kept across loads (narrowing: arrive, rememberSoon)
 // KEEP ONE MORE STATE: added to what the narrowed subscription keeps, and, once the page has narrowed,
 // the hub asked again (batched). Before that the whole house is here, and narrowing keeps `needed`.
 // (`pin`: for good -- nothing on a page reads it until it is wanted. One a card asked for and missed is kept for
@@ -122,6 +124,7 @@ function keep(id, pin) {
   needed.add(id);
   if (!narrowed) return;
   window.__mantelNarrow = needed.size;
+  rememberSoon();
   clearTimeout(missTimer);
   missTimer = setTimeout(() => { if (narrowed) hub.subscribe([...needed], [], false); }, 150);
 }
@@ -294,13 +297,16 @@ async function narrowSoon(view) {
       // bar, the screensaver: wanted(); and the pass's own, for a card the host does not follow)
       const w = wanted();
       for (const k of host.reads) if (host._states[k]) w.add(k);
+      // (already narrowed to just these -- a page whose states were kept from before: nothing to ask the hub)
+      const same = narrowed && sameAs(w);
       needed.clear();
       for (const k of w) needed.add(k);
       window.__mantelNarrow = needed.size;
       narrowed = true;
       narrowPending = false;
-      hub.subscribe([...needed], [], false);     // snapshot arrives again, then only these entities' diffs
+      if (!same) hub.subscribe([...needed], [], false);     // snapshot arrives again, then only these entities' diffs
       mark('narrowed');
+      rememberSoon();
     }, 1500);
   });
   narrowTimer = setTimeout(pass, 1500);
@@ -350,14 +356,18 @@ function renarrowSoon(ms) {
   clearTimeout(renarrowT);
   renarrowT = setTimeout(renarrow, ms === undefined ? 1500 : ms);
 }
+function sameAs(w) {
+  if (w.size !== needed.size) return false;
+  for (const id of w) if (!needed.has(id)) return false;
+  return true;
+}
 function renarrow() {
   if (!narrowed || narrowPending) return;
   // (not under a finger, or with a page on its way home: the hub's answer is every card looking again)
   if (window.hkPageSwipe && window.hkPageSwipe.moving && window.hkPageSwipe.moving()) { renarrowSoon(600); return; }
   const w = wanted();
-  let same = w.size === needed.size;
-  if (same) for (const id of w) if (!needed.has(id)) { same = false; break; }
-  if (same) return;
+  if (sameAs(w)) return;
+  rememberSoon();
   needed.clear();
   for (const id of w) needed.add(id);
   window.__mantelNarrow = needed.size;
@@ -378,6 +388,47 @@ async function ensure(path) {
 }
 // (as long as a page shown again waits for its states: the old page stands under the new page's sky meanwhile)
 const ENSURE_MS = 800;
+// A PAGE NOT SEEN SINCE THIS LOAD, SEEN BEFORE IT (2026-12-01, the Kitchen's tablet: the first tap on each page after every
+// load widened the feed -- a 1.38 MB snapshot of ~6,400 states, ~320 ms of the tablet's main thread, and every update of
+// the whole house until the page narrowed again). What each page read is kept across loads (shim/page-reads.js, under
+// the page's config: a page built differently remembers nothing), and a page it remembers is asked for as a page seen
+// in this load is (ensure): its states added to what the screen keeps, no widening. Narrowed again after from what its
+// cards then read (renarrow; a page with nothing remembered is recorded as before, narrowSoon), and what a card reads
+// that it did not before is a miss, kept as any miss is (onMiss -> keep). `?reads=0` remembers nothing.
+if (narrowing && new URLSearchParams(location.search).get('reads') !== '0') {
+  try { memory = pageMemory(window.localStorage, seg); } catch (e) { /* no storage: every first visit widens */ }
+}
+const fromMemory = new WeakSet();      // the page configs whose first visit came from what was kept
+function arrive(view, path) {
+  const kept = narrowed && memory && view ? memory.get(path, view) : null;
+  // (an entity it read gone from the house: the page is not what it was -- the whole house, as before. One that read
+  // nothing needs nothing)
+  if (!kept || [...kept].some((id) => !houseIds.has(id))) return widen();
+  fromMemory.add(view);
+  if (!pageIds.has(path)) pageIds.set(path, kept);
+  pageAt.set(path, Date.now());
+  window.__mantelRemembered = (window.__mantelRemembered || 0) + 1;
+  return ensure(path);
+}
+// ...and a page first drawn from them, narrowed again once its cards' code is here and they have read (as narrowSoon
+// waits, without its recorded pass: what each card read is taken down as it is told)
+function settled(view) {
+  const go = () => { renarrowSoon(); rememberSoon(); };
+  if (window.hkNeed && view) window.hkNeed.config(view).then(go, go); else go();
+}
+// KEPT: what the pages held read (a moment after a narrowing; written only when it changed)
+function rememberSoon() {
+  if (!memory) return;
+  clearTimeout(rememberT);
+  rememberT = setTimeout(() => {
+    for (const e of viewHost.entries()) {
+      if (!e.view) continue;
+      const ids = readsOf(e);
+      for (const id of ids) if (!houseIds.has(id)) ids.delete(id);
+      memory.put(e.path, e.view, ids);
+    }
+  }, 2500);
+}
 // THE WHOLE HOUSE, ASKED FOR (hkShell.wholeHouse: the Home sheet decides what to draw from every room's accessories,
 // and from a narrowed screen's states it drew 19 cards of the house's 28 -- 2026-11-14). Widened as for a page not
 // seen yet, and narrowed again a moment later to what is then on the screen: what the sheet's cards read is read
@@ -408,10 +459,11 @@ const viewHost = window.hkViewHost.create({
   config: cfg,
   client: host.client,
   base: '/' + seg,
-  willShow: (view, firstVisit, path) => (firstVisit ? widen() : ensure(path).then(() => renarrowSoon())),
+  willShow: (view, firstVisit, path) => (firstVisit ? arrive(view, path) : ensure(path).then(() => renarrowSoon())),
   // (a page made ready beside this one, for a swipe, was widened for: narrowed again with its states in. A narrowing already
-  // on its way takes them too, and isn't put off: the pass reads what every card on the screen has read so far)
-  warmed: (view) => { if (!narrowPending) narrowSoon(view); },
+  // on its way takes them too, and isn't put off: the pass reads what every card on the screen has read so far. One made
+  // ready from what was kept was not widened for: narrowed to what its cards read)
+  warmed: (view) => { if (fromMemory.has(view)) settled(view); else if (!narrowPending) narrowSoon(view); },
 });
 window.__mantelViewHost = viewHost;
 // A PAGE NOT SEEN YET, ONCE THE PAGE HAS NARROWED: the house's states first, then the address. The view host
@@ -430,7 +482,9 @@ window.__mantelViewHost = viewHost;
     const unseen = narrowed && parts[1] === seg && !viewHost.hasSeen(parts[2] || '');
     const mine = ++latest;
     if (!unseen) return go.call(S, path, init, opts);
-    widen().then(() => { if (mine === latest) go.call(S, path, init, opts); });
+    // (...its states: what it read before this load, or the whole house)
+    const page = viewHost.page(parts[2] || '');
+    (page ? arrive(page.view, page.path) : widen()).then(() => { if (mine === latest) go.call(S, path, init, opts); });
     return null;
   };
 }
@@ -438,7 +492,8 @@ window.__mantelViewHost = viewHost;
 window.hkMantelShell.attach(viewHost);
 viewHost.onView((el, view, config, info) => {
   window.__mantelView = view;
-  if (info.first) narrowSoon(view);
+  if (info.first && fromMemory.has(view)) settled(view);
+  else if (info.first) narrowSoon(view);
   else renarrowSoon();
 });
 await viewHost.start();

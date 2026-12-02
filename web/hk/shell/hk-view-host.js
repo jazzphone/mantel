@@ -1662,12 +1662,14 @@
       entries: function () {
         return Object.keys(cache).map(function (k) {
           var e = cache[k];
-          return { path: e.path, index: Number(k), el: e.el, cards: e.cards.slice(), shown: e === cur, held: held.indexOf(e) >= 0 };
+          return { path: e.path, index: Number(k), el: e.el, cards: e.cards.slice(), shown: e === cur, held: held.indexOf(e) >= 0, view: e.view };
         });
       },
       // ...and whether the page an address means is one of them (find(): a path, a view's number, '' for the first --
       // the idle return goes to `/<dashboard>/0`, which is Home whatever Home's path is)
       hasSeen: function (path) { var i = find(path); return i >= 0 && !!seen[i]; },
+      // ...and the page an address means as find() reads it: its config and its own path (null: no page of this dashboard)
+      page: function (path) { var i = find(path); return i < 0 ? null : { view: views()[i], path: pathOf(views()[i], i), index: i }; },
       shellParts: shellParts,
       onView: onView
     };

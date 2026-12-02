@@ -13,7 +13,8 @@
 //            and one shown state's freshness: the server's change to the page's store, and to two frames later
 //   swipe    flicks, slow drags, a reversal, a page never visited, four flicks 170 ms apart: per gesture its long animation
 //            frames, frame gaps (a requestAnimationFrame probe, only while the gesture is measured), when it landed
-//   taps     every tab, twice (first visits, then warmed): the same per tap, and the input's own Event Timing
+//   taps     every tab, twice (first visits, then warmed): the same per tap, the input's own Event Timing, and what the hub sent
+//            (`reload`: every page visited first, then the page loaded again: a tablet's first visits after a reload)
 //   soak     a long session compressed: tabs, swipes, frozen and resumed, a dropped socket, the screensaver, with steady
 //            updates; the heap after a collection, nodes and listeners, cycle by cycle
 //   profile  a CPU profile of one of the above (`what`) into `out`
@@ -326,15 +327,26 @@ async function scenarioTaps(browser) {
     await waitRendered(o.page);
     await settle(o.page, 5000);
     const tabs = (await o.page.evaluate(TABS)).filter((t) => t.t !== 'more');
+    const each = async (fn) => { for (const t0 of [...tabs.slice(1), tabs[0]]) { const t = (await o.page.evaluate(TABS)).find((x) => x.label === t0.label) || t0; await fn(t); } };
+    // (`reload`: every page visited and left to narrow, then the page loaded again in the same browser -- the first visits
+    // measured are a tablet's after a reload, with whatever the page kept from before)
+    if (spec.reload) {
+      await each(async (t) => { await tap(o.page, o.cdp, t.x, t.y); await sleep(4500); });
+      await o.page.reload();
+      await waitRendered(o.page);
+      await settle(o.page, 5000);
+    }
+    const hub = () => o.page.evaluate(() => { const H = window.__mantelHub; return H ? [H.msgs, H.bytes] : [0, 0]; });
     const rows = [];
     for (const pass of [1, 2]) {           // first visits (cold views), then again (warmed)
-      for (const t0 of [...tabs.slice(1), tabs[0]]) {
-        // (read where the tab is now: the bar moves with the Side Pane)
-        const t = (await o.page.evaluate(TABS)).find((x) => x.label === t0.label) || t0;
+      // (read where the tab is now: the bar moves with the Side Pane)
+      await each(async (t) => {
+        const h0 = await hub();
         const g = await gestureWindow(o.page, async () => { await tap(o.page, o.cdp, t.x, t.y); });
-        rows.push({ pass, tab: t.label, to: await o.page.evaluate(HERE), ...g });
+        const h1 = await hub();
+        rows.push({ pass, tab: t.label, to: await o.page.evaluate(HERE), hub_msgs: h1[0] - h0[0], hub_kb: Math.round((h1[1] - h0[1]) / 1024), ...g });
         await sleep(400);
-      }
+      });
     }
     out.push({ rows, errors: o.net.errors.length });
     await o.ctx.close();

@@ -329,6 +329,7 @@ Mantel's pages and the code both hosts share: HK's cards, modules, panels and th
   - `mantel-settings.js` — Mantel's own pages in Mantel Settings (HK's settings panel with Mantel's host).
   - `mantel-shell.js` — Mantel's host shell (the contract is web/client/hk-host-shell.js).
   - `page-health.js` — shim/page-health.js -- PAGE HEALTH (page_health.py, 2026-10-22), for the dashboard (home.js) and Mantel Settings.
+  - `page-reads.js` — what each page of a screen read, kept across loads (home.js narrowing).
   - `registry-sync.js` — shim/registry-sync.js -- the page's registries follow the house (Phase 6, registry_feed.py on the server).
   - `settings-page.js` — Mantel Settings (served at /settings to every signed-in person, never to a wall tablet).
 - **web/shim/settings/**

@@ -171,6 +171,7 @@
   "web/shim/mantel-photos.js",
   "web/shim/mantel-settings.js",
   "web/shim/mantel-shell.js",
+  "web/shim/page-reads.js",
   "web/shim/settings/about.js",
   "web/shim/settings/access.js",
   "web/shim/settings/alerts.js",

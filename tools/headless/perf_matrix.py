@@ -35,7 +35,8 @@ def plan(screens):
                 ("idle", s, CH, {"scenario": "idle", "ms": 10000}),
                 ("steady", s, CH, {"scenario": "load", "mode": "steady", "rate": 50}),
                 ("burst", s, CH, {"scenario": "load", "mode": "burst", "rate": 2000}),
-                ("swipe", s, CH, {"scenario": "swipe"}), ("taps", s, CH, {"scenario": "taps"}), ("taps", s, WK, {"scenario": "taps"})]
+                ("swipe", s, CH, {"scenario": "swipe"}), ("taps", s, CH, {"scenario": "taps"}), ("taps", s, WK, {"scenario": "taps"}),
+                ("taps-reload", s, CH, {"scenario": "taps", "reload": True})]
     return out
 
 
@@ -72,18 +73,23 @@ METRICS = {
     "swipe": ["loaf_max_p50", "loaf_max_max", "blocking_total", "gap_max_p50", "gap_max_max", "missed_pct", "input_ev_p50",
               "input_ev_max", "landed_p50"],
 }
-METRICS["burst"], METRICS["taps"] = METRICS["steady"], METRICS["swipe"]
+METRICS["burst"], METRICS["taps"] = METRICS["steady"], METRICS["swipe"] + ["first_hub_kb", "first_loaf_max_p50", "first_input_ev_p50"]
+METRICS["taps-reload"] = METRICS["taps"]
 
 
 def gestures(run: dict) -> dict:
     rows = run["rows"]
     lo, ev, gap = [g["loaf_max"] for g in rows], [g["ev_max"] for g in rows], [g["gap_max"] for g in rows]
     landed = [g["landed"][0] for g in rows if g["landed"]]
+    first = [g for g in rows if g.get("pass") == 1]
     frames = sum(g["frames"] for g in rows)
     return {"loaf_max_p50": statistics.median(lo), "loaf_max_max": max(lo), "blocking_total": sum(g["loaf_block"] for g in rows),
             "gap_max_p50": statistics.median(gap), "gap_max_max": max(gap),
             "missed_pct": round(100 * sum(g["missed"] for g in rows) / max(1, frames), 1), "input_ev_p50": statistics.median(ev),
-            "input_ev_max": max(ev), "landed_p50": statistics.median(landed) if landed else None, "_ev": ev, "_lo": lo}
+            "input_ev_max": max(ev), "landed_p50": statistics.median(landed) if landed else None, "_ev": ev, "_lo": lo,
+            # (a tap's first visit to its page: what the hub sent in its window, its longest frame, its input's delay)
+            **({"first_hub_kb": sum(g.get("hub_kb", 0) for g in first), "first_loaf_max_p50": statistics.median(g["loaf_max"] for g in first),
+                "first_input_ev_p50": statistics.median(g["ev_max"] for g in first)} if first else {})}
 
 
 def summary(path: Path) -> None:
@@ -98,7 +104,7 @@ def summary(path: Path) -> None:
         if r["scenario"] == "start":
             for x in res:
                 G[k + ("warm" if x["warm"] else "cold",)][r["who"]].append(x)
-        elif r["scenario"] in ("swipe", "taps"):
+        elif r["scenario"] in ("swipe", "taps", "taps-reload"):
             for run in res:
                 G[k + ("",)][r["who"]].append(gestures(run))
         elif r["scenario"] != "soak":
@@ -119,7 +125,7 @@ def summary(path: Path) -> None:
             ch = f"{100 * (mc[0] - mb[0]) / mb[0]:+.0f}%" if mb and mc and mb[0] else ""
             print(f"  {m:18} base {mb[0] if mb else '-':>9} [{mb[1] if mb else ''}-{mb[2] if mb else ''}]   "
                   f"candidate {mc[0] if mc else '-':>9} [{mc[1] if mc else ''}-{mc[2] if mc else ''}]   {ch}")
-        if key[0] in ("swipe", "taps"):
+        if key[0] in ("swipe", "taps", "taps-reload"):
             for who, lst in (("base", b), ("candidate", c)):
                 ev, lo = sorted(v for x in lst for v in x["_ev"]), sorted(v for x in lst for v in x["_lo"])
                 if ev:
