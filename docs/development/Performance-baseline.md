@@ -248,6 +248,16 @@ tap on each page after a load): done the same night, below. The landing's own ta
 December snow draws 60 frames a second at rest (its own switch, the Background's Animations). The GPU loss after
 the Cameras page (the tablet's video decoder, above): fewer decoders made and dropped at once there.
 
+**At rest, the next day** (2026-12-02, app 0.1.25 on OpenGL, the hotfix with the snow stepped, Flat, no snow): the app and
+its WebView use 0.03 of a core with the screen asleep and 0.10-0.18 awake, no frames drawn; the page's script is idle
+95-97 % of the time (the hub's diffs, about one every 2 s, and the Side Pane's redraws are what runs). A 90-minute
+watch (10:52-12:22, every 20 s, nobody waking the screen): 263 readings, the two together 0.11 of a core on average,
+the WebView's main thread 2.6 %, never over 40 % (37 % at most, someone at the screen). A wake from the Sleep Screen
+costs about 0.1 of a core for 5 s. The 0.85 of a core read as "no snow" during the snow measurements (House releases,
+0.1.171-main.d2c15f8e1) was a spell of 1-2 minutes, seen three times that day, each within minutes of a reload and a
+DevTools session, and not seen again in seven tries or in the watch: the snow's own cost there (0.41 as it was, 0.13
+stepped) stands; the baseline under it was high.
+
 ## A page's first visit after a load (2026-12-01, night)
 
 What the follow-up left first. A page not seen since the load widened the hub feed to the whole house so its reads could be
