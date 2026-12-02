@@ -205,6 +205,25 @@ through DevTools in place of the app's own copies, taken in turn, the page at `?
   -> 7.3 / 5.4 s, script 1.95 / 2.06 s -> 1.58 / 1.35 s, frames over 50 ms 21 / 24 -> 14 / 13; cold first draw (no cache at
   all) 3.50 / 3.55 s -> 3.31 / 3.21 s; first tap to its page 905 ms -> 878 / 842 ms.
 
+**Two hours on the tablet** (the follow-up's hotfix, 22:00-23:40 with nobody in the kitchen: every 10 minutes a walk of
+every tab and two flicks there and back, the screensaver every second cycle, Android's sleep and wake every third, the
+rest left to the house's own Sleep Screen; read after a collection, at the end of each rest):
+
+| Cycle (10 min) | 1 | 3 | 5 | 7 | 10 |
+|---|---|---|---|---|---|
+| Page heap | 35.9 MB | 35.1 MB | 35.4 MB | 35.4 MB | 35.9 MB |
+| Blink nodes / listeners | 13,195 / 2,272 | 13,355 / 2,276 | 13,344 / 2,274 | 10,438 / 2,180 | 14,747 / 2,423 |
+| The app's memory (PSS) | 221 MB | 205 MB | 211 MB | 217 MB | 218 MB |
+| The WebView renderer's (PSS) | 261 MB | 267 MB | 283 MB | 284 MB | 293 MB |
+
+The page levels off; the renderer's grew 22 MB in the first 50 minutes and 9 MB in the next 50 (its caches filling). At
+23:41, on the next walk through the Cameras page, the tablet's hardware video decoder service
+(`android.hardware.media.c2`, Rockchip's `libcodec2_rk_component.so`) crashed tearing a decoder down (a null pointer in
+`C2RKMpiDec::~C2RKMpiDec`), and a second later the app's render thread lost the GPU (`VK_ERROR_DEVICE_LOST`) and Android
+started it again. The same decoder service crashed at 11:59 that day; the three GPU losses (18:15, 20:23, 23:41) each
+followed the Cameras page's live tiles. It is the tablet's vendor driver, reached by decoders made and dropped in a
+burst.
+
 **On the fictional house** (`perf_matrix.py`, the busy screen, main 495b07cd against the follow-up, two runs each; burst
 and steady three more, as the first two disagreed; Chromium at 4x, WebKit not slowed):
 
@@ -226,7 +245,8 @@ at 4x its cost is the style recalc its first read forces after a change, which r
 
 **Left for later:** a page's first visit widening the feed to the whole house (1.38 MB, ~300 ms on the tablet, at the first
 tap on each page after a load): done the same night, below. The landing's own task (the Side Pane drawn again as Home comes back, ~45 ms on the tablet, and its forced layout). The
-December snow draws 60 frames a second at rest (its own switch, the Background's Animations). The GPU loss.
+December snow draws 60 frames a second at rest (its own switch, the Background's Animations). The GPU loss after
+the Cameras page (the tablet's video decoder, above): fewer decoders made and dropped at once there.
 
 ## A page's first visit after a load (2026-12-01, night)
 
