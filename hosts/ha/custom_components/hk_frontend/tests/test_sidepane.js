@@ -535,6 +535,43 @@ Promise.resolve().then(function () { return Promise.resolve(); }).then(function 
     window.hkCalendar = K0; X.CAL.evs = saved[0]; X.CAL.at = saved[1]; X.CAL.busy = false; X.CAL.failAt = 0;
   });
 }).then(function () {
+  // UP NEXT KEPT WHEN NOTHING CHANGED (2026-12-01): the pane's tick that keeps its drawing (every 15 s, each half minute)
+  // still threw the box away and drew its rows again -- a layout at rest, and a finger's fling on the list stopped dead
+  // (music_pane_check under load: the wheel's scroll lost, the box gone as it was read)
+  var Pane = customElements.get('hk-side-pane'), sec = new El('div'), made = 0, gcs = globalThis.getComputedStyle, st = states['media_player.kitchen'].state;
+  var tog = El.prototype.toggleAttribute;
+  El.prototype.toggleAttribute = tog || function () {};
+  states['media_player.kitchen'].state = 'playing';
+  globalThis.getComputedStyle = gcs || function () { return { rowGap: '12px' }; };
+  sec.offsetHeight = 200;
+  var secs = { clientHeight: 900, clientWidth: 400, children: [sec],
+               querySelector: function (s) { return s === '.npqueue' ? sec.children.filter(function (n) { return n.className === 'npqueue'; })[0] || null : /now_playing/.test(s) ? sec : null; } };
+  var songs = [1, 2, 3, 4, 5, 6].map(function (i) { return { id: String(i), title: 'Song ' + i, artist: 'The Harbor Quartet' }; });
+  var qc = { states: states, callWS: function () { return Promise.resolve({ ok: true, items: songs }); } };
+  var pane = { _secs: secs, isConnected: true, hasAttribute: function () { return true; }, getAttribute: function () { return 'right'; },
+               _queue: Pane.prototype._queue };
+  var create = document.createElement;
+  document.createElement = function (t) { var e = create(t); if (t === 'div') made++; return e; };
+  pane._queue(qc);
+  return Promise.resolve().then(function () {}).then(function () {
+    var box = secs.querySelector('.npqueue'), first = made;
+    ok('Up Next: drawn once its songs come', !!box && first === 1, [!!box, first]);
+    pane._queue(qc);
+    ok('...the pane\'s tick with nothing changed keeps the box as it is', secs.querySelector('.npqueue') === box && made === first, made);
+    secs.clientHeight = 700;
+    pane._queue(qc);
+    ok('...a pane of another size draws it again', secs.querySelector('.npqueue') !== box && made === first + 1, made);
+    // (the list scrolled, then the pane drawn again -- its sections' markup new, the box gone with it: where it was stays)
+    var qs = secs.querySelector('.npqueue').querySelector('.qs');
+    qs.scrollTop = 240; (qs._listeners.scroll || []).forEach(function (f) { f(); });
+    ok('...a scroll of the list marks it moving', Date.now() - pane._qAt < 1000 && pane._qTop === 240, [pane._qAt, pane._qTop]);
+    sec.removeChild(secs.querySelector('.npqueue'));
+    pane._queue(qc);
+    ok('...drawn again with the pane, the list where it was scrolled to', secs.querySelector('.npqueue').querySelector('.qs').scrollTop === 240,
+       secs.querySelector('.npqueue').querySelector('.qs').scrollTop);
+    document.createElement = create; globalThis.getComputedStyle = gcs; El.prototype.toggleAttribute = tog; states['media_player.kitchen'].state = st;
+  });
+}).then(function () {
   print(fail ? '  ' + fail + ' SIDE PANE TESTS FAILED' : '  ALL ' + pass + ' SIDE PANE TESTS PASS');
   if (fail) throw new Error(fail + ' failed');
 }).catch(function (e) { print('  FAIL  Exception: ' + e + ' ' + (e.stack || '')); throw e; });

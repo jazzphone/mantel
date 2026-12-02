@@ -54,6 +54,7 @@
     // the shown <img> each downloaded it -- Mantel sends camera pictures "no-store", so the browser kept neither. The
     // copy before is let go once nothing can still be drawing it.
     var BLOB_KEEP_MS = 30000;
+    var QUEUE_QUIET_MS = 1000;   // Up Next still this long after its list last moved: the pane's tick draws again
     function stillBlob(url) {
       if (typeof fetch !== 'function' || typeof URL === 'undefined' || !URL.createObjectURL) return Promise.resolve(url);
       return fetch(url, { credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
@@ -873,6 +874,13 @@
           if (this._parked) { this._parked = false; this._fill(); this._cams(); }
           return;
         }
+        // A FINGER ON UP NEXT (2026-12-01): the tick's drawing again of the same sections (a song's progress moves every
+        // 15 s) waits while the list moves -- drawn again under it, its box was thrown away mid-fling -- until it is still
+        if (!again && !this._parked && this._drawn === shape && Date.now() - (this._qAt || 0) < QUEUE_QUIET_MS) {
+          var me = this;
+          if (!this._qT) this._qT = setTimeout(function () { me._qT = 0; if (me.isConnected && me.hasAttribute('on')) me._draw(); }, QUEUE_QUIET_MS);
+          return;
+        }
         // THE SAME DRAWING AGAIN IS NOT DRAWN (2026-12-01, the performance pass): every 15 s (hk-sidepane.js) and at each
         // half minute (_dataSig's clock) the pane drew all its sections again and fitted them -- a few layouts of the whole
         // pane, about 130 ms at 4x CPU on the busy fixture, at rest, in a task a touch could land on. When nothing but the
@@ -932,12 +940,9 @@
       // never makes another section shrink or disappear; its rows open the full queue.
       _queue(c) {
         var old = this._secs.querySelector('.npqueue');
-        // (drawn again with the pane: where the list was scrolled to stays, for the same song)
-        var oldQs = old && old.querySelector('.qs'), kept = oldQs && this._npQueue && this._npQueue.sig === this._npQueue.drawn ? oldQs.scrollTop : 0;
-        if (old && old.parentNode) old.parentNode.removeChild(old);
         var sec = this._secs.querySelector('[data-k="now_playing"][data-size="more"]');
         var m = musicOf(c), self = this;
-        if (!sec || !m || this.getAttribute('side') === 'band' || !c || !c.callWS) return;
+        if (!sec || !m || this.getAttribute('side') === 'band' || !c || !c.callWS) { if (old && old.parentNode) old.parentNode.removeChild(old); return; }
         var sig = JSON.stringify([m.key, m.title, m.artist, attr(states(c)[m.key], 'media_content_id')]);
         var q = this._npQueue;
         if (!q || q.sig !== sig || (!q.busy && Date.now() - q.at > 30000)) {
@@ -948,15 +953,22 @@
             if (self.isConnected && self.hasAttribute('on')) self._queue(clientNow());
           }, function () { if (self._npQueue === q) { q.busy = false; q.items = []; } });
         }
+        // THE SAME BOX AGAIN IS KEPT (2026-12-01): the pane's tick that keeps its drawing (every 15 s, each half minute)
+        // threw it away and drew its rows again -- a layout at rest, and a finger's fling on the list stopped dead. Kept
+        // while it is still in its section (a pane drawn again has dropped it) with the same songs at the same size.
+        var secs = this._secs, drawn = sig + '|' + secs.clientWidth + 'x' + secs.clientHeight + '|' + q.items.map(function (it) {
+          return it.id + '|' + it.title + '|' + (it.artist || '') + '|' + (it.image || ''); }).join('/');
+        if (old && old.parentNode === sec && old.__hkDrawn === drawn && q.items.length) return;
+        if (old && old.parentNode) old.parentNode.removeChild(old);
         if (!q.items.length) return;
-        var used = 0, secs = this._secs;
+        var used = 0;
         Array.prototype.forEach.call(secs.children, function (n) { if (!n.classList.contains('gap')) used += n.offsetHeight; });
         used += Math.max(0, secs.children.length - 1) * (parseFloat(getComputedStyle(secs).rowGap) || 0);
         // The room the sections leave, less the section's own grid gap: the box is that tall and its rows scroll;
         // where the heading and one row do not fit, none.
         var room = secs.clientHeight - used - (parseFloat(getComputedStyle(sec).rowGap) || 0) - 12 - 2;
         if (room < 16 + 28 + 6 + 56) return;
-        var el = document.createElement('div'); el.className = 'npqueue';
+        var el = document.createElement('div'); el.className = 'npqueue'; el.__hkDrawn = drawn;
         el.style.height = Math.min(room, 16 + 28 + 6 + 62 * q.items.length) + 'px';
         el.innerHTML = '<button class="qh" type="button" data-act="queue">Up Next<span>View Queue</span></button><div class="qs">' +
           q.items.map(function (it, i) {
@@ -969,9 +981,12 @@
           }).join('') + '</div>';
         sec.appendChild(el);
         var qs = el.querySelector('.qs'), fade = function () { qs.toggleAttribute('more', qs.scrollHeight - qs.scrollTop - qs.clientHeight > 2); };
-        qs.addEventListener('scroll', fade, { passive: true });
-        q.drawn = sig;
-        if (kept) qs.scrollTop = kept;
+        // (where the list was scrolled to stays, for the same song, when the pane is drawn again -- every 15 s while a song
+        // plays. It was read from the box, which the pane's drawing had already thrown away: back at the top, 2026-12-01)
+        qs.addEventListener('scroll', function () { fade(); if (qs.scrollTop !== self._qTop) self._qAt = Date.now(); self._qTop = qs.scrollTop; }, { passive: true });
+        var top = this._qSig === sig ? this._qTop || 0 : 0;
+        this._qSig = sig; this._qTop = top;
+        if (top) qs.scrollTop = top;
         fade();
       }
       // THE ALBUM ART BEHIND THE WHOLE PANE (2026-10-30, the owner: "if something

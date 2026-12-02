@@ -52,9 +52,13 @@ const input = JSON.parse(fs.readFileSync(0, 'utf8'));
           assert(mixed.clock&&mixed.size==='more'&&mixed.after<mixed.before&&mixed.scroll<=1,JSON.stringify(mixed));
           assert.equal(a.fit,'cover');assert(a.scroll<=1,JSON.stringify(a));
           assert(a.buttons.every((b,i)=>!i||b.l-a.buttons[i-1].r>=8),JSON.stringify(a));
-          await page.setViewportSize({width:W,height:H+240});await page.waitForTimeout(500);
+          // (each size's Up Next waited for, not a fixed 500 ms: under load the pane's redraw for the new size came during the
+          // wheel below, the box gone as it was read, 2026-12-01)
+          const rowsAre=(test,rows)=>page.waitForFunction(([test,rows])=>{const q=document.querySelector('hk-side-pane[mode="dash"]').shadowRoot.querySelector('.npqueue');
+            const h=q?Math.round(q.getBoundingClientRect().height):0;return test==='more'?h>rows:Math.abs(h-rows)<=1;},[test,rows],{timeout:5000}).catch(()=>{});
+          await page.setViewportSize({width:W,height:H+240});await rowsAre('more',a.rows);
           const b=await pane();assert(b.rows>a.rows,JSON.stringify([a,b]));assert(b.scroll<=1);
-          await page.setViewportSize({width:W,height:H});await page.waitForTimeout(500);
+          await page.setViewportSize({width:W,height:H});await rowsAre('same',a.rows);
           if(input.shots)await page.screenshot({path:`${input.shots}/${W}x${H}-${side}-player.png`});
           // UP NEXT SCROLLS (2026-11-09, the owner: "the up next should scroll ... in all of the music players that show up next"):
           // every song (the 39 after the one playing) is in the box, which keeps the room it had (the pane does not scroll), the heading stays above, the
@@ -65,7 +69,8 @@ const input = JSON.parse(fs.readFileSync(0, 'utf8'));
               top:qs.scrollTop,
               head:r.querySelector('.npqueue .qh').getBoundingClientRect().top};});
           assert(sc0.n===39&&sc0.minH>=56&&sc0.open&&sc0.more&&/gradient/.test(sc0.mask)&&sc0.bar==='none'&&sc0.top===0,'Up Next list: '+JSON.stringify(sc0));
-          const qbox=await page.locator('hk-side-pane[mode="dash"]').locator('.npqueue .qs').boundingBox();
+          const qbox=await page.evaluate(()=>{const b=document.querySelector('hk-side-pane[mode="dash"]').shadowRoot.querySelector('.npqueue .qs').getBoundingClientRect();
+            return {x:b.left,y:b.top,width:b.width,height:b.height};});
           await page.mouse.move(qbox.x+qbox.width/2,qbox.y+qbox.height/2);await page.mouse.wheel(0,200);
           // (the wheel's scroll waited for, not a fixed 400 ms: under load it had not moved yet, 2026-12-01)
           await page.waitForFunction(()=>document.querySelector('hk-side-pane[mode="dash"]').shadowRoot.querySelector('.npqueue .qs').scrollTop>50,null,{timeout:5000}).catch(()=>{});
@@ -76,7 +81,7 @@ const input = JSON.parse(fs.readFileSync(0, 'utf8'));
           await page.mouse.wheel(0,20000);
           // (at rest first: Chromium's wheel scrolls smoothly, still on its way down after 500 ms -- 2026-11-09, it failed on main one run in two)
           await page.waitForFunction(()=>{const q=document.querySelector('hk-side-pane[mode="dash"]').shadowRoot.querySelector('.npqueue .qs');
-            return q.scrollTop>=q.scrollHeight-q.clientHeight-2;},null,{timeout:5000});
+            return q.scrollTop>=q.scrollHeight-q.clientHeight-2;},null,{timeout:15000});
           // (the fade's attribute follows the scroll a frame or two later: waited for, not a fixed 200 ms -- phase 25, it
           // failed three full runs in a row under load and never alone)
           assert(await page.waitForFunction(()=>!document.querySelector('hk-side-pane[mode="dash"]').shadowRoot.querySelector('.npqueue .qs').hasAttribute('more'),null,{timeout:5000}).then(()=>true,
