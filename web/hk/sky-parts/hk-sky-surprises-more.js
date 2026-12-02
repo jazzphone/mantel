@@ -639,6 +639,32 @@
     function landFile(client, s, when) { return 'land-' + landSeason(client, s, when) + '-' + landLight(s.elev) + '.webp'; }
 
     var SEASONAL_EFFECTS = { fall: 'leaves', winter: 'snow', spring: 'petals' };
+    // ...STEPPED BY A TIMER, NOT BY THE FRAME, ON FLAT (the Kitchen Tablet, 2026-12-02, OpenGL, at rest on Home): the
+    // flakes' CSS animations had the page draw 62 frames a second (the app and its WebView 0.88 -> 1.40 cores). Paused,
+    // their time set here FX_STEP_MS apart, from the clock, the same fall draws 27 frames a second (1.07 cores): a flake
+    // moves a pixel or two a step. As the wallpaper's (hk-sky-static.js wallStep). Only on Flat's own ground: over a
+    // Live Sky the rest of it moves every frame anyway, and the app's player (hk-sky-handover.js) plays it there.
+    var FX_STEP_MS = 50, fxT = 0, fxLayers = [];
+    function fxWatch(layer) {
+      if (fxLayers.indexOf(layer) < 0) fxLayers.push(layer);
+      if (!fxT) fxT = setTimeout(fxStep, 0);
+    }
+    function fxStep() {
+      fxT = 0;
+      var now = performance.now();
+      fxLayers = fxLayers.filter(function (layer) { return layer.isConnected; });
+      fxLayers.forEach(function (layer) {
+        var root = layer.parentNode, cls = (root && root.className) || '';
+        var still = document.hidden || /(^|\s)(hidden|held|noanim)(\s|$)/.test(String(cls));
+        (layer.getAnimations ? layer.getAnimations({ subtree: true }) : []).forEach(function (a) {
+          var x = /** @type {any} */ (a);
+          if (x._hkFx === undefined) { x._hkFx = now - (Number(a.currentTime) || 0); a.pause(); }   // new: its own clock
+          else if (a.playState === 'running') a.pause();
+          if (!still) a.currentTime = now - x._hkFx;
+        });
+      });
+      if (fxLayers.length) fxT = setTimeout(fxStep, FX_STEP_MS);
+    }
     function paintSeasonalEffects(el, client, enabled, live, fallingLeaves) {
       if (!el || (!enabled && !el._hkSeasonalEffects)) return;
       // A decorated Live Sky already has its own moving layers. Keep one field, and do not double weather snow.
@@ -667,6 +693,7 @@
         if (el._hkFlat && !el._hkEffectsStyled) { attachStyles(el); el._hkEffectsStyled = true; }
       }
       if (!live) el.classList.remove('noanim');
+      if (el._hkFlat) fxWatch(layer);
       layer.classList.toggle('lv-quiet', L.quiet);
       if (layer._hkEffectsKey === key) return;
       layer._hkEffectsKey = key;

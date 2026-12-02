@@ -49,6 +49,23 @@ settings(true, true, null);
 opts.fallingLeaves = false;
 sky._pin({ land: 'winter' });
 ok('winter builds flakes without a garland or sleigh', particles(render(), 'xflake').length > 0 && !particles(root, 'xdecor').length && !particles(root, 'sleigh').length);
+// SNOW STEPPED ON FLAT (the Kitchen Tablet, 2026-12-02): its animations paused and their time set by a timer, so the
+// page draws only when a flake moves, not every frame
+var fxRoot = sky.element(), fxLayer = fxRoot._hkSeasonalEffects, clock = 1000;
+if (!globalThis.performance) globalThis.performance = {};
+var realNow = performance.now;
+performance.now = function () { return clock; };
+var anim = { currentTime: 400, playState: 'running', pause: function () { this.playState = 'paused'; } };
+fxLayer.getAnimations = function () { return [anim]; };
+__runTimers();
+ok('Flat snow: its animations paused, a timer keeping their time', anim.playState === 'paused' && anim.currentTime === 400);
+clock += 50; __runTimers();
+ok('...each step set from the clock: the flakes move on', anim.currentTime === 450);
+fxRoot.classList.add('held'); clock += 50; __runTimers();
+ok('...a held sky: they wait', anim.currentTime === 450);
+fxRoot.classList.remove('held'); clock += 50; __runTimers();
+ok('...and go on from the clock', anim.currentTime === 550);
+performance.now = realNow;
 settings(true, false, null);
 ok('Animations off clears the standalone field', render()._hkSeasonalEffects === null);
 settings(false, true, true);

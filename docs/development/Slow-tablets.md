@@ -56,6 +56,10 @@ states, keep fewer layers, and never make the page wait.
   processor as a full animation: about 85 ms of CPU for each frame drawn. Moving work to the GPU does not help; only
   fewer frames do. A CSS animation with `steps()` at 30 fps saves nothing either, because the browser makes 60 frames
   while any animation runs. A timer that steps a drawing 4 times a second costs a quarter of one that steps 10.
+- **A loop that must run is stepped by a timer, not run by CSS.** A CSS animation, even in `steps()`, has the browser
+  draw 60 frames a second. Paused, with its `currentTime` set by a timer, it draws only at the timer's steps: the
+  wallpapers' drift (`hk-sky-static.js` `wallStep`) and Flat's seasonal snow (`hk-sky-surprises-more.js` `fxStep`, 20
+  a second: on the Kitchen tablet 54 -> 21 frames a second, the snow's own cost about a third, 2026-12-02).
 - **So nothing loops at rest unless it says something.** A spinner, a pulse, a drawing that turns: it runs while the
   thing it shows is happening, and stops when its card is off the screen.
 - **Two switches decide whether it may run, and a card obeys both.** *Motion* (Appearance) is the page's own movement:
