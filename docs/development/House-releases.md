@@ -1553,3 +1553,15 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Healthy about 34 s after the recreate; no "Traceback" or "ERROR" in Mantel's log; disk 49%.
 - Then, as the owner asked, Kitchen HomeView's House Status block got a sixth rule: while the dishwasher runs, a Swipe
   of the Dishwasher block and House Status (screen version 778; undo: restore 777). The house twin drew it mid-run.
+
+## Hotfix 0.1.171-main.58b5e4943 (2026-12-02)
+
+- The owner: "hotfix it to the house before 10pm". `packaging/lxc/mantel-hotfix.sh 58b5e494` over
+  `0.1.171-main.a82f8174b` (read from `docker ps` first; 58b5e494 merges it): the performance follow-up -- a live camera
+  streams only on the screen (the Cameras page beside Music played nine streams on the Kitchen tablet), the Side Pane
+  keeps its drawing across its camera still's refresh, Flat keeps its last three treated pictures (no recolor at every
+  swipe), the timer ring's sound made as each engine allows (the owner's choice), and the soak's leftovers let go
+  (hk-glass's anchor listeners and picture chain, its freePic timers, the cards' list). `tools/ci.py full` passed on
+  the commit. The measures are in [Performance baseline](Performance-baseline.md), "The follow-up".
+- Healthy about 30 s after the recreate; Home Assistant, Music Assistant, HK Frontend and Mantel Link connected; no
+  "Traceback" or "ERROR" in Mantel's log; disk 49%, build cache pruned.
