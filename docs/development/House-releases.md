@@ -1589,3 +1589,25 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   page swipe and swipe motion checks passed.
 - Healthy about 37 s after the recreate; no "Traceback" or "ERROR" in Mantel's log; the served hk-layout-pager.js is the
   fixed one; disk 49%, build cache pruned.
+
+## Hotfix 0.1.171-main.11ae1d044 (2026-12-02)
+
+- The owner, asked what on main was not on the house: "Yes please do!" `packaging/lxc/mantel-hotfix.sh 11ae1d04` over
+  `0.1.171-main.9c8dbae04` (read from `docker ps` first; that build is on main): a page's first visit after a load is
+  drawn from the states it read before, not the whole house (b06588f0, `web/shim/page-reads.js`); the Side Pane's Up
+  Next keeps where it was scrolled and is not drawn again under a finger (7af1ea1d); the screensaver puts a forecast
+  entered late under a music slide already up (8992182a). Full runs passed on each before it reached main.
+- Healthy within a minute; Home Assistant (Mantel Link) and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%.
+
+## Hotfix 0.1.171-main.6828c6c74 (2026-12-02)
+
+- The owner: "we should schedule a tablet restart at 12am every night." The scheduled restart pressed only Home
+  Assistant buttons, and the Kitchen tablet (Mantel for Android, no ESPHome device in Home Assistant) has none, so it
+  would have restarted nothing. 6828c6c7: a Mantel for Android tablet whose page is connected, with no planned tablet
+  in its room, gets its app's `clear_cache`, then its `restart` (a new WebView in place), each audited
+  `device.app_command`. `packaging/lxc/mantel-hotfix.sh 6828c6c7` over `0.1.171-main.11ae1d044`; `tools/ci.py quick`
+  passed.
+- House settings v301: `tablets.restart` on, `tablets.restart_times` ["00:00"] (undo: settings_restore house settings
+  v300); v302: the All Tablets alerts (offline, not charging, not back after a restart) off, as they were never on (undo:
+  v301). The schedule runs only with Mantel's tablets piece on (Advanced, Features: owner only).
+- Healthy in about 30 s; Home Assistant (Mantel Link) and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%.
