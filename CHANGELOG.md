@@ -4,10 +4,14 @@ All notable changes to Mantel are listed here. Versions follow [semantic version
 
 ## Unreleased
 
+**Added**
+- **A Mantel for Android tablet's ESPHome details in Mantel Settings:** its Advanced page has In Home Assistant, with the tablet's address, port and encryption key and Copy the Key, for adding it to Home Assistant's ESPHome integration. Needs Mantel for Android 0.1.20.
+
 **Changed**
 - **Screens start sooner and do less at rest, most on a slow wall tablet.** A screen with a Side Pane draws its first page sooner and its longest stall at start is about a third as long, because the pane, the dishwasher, the calendars and the room blocks no longer look through every entity in the house each time they are asked. The Side Pane no longer draws itself again every 15 seconds when nothing on it has changed. The sky's pictures and the icons are kept between loads instead of being asked for again each time. Nothing looks or moves differently.
 
 **Fixed**
+- **Wall Tablets' Scheduled Restart, Alerts and Restart All work.** They waited on a switch Mantel's Features page has no row for, so on a Mantel that never imported it from Home Assistant they showed on and did nothing. The Scheduled Restart now also restarts a Mantel for Android tablet that has no ESPHome device in Home Assistant, through the app itself: its cache cleared, then the app restarted.
 - **A wall tablet no longer holds on to the pages it has left.** Moving between pages by the tab bar kept each page it left in memory, with a timer of the sky's still running for some, for as long as the screen ran; a long session now levels off.
 
 ## 0.1.171 - 2026-12-01
