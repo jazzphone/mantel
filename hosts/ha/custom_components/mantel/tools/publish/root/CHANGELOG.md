@@ -5,6 +5,8 @@ Mantel Link's releases, newest first. A GitHub release's notes are its section h
 
 ## Unreleased
 
+## 0.1.21 - 2026-12-02
+
 **Fixed**
 - **A tablet or device Mantel no longer has can be deleted.** A wall tablet removed from Mantel, or an old kiosk, stayed on Mantel Link's device list with no way to remove it: its page now has Home Assistant's Delete, once Mantel no longer lists anything on it. A device Mantel still sends keeps no Delete.
 
