@@ -1262,9 +1262,6 @@ def register(app: web.Application, hub: Any, hooks: Any = None) -> FeatureHost:
             return await ctx.send({"type": "tablets_restart_result", "id": rid, "error": {"code": "invalid"}})
         if host.pages is None or not host.pages.may_configure(ctx.identity, "tablets"):
             return await ctx.send({"type": "tablets_restart_result", "id": rid, "error": {"code": "forbidden"}})
-        if not host.on("tablets"):
-            return await ctx.send({"type": "tablets_restart_result", "id": rid,
-                                   "error": {"code": "not_set_up", "message": "Mantel's tablets piece is off"}})
         done = await host.tablet_watch.restart_all(context=ctx.identity)
         last = host.tablet_watch.restarts[-1] if host.tablet_watch.restarts else {}
         await ctx.send({"type": "tablets_restart_result", "id": rid,

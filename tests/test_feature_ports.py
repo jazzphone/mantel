@@ -239,11 +239,19 @@ async def test_a_tablet_offline_for_ten_minutes_raises_an_important_banner(make_
     await ws.close()
 
 
-async def test_the_tablets_piece_is_off_by_default(make_env):
+async def test_the_tablet_alerts_obey_their_own_switches_with_the_piece_off(make_env):
+    # Mantel's Features page has no row for the tablets piece: Wall Tablets' Alerts switches decide
     env = await make_env()
     kiosk_extras(env.app, online="off")
-    assert env.host.tablet_watch.check(NOW + timedelta(hours=1)) == [] and env.host.tablet_watch.grants() == set()
-    assert not env.host.tablet_watch.due(NOW)
+    assert not env.host.on("tablets")
+    assert not env.host.tablet_watch.due(NOW) and env.host.tablet_watch.grants() == set(), "no restart unless asked"
+    env.app["settings"].store.write([("house", "settings", {"tablets": {"alert_offline": False, "alert_charging": False,
+                                                                        "alert_restart": False}})], actor=Actor(label="test"))
+    assert env.host.tablet_watch.check(NOW) == [] and env.host.tablet_watch.check(NOW + timedelta(hours=1)) == []
+    env.app["settings"].store.write([("house", "settings", {"tablets": {"alert_offline": True}})], actor=Actor(label="test"))
+    env.host.tablet_watch.check(NOW + timedelta(hours=2))
+    got = env.host.tablet_watch.check(NOW + timedelta(hours=2, minutes=11))
+    assert [(a.up, a.tablet, a.kind) for a in got] == [(True, "hall", "offline")]
 
 
 async def test_the_scheduled_restart_with_commands_off_is_audited_not_sent(make_env):
@@ -333,7 +341,8 @@ async def test_restart_all_now_with_the_piece_off(make_env):
     await env.login("owner1", "owner")
     ws = await env.socket(expect_caps=False)
     await ws.send_json({"type": "tablets_restart", "id": 1})
-    assert (await GF.recv(ws))["error"]["code"] == "not_set_up"
+    got = await GF.recv(ws)
+    assert "error" not in got and got["result"]["restarted"] == [], "Wall Tablets' button works with the piece off"
     await ws.close()
 
 

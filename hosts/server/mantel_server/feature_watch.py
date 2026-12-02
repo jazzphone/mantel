@@ -181,8 +181,8 @@ class TabletWatch:
 
     # -- the alerts --------------------------------------------------------------------------------
     def check(self, now: datetime | None = None) -> list[A.Alert]:
-        if not self.host.on("tablets"):
-            return []
+        """One round of the alerts. Each obeys its own switch in Wall Tablets (Alerts), not the tablets piece:
+        Mantel's Features page has no row for that piece."""
         now = now or self.host.now()
         got = self.alerts.check(self.host.house, self.tabs(), self.options(), now)
         for a in got:
