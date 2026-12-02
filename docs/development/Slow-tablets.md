@@ -160,6 +160,11 @@ two switches touch the same thing, a footer says so (Motion's names the Backgrou
   `Fetch` answer a changed file in place of the app's own copy: a before and after on the tablet with no release. Put
   both back after.
 - **One number at the edge is noise.** Three runs each, old against new.
+- **An idle figure waits for the page to settle.** For a minute or two after a reload or a DevTools session the page
+  is still busy: on the Kitchen tablet that read 0.85 of a core where its idle is 0.1 (2026-12-02). Read idle with
+  DevTools off, from the kernel's ticks (`/proc/<pid>/task/<tid>/stat`, fields 14 and 15, for the WebView renderer's
+  `CrRendererMain`), every 20 s or so over an hour, and set it beside [Performance baseline](Performance-baseline.md)
+  before chasing it.
 
 ## Where the records are
 
