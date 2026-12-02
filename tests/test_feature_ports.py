@@ -2,7 +2,6 @@
 own HA credential, kept with retention, served by Mantel with RBAC), the calendars' look-ahead, the tablets'
 alerts and scheduled restart (each press a gateway command), and the photo screensaver in screen_report.
 A FICTIONAL house and fakes only; house commands are off except where a FakeCommander stands in."""
-import asyncio
 import os
 import re
 import stat
@@ -276,7 +275,7 @@ async def test_the_scheduled_restart_with_commands_off_is_audited_not_sent(make_
     assert not env.host.tablet_watch.due(), "not one of its times"
 
 
-async def test_the_scheduled_restart_obeys_its_own_switch_with_the_tablets_piece_off(make_env):
+async def test_the_scheduled_restart_obeys_its_own_switch_with_the_tablets_piece_off(make_env):  # noqa: F811 (pytest's fixture)
     # Mantel's Features page has no row for the tablets piece: Wall Tablets' Scheduled Restart is the switch
     clock = [datetime(2026, 10, 18, 3, 0, 5, tzinfo=timezone.utc)]
     env = await make_env(hooks={"now": lambda: clock[0]})
@@ -313,7 +312,7 @@ async def test_restart_all_now_runs_as_the_person_through_the_gateway(make_env, 
     assert len(env.fake.sent) == 2
 
 
-async def test_the_scheduled_restart_restarts_an_app_tablet_through_its_page(make_env, monkeypatch):
+async def test_the_scheduled_restart_restarts_an_app_tablet_through_its_page(make_env, monkeypatch):  # noqa: F811 (pytest's fixture)
     # a Mantel for Android tablet with no ESPHome device in Home Assistant: its own app clears and restarts
     from types import SimpleNamespace as NS_
     from mantel_server.apps import tablet_app as T
