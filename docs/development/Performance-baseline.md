@@ -225,9 +225,37 @@ and steady three more, as the first two disagreed; Chromium at 4x, WebKit not sl
 at 4x its cost is the style recalc its first read forces after a change, which reading fewer elements would not save.
 
 **Left for later:** a page's first visit widening the feed to the whole house (1.38 MB, ~300 ms on the tablet, at the first
-tap on each page after a load): remembering what a page read across loads is a change to the hub's path, measured on its own.
-The landing's own task (the Side Pane drawn again as Home comes back, ~45 ms on the tablet, and its forced layout). The
+tap on each page after a load): done the same night, below. The landing's own task (the Side Pane drawn again as Home comes back, ~45 ms on the tablet, and its forced layout). The
 December snow draws 60 frames a second at rest (its own switch, the Background's Animations). The GPU loss.
+
+## A page's first visit after a load (2026-12-01, night)
+
+What the follow-up left first. A page not seen since the load widened the hub feed to the whole house so its reads could be
+recorded (`home.js` narrowing): on the Kitchen tablet a 1.38 MB snapshot of ~6,400 states and ~320 ms of its main thread in
+the hub's `onmessage`, then every update of the house until the page narrowed again a few seconds later, and a 150-190 KB
+narrowed snapshot after that -- at the first tap on every page after every load, and again for each page a swipe made ready.
+
+**What changed.** What each page read is kept on the device (`web/shim/page-reads.js`: localStorage, per screen and page,
+under a fingerprint of the page's config -- a page built differently remembers nothing). A page remembered is asked for as a
+page seen in this load is (`ensure`: its states added to the narrowed subscription, 800 ms at most), and narrowed again from
+what its cards then read; only a page with nothing kept, or whose kept entities have left the house, widens. A read it did not
+make before is a miss, kept as before (`onMiss` -> `keep`) and remembered. A narrowing that comes out the same no longer asks
+the hub again. `?reads=0` remembers nothing (an A/B on a tablet with one build). The owner chose an on-device memory over a
+server-kept one; a server subscription that sends only the states added (the 150-190 KB `ensure` still costs) is not done.
+
+**On the fictional house** (`perf_matrix.py --only start,taps,taps-reload`, perf-busy, main 402f3e5e against the change,
+three runs each; Chromium at 4x). `taps-reload` is new: every tab visited, the page loaded again in the same browser, then
+the first visits measured -- a tablet's after a reload.
+
+| Scenario | Measure | Before | After |
+|---|---|---|---|
+| Taps after a reload (7) | hub data in the first visits' windows | 1,245 KB | 61 KB |
+| | total blocking; longest frame, median | 671; 80 ms | 532; 74 ms |
+| | input to next paint, median (first visits) | 48 ms | 40 ms |
+| Taps, fresh browser (nothing kept) | hub data in the first visits' windows | 1,245 KB | 1,225 KB |
+
+The fresh-browser taps and the start (whose first tap comes before the page has narrowed) do the same work before and after;
+their timings moved both ways within the runs' ranges. Not measured on the tablet (the owner's call, 2026-12-01).
 
 ## Motion
 

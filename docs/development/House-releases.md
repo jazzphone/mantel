@@ -1565,3 +1565,14 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   the commit. The measures are in [Performance baseline](Performance-baseline.md), "The follow-up".
 - Healthy about 30 s after the recreate; Home Assistant, Music Assistant, HK Frontend and Mantel Link connected; no
   "Traceback" or "ERROR" in Mantel's log; disk 49%, build cache pruned.
+
+## Hotfix 0.1.171-main.078281794 (2026-12-02)
+
+- The owner, asked whether to put it on the house tonight: "Yes, hotfix it". `packaging/lxc/mantel-hotfix.sh 07828179`
+  over `0.1.171-main.58b5e4943` (read from `docker ps` first; main beyond it carried only this session's commits): a
+  live camera's video wears a see-through poster until its first frame (the owner saw Android's gray play button on the
+  Kitchen tablet's Cameras page while the tiles' streams connected again, since 58b5e494 waits for the screen), and the
+  Side Pane keeps a group's members through a moment with no answer from the music (402f3e5e). `tools/ci.py quick`
+  (the push's), HK Frontend's jsc suites, and the media card and Side Pane checks passed on the commits.
+- Healthy about 33 s after the recreate; Home Assistant, Music Assistant, HK Frontend and Mantel Link connected; no
+  "Traceback" or "ERROR" in Mantel's log; disk 49%, build cache pruned.

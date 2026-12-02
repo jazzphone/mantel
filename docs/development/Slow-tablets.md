@@ -39,6 +39,10 @@ states, keep fewer layers, and never make the page wait.
   dearer than it looks: in Mantel they are a Proxy.
 - **Nothing widens the feed and leaves it wide.** A navigation, an idle return or a sheet that asks for more gives it
   back when it is done.
+- **A page's first visit after a load is drawn from what it read before** (`web/shim/page-reads.js`, kept per screen,
+  page and the page's config): widening for a page with nothing kept cost the Kitchen tablet a 1.38 MB snapshot and ~320 ms
+  at the first tap on every page after every load (2026-12-01). So what a card reads should be the same load after load
+  for the same config; a read it did not make before still arrives as a miss, a beat late.
 - **A shipped file is asked for under the build's id** (`hkV(url)`), never `no-cache`: a picture asked for again at
   every showing is a network wait on the page.
 - **A picture worked on is kept.** Flat's photo look reads back and recolors every pixel of its landscape; with one canvas,
