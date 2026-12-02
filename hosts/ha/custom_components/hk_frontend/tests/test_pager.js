@@ -122,6 +122,17 @@ ok('only what is inside the track counts', P.claims([tile, track, outer], 300, t
 var part = node({ 'data-pager-part': '' }, { touchAction: 'pan-y' });
 ok('the pager\'s own pan-y parts (a page, the dots) are no control', P.claims([label, tile, part, track], 300, track) &&
    !P.claims([label, dial, part, track], 300, track));
+// (2026-12-01, the owner: "don't really allow you to swipe anywhere on the card" -- House Status's rows and the Music
+// block's covers scroll up and down with pan-y, and a sideways drag on them went nowhere)
+var list = node(null, { touchAction: 'pan-y', overflowY: 'auto' }), list2 = node(null, { touchAction: 'pan-y', overflowY: 'scroll' });
+var row = node({ 'data-notap': '' }, null, 'button');
+ok('a drag on a list that scrolls up and down (pan-y, its own scroll) is the pager\'s',
+   P.claims([row, list, page, track], 300, track) && P.claims([label, list2, page, track], 300, track));
+ok('...but a slider inside that list is still the slider\'s', !P.claims([range, list, page, track], 300, track) &&
+   !P.claims([own, list, page, track], 300, track) && !P.claims([label, dial, list, page, track], 300, track));
+ok('touch-action none is a control wherever it is', !P.claims([label, node(null, { touchAction: 'none', overflowY: 'auto' }), track], 300, track));
+ok('a button, a key (manipulation) or a picture is no control', P.claims([node(null, { touchAction: 'manipulation' }, 'button'), page, track], 300, track) &&
+   P.claims([node(null, null, 'img'), page, track], 300, track));
 
 // ---- the element
 print('\n=== a cameras block that follows ===');
