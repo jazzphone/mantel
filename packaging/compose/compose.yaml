@@ -190,7 +190,6 @@ services:
     tmpfs:
       - /tmp:size=128m
     ports:
-      - "8555:8555/tcp"
       - "8555:8555/udp"
     networks:
       backend:

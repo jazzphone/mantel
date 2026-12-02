@@ -18,7 +18,8 @@ rtsp:
   # run; it listens on the container's loopback only (nothing outside the container can reach it).
   listen: "127.0.0.1:8554"
 webrtc:
-  listen: ":8555"          # published tcp+udp by compose.yaml so tablets reach it directly
+  listen: ":8555/udp"      # UDP only (published by compose.yaml): its TCP listener crashed go2rtc 1.9.9 under fast
+                           # stream churn (pion TCPMux "concurrent map writes", 2026-12-02); the LAN candidate is UDP
   candidates:
     - ${MANTEL_LAN_IP}:8555
 ffmpeg:

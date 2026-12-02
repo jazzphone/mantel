@@ -1638,3 +1638,22 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   the screen on) published to the house's `latest.json`; the Kitchen Tablet runs 0.1.24. Its Android (Apolosign) refuses
   every non-vendor install while dreaming (doze, whenever the screen is off): dreams and doze turned off on it, 30 unused
   packages removed for its user, then restarted at the owner's ask (back and drawn in 6.0 s).
+
+## Hotfix 0.1.171-main.66597fbd2, and go2rtc UDP-only by hand (2026-12-02)
+
+- The owner: "fix the camera decoder crash ... the camera page needs to show all the cameras live at once." Over
+  `0.1.171-main.79daf711d` (read from `docker ps` first): 66597fbd, live camera streams on Android start and close in
+  turn (a start's turn ends when its video plays, then 0.3 s). Reproduced first on the Kitchen Tablet: its decoder
+  service (Rockchip codec2) crashed destroying a decoder while another was half made, within 23 fast passes on and off
+  the Cameras page; a stream closed mid-draw also lost the app its GPU under Vulkan ("Non owned context lost").
+- The Kitchen Tablet draws with OpenGL now (its Mantel settings v33, `app_options.renderer: opengl`; undo v32), through
+  Mantel for Android 0.1.25, which restarts itself after a renderer switch (a device owner can't be force-stopped).
+- On the house's build: 60 fast passes, no crash of the app or the decoder service; all nine cameras play in 8.5 s on a
+  first visit, 4.2 s on a warm one (5.3 s before).
+- go2rtc 1.9.9 crashed twice under the same passes (`fatal error: concurrent map writes`, pion `TCPMuxDefault`), Docker
+  restarting it each time. Its WebRTC listener is UDP only now: `/opt/mantel/packaging/compose/go2rtc/go2rtc.yaml`
+  changed BY HAND on the LXC (the hotfix script uses the release checkout's compose files), the same change as main's
+  (its commit below); the original kept at `/root/go2rtc.yaml.before-udp`. **Before the next `update`:** put that
+  file back (`git -C /opt/mantel checkout packaging/compose/go2rtc/go2rtc.yaml`), as the release carries the change.
+  No restart and no fatal error in the 60 passes after it.
+- Hotfix healthy within a minute; Home Assistant (Mantel Link) and HK Frontend linked; no "Traceback" or "ERROR".
