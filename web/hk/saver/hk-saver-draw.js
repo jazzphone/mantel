@@ -534,8 +534,11 @@
       buildForecast();
       bigWeather();
       updateBand();
-      Black.forecastTick(true);
-      Run.reveal(ST.root.querySelector('.fc'), true);
+      // (a music slide up already -- asked for while the photos were still being listed, and none came: the forecast goes
+      // under it, its sky still, and is revealed when the music goes, hideMusicSlide. Revealed over it, the music was
+      // hidden yet still showing, and a finger on its Up Next woke the screensaver: 2026-12-01, a loaded full run)
+      Black.forecastTick(!ST.muShowing);
+      if (!ST.muShowing) Run.reveal(ST.root.querySelector('.fc'), true);
       if (ST.entrance) ST.entrance();
       // music already playing: its slide, over the forecast
       if (Screens.takeover()) setTimeout(function () { mus.watchAt = 0; Screens.musicWatch(); }, 0);

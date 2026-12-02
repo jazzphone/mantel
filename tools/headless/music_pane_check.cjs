@@ -18,7 +18,8 @@ const input = JSON.parse(fs.readFileSync(0, 'utf8'));
         await page.waitForFunction(()=>window.__mantelReady && window.hkSaver && window.hkSidePane);
         await page.waitForTimeout(1300);
         if (side!=='full'&&W>H&&W>=1000) {
-          await page.waitForFunction(()=>document.querySelector('hk-side-pane[mode="dash"]')?.shadowRoot.querySelectorAll('.qr').length > 0);
+          // (and the cover's layer on: under load it came after the rows, 2026-12-01)
+          await page.waitForFunction(()=>{const r=document.querySelector('hk-side-pane[mode="dash"]')?.shadowRoot;return r&&r.querySelectorAll('.qr').length>0&&!!r.querySelector('.artbg b.on');});
           const pane = () => page.evaluate(()=>{
             const p=document.querySelector('hk-side-pane[mode="dash"]'),r=p.shadowRoot,s=r.querySelector('.secs');
             const buttons=[...r.querySelectorAll('.hks .mctl .mbtn')].map(e=>{const b=e.getBoundingClientRect();return {l:b.left,r:b.right};});
@@ -65,7 +66,9 @@ const input = JSON.parse(fs.readFileSync(0, 'utf8'));
               head:r.querySelector('.npqueue .qh').getBoundingClientRect().top};});
           assert(sc0.n===39&&sc0.minH>=56&&sc0.open&&sc0.more&&/gradient/.test(sc0.mask)&&sc0.bar==='none'&&sc0.top===0,'Up Next list: '+JSON.stringify(sc0));
           const qbox=await page.locator('hk-side-pane[mode="dash"]').locator('.npqueue .qs').boundingBox();
-          await page.mouse.move(qbox.x+qbox.width/2,qbox.y+qbox.height/2);await page.mouse.wheel(0,200);await page.waitForTimeout(400);
+          await page.mouse.move(qbox.x+qbox.width/2,qbox.y+qbox.height/2);await page.mouse.wheel(0,200);
+          // (the wheel's scroll waited for, not a fixed 400 ms: under load it had not moved yet, 2026-12-01)
+          await page.waitForFunction(()=>document.querySelector('hk-side-pane[mode="dash"]').shadowRoot.querySelector('.npqueue .qs').scrollTop>50,null,{timeout:5000}).catch(()=>{});
           const sc1=await page.evaluate(()=>{const r=document.querySelector('hk-side-pane[mode="dash"]').shadowRoot,qs=r.querySelector('.npqueue .qs');
             return {top:qs.scrollTop,head:r.querySelector('.npqueue .qh').getBoundingClientRect().top,page:r.querySelector('.secs').scrollTop};});
           assert(sc1.top>50&&sc1.head===sc0.head&&sc1.page===0,'Up Next scrolled: '+JSON.stringify(sc1));
@@ -153,19 +156,17 @@ const input = JSON.parse(fs.readFileSync(0, 'utf8'));
           if(qa){
             assert(qa.n===40&&qa.open&&qa.more&&/gradient/.test(qa.mask)&&qa.bar==='none'&&qa.minH>=44&&qa.over==='contain'&&qa.metaB<=qa.artB+1,'saver Up Next: '+JSON.stringify(qa));
             if(input.shots)await page.screenshot({path:`${input.shots}/${W}x${H}-${side}-slide-queue.png`});
-            // (once more where the first drag found no row: under a loaded machine's CI the slide can be laid out again
-            // between the measure and the drag -- 2026-11-09, a full run read scrollTop 0 that passes alone)
-            let qb;
-            for(let tries=0;tries<2;tries++){
-              await page.mouse.move(qa.x,qa.y);await page.mouse.down();
-              for(let k=1;k<=8;k++){await page.mouse.move(qa.x,qa.y-k*12);await page.waitForTimeout(20);}
-              await page.mouse.up();await page.waitForTimeout(300);
-              qb=await page.evaluate(()=>{const r=document.querySelector('hk-screensaver').shadowRoot,ql=r.querySelector('.mu .mq .mql');
-                return {top:ql.scrollTop,panel:!!r.querySelector('.mpanel'),art:r.querySelector('.mu .mart').getBoundingClientRect().height,
-                  metaB:r.querySelector('.mu .mmeta').getBoundingClientRect().bottom};});
-              if(qb.top>=60||qb.panel)break;
-              await page.waitForTimeout(500);
-            }
+            // (a drag that found no row and woke the screensaver, in loaded full runs since 2026-11-09, was the slide hidden
+            // under a forecast entered late -- hk-saver-draw.js enterForecast, fixed 2026-12-01 -- so one drag, and its
+            // scroll waited for)
+            await page.mouse.move(qa.x,qa.y);await page.mouse.down();
+            for(let k=1;k<=8;k++){await page.mouse.move(qa.x,qa.y-k*12);await page.waitForTimeout(20);}
+            await page.mouse.up();
+            await page.waitForFunction(()=>{const r=document.querySelector('hk-screensaver')?.shadowRoot;
+              return !r||!!r.querySelector('.mpanel')||r.querySelector('.mu .mq .mql').scrollTop>=60;},null,{timeout:5000}).catch(()=>{});
+            const qb=await page.evaluate(()=>{const h=document.querySelector('hk-screensaver');if(!h)return {gone:true};const r=h.shadowRoot,ql=r.querySelector('.mu .mq .mql');
+              return {top:ql.scrollTop,panel:!!r.querySelector('.mpanel'),art:r.querySelector('.mu .mart').getBoundingClientRect().height,
+                metaB:r.querySelector('.mu .mmeta').getBoundingClientRect().bottom};});
             assert(qb.top>=60&&!qb.panel&&Math.abs(qb.art-qa.artH)<1&&Math.abs(qb.metaB-qa.metaB)<1,'saver Up Next dragged: '+JSON.stringify([qa,qb]));
             if(input.shots)await page.screenshot({path:`${input.shots}/${W}x${H}-${side}-slide-queue-scrolled.png`});
             await page.mouse.move(qa.x,qa.y);await page.mouse.down();await page.mouse.move(qa.x,qa.y+3);await page.mouse.up();await page.waitForTimeout(500);
