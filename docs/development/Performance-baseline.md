@@ -287,6 +287,54 @@ the first visits measured -- a tablet's after a reload.
 The fresh-browser taps and the start (whose first tap comes before the page has narrowed) do the same work before and after;
 their timings moved both ways within the runs' ranges. Not measured on the tablet (the owner's call, 2026-12-01).
 
+## The night survey (2026-12-02)
+
+What the passes before had not looked at: the time a person waits for the house, the server, the WebKit screens and what
+the screens ask the server for all day. Read from Mantel's own records on the house (the action audit, the access log),
+Home Assistant's history and a profile of the server; the Kitchen tablet's DevTools were out of reach (its wireless
+debugging off, the owner's switch).
+
+**A person's wait.** Since November 1 people sent 34 device commands through Mantel; Sleep Screen sent 23,000 (the tablets'
+screens). So the wait a person feels is a screen waking as they walk in: Mantel's command to the screen leaves a median
+90 ms after the kitchen's motion sensor changes in Home Assistant (31 wakes in a day, the slowest 0.48 s). Home Assistant
+answers Mantel's calls in a median 25 ms (light, switch, button; p90 under 120 ms). The slow ones are what Mantel waits on
+behind it: a lock 1.0 s (p90 5.8 s), a volume 0.6 s (p90 2.4 s; the slider does not wait), and **Play, 8.5 s for one
+speaker and 10-16 s for a group** (186 plays since November). One Play rebuilt from Home Assistant's history (18 HomePods,
+grouped already): Mantel's own steps to 1.1 s, the volume set one speaker after another to 2.3 s, Music Assistant's queue
+loaded at 5.1 s, and the speakers playing at 12.8 s -- 7.7 s of AirPlay's start, Music Assistant's and the speakers'.
+
+**What the screens asked for.** The Kitchen tablet, at rest on its Calendar page, fetched three people's 224 KB portraits
+783 times a day (130 MB, 450 of them asleep): the page drew itself every minute (its signature carries the minute), each
+drawing made new `<img>`s, and the portraits were sent `no-store`. A portrait asked for by its version is now kept an hour
+(`person_picture.KEEP`; an hour, so a view grant taken away is honored within it), and the Calendar page writes its body
+only when it changed. iPhones and the HomeViews asked for each of the three December snow sprites ~290 times a day (each a
+304): the season's art was asked for bare; it is under the build's id now, as the sky's own textures have been since
+2026-12-01. A notification's snapshot goes to the iPhone app whole (about 840 KB, 39 a day); the timeline keeps 640 px.
+Left as it is: a smaller copy would change how a notification looks.
+
+**The server.** Mantel Server on the LXC: 6 % of a core over 12 hours, 490-505 MB of its 1 GB, steady overnight. A 60 s
+profile: the event loop idle 95 % of the time, and half of the rest four overlays (Vacuum Water, Laundry Done, TV Apps,
+Dishwasher) reading and parsing the house's 21 KB settings document at every batch of the house's changes to see whether
+it changed (0.3 ms each). They ask its version first now. After an HA restart on the house Mantel waited out its backoff
+10 s after Home Assistant's own integration had reached it; that connection now ends the wait (`HaClient.retry_now`).
+
+**Looked at and left.** A page's first visit after a load still asks for its narrowed states whole (150-190 KB) where only
+the added ones are new; since a page's reads are remembered (above) that is once a page a day, and a change to the socket's
+protocol is more than it saves. The Home tab "not answering" after Pages: the tab bar had folded to its one pill on a
+scroll, and the tap opened it -- as designed.
+
+**WebKit** (`perf_matrix.py --only start,taps,idle`, three runs each, main c823483e against tonight's changes; WebKit at
+an iPad's 1180 x 820, not slowed). WebKit reports no long frames, so its numbers are the frames' gaps and the times:
+
+| Screen | Start: drawn, warm / cold | First tap | Taps: longest gap between frames, p50 / worst | Frames missed |
+|---|---|---|---|---|
+| perf-busy | 158 / 211 ms | 31-84 ms | 88 / 136 ms | 3.7 % |
+| perf-typical | 150 / 205 ms | 17 ms | 63 / 133 ms | 2.6 % |
+
+Tonight's changes moved none of the matrix's numbers past their runs' ranges, in either engine (idle again five runs each,
+the machine quiet: Chromium's busy screen 513 ms of tasks in 10 s against main's 552). A HomeView's or an iPhone's own
+numbers are not in Mantel: WebKit reports no heap, and the HomeViews' Safari pages send no page health.
+
 ## Motion
 
 The numbers here are a screen's at rest, and an average: they cannot say whether a swipe is smooth. What a swipe does frame
