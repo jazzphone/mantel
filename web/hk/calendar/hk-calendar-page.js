@@ -745,7 +745,9 @@
           if (nowSeg) slideSeg(nowSeg, segFrom);
           this._float();
         }
-        if (wrap) wrap.children[1].innerHTML = html;
+        // THE BODY TOO (2026-12-02): the signature's minute drew the page each minute, and a body written again made
+        // new <img>s of the people's portraits, each fetched again on the Kitchen tablet (783 a day, asleep too)
+        if (wrap && (fresh || wrap.__body !== html)) { wrap.children[1].innerHTML = html; wrap.__body = html; }
         // MEASURED BEFORE THE FIRST PAINT (2026-10-20, Safari on Mantel): a
         // new layout's panels were measured a frame later, so on some loads
         // their first frame was the 620 px default and then they grew.

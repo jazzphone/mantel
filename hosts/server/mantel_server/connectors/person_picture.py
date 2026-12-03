@@ -15,6 +15,11 @@ from . import camera_still
 from ..identity.guards import guard
 
 PERSON_ID = re.compile(r"^person\.[a-z0-9_]+$")
+# KEPT AN HOUR WHEN ASKED FOR BY ITS VERSION (2026-12-02): a screen's portrait URL carries ``v``, the picture path's
+# version, so a new picture is a new URL. Sent ``no-store``, every redraw that made a new <img> fetched it again: the
+# Kitchen tablet's Calendar page redraws each minute and fetched three 224 KB portraits 783 times a day (130 MB),
+# asleep too. ``private``: only that browser keeps it; an hour: a view grant taken away is honored within the hour.
+KEEP = "private, max-age=3600"
 IMAGE = re.compile(r"^/api/image/serve/[a-zA-Z0-9_-]+/[0-9]+x[0-9]+$")
 LOCAL = re.compile(r"^/local/[a-zA-Z0-9_./ -]+$")
 
@@ -50,7 +55,7 @@ def shape(entity_id: str, state: dict, base: str = "", ha_url: str = "") -> dict
 def register(app: web.Application, hub: Any, authz: Any, token: Callable[[], str] | str) -> None:
     get_token = token if callable(token) else lambda: token
 
-    async def serve(request: web.Request, entity_id: str) -> web.StreamResponse:
+    async def serve(request: web.Request, entity_id: str, cache: str = "no-store") -> web.StreamResponse:
         """A person's portrait (a ``person.*`` id already checked) for whoever asks: ``authz.may_see`` decides. The
         screens' route below and the app's (apps/app_today.py) answer through this."""
         if authz.may_see(authz.principal(request), entity_id) is not True:
@@ -61,7 +66,7 @@ def register(app: web.Application, hub: Any, authz: Any, token: Callable[[], str
         if path is None:
             return camera_still._error(404, "no_portrait")
         return await camera_still.proxy_image(request, cfg.ha_url.rstrip("/") + path, {}, get_token(),
-                                              "person portrait", "portrait_unavailable", "no_portrait")
+                                              "person portrait", "portrait_unavailable", "no_portrait", cache)
     app["person_picture_serve"] = serve
 
     # any session; the roles decide each person (authz.may_see)
@@ -75,6 +80,8 @@ def register(app: web.Application, hub: Any, authz: Any, token: Callable[[], str
             return camera_still._error(403, "forbidden")
         if set(request.query) - {"v", "_hk"}:
             return camera_still._error(400, "bad_query")
-        return await serve(request, entity_id)
+        pic = ((hub.store.states.get(entity_id) or {}).get("a") or {}).get("entity_picture")
+        current = isinstance(pic, str) and request.query.get("v") == camera_still.version_of(pic)
+        return await serve(request, entity_id, KEEP if current else "no-store")
 
     app.router.add_get("/api/person/{entity_id}/picture", picture)

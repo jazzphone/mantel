@@ -118,10 +118,12 @@ def _side(value: str | None) -> int | None:
 
 
 async def proxy_image(request: web.Request, url: str, params: dict, token: str | None, what: str, unavailable: str,
-                      not_found: str) -> web.StreamResponse:
+                      not_found: str, cache: str = "no-store") -> web.StreamResponse:
     """Stream one image from HA with Mantel's credential (never logged, never sent on). Shared by the
     camera stills here, media artwork (media_art.py) and the screensaver's photos (media_photos.py, which
-    sends no credential: HA's own signature is in its URL). Non-image answers become ``unavailable``."""
+    sends no credential: HA's own signature is in its URL). Non-image answers become ``unavailable``.
+    ``cache`` is the image's Cache-Control: ``no-store`` unless its URL changes whenever the picture does
+    (a person's portrait, person_picture.py)."""
     http = request.app.get("http")
     own = http is None
     resp: web.StreamResponse | None = None
@@ -139,7 +141,7 @@ async def proxy_image(request: web.Request, url: str, params: dict, token: str |
             length = r.content_length
             if length is not None and length > MAX_BYTES:
                 return _error(502, unavailable)
-            resp = web.StreamResponse(headers={"Content-Type": ctype, "Cache-Control": "no-store",
+            resp = web.StreamResponse(headers={"Content-Type": ctype, "Cache-Control": cache,
                                                "X-Content-Type-Options": "nosniff"})
             if length is not None:
                 resp.content_length = length

@@ -16,7 +16,7 @@ from PIL import Image
 
 from conftest import Mantel
 from gateway_fakes import HOUSE_AREAS, HOUSE_ENTITIES, STATES
-from mantel_server.connectors import media_art, person_picture
+from mantel_server.connectors import camera_still, media_art, person_picture
 
 TOKEN = "fictional-mantel-ha-credential"
 ART_TOKEN = "fictionalarttoken0123456789abcdef"
@@ -226,6 +226,11 @@ async def test_person_portrait_requires_view_and_uses_server_credential(env):
     await login(env, "avery", "owner")
     r = await env.get("/api/person/person.avery/picture?v=opaque")
     assert r.status == 200 and await r.read() == PNG
+    assert r.headers["Cache-Control"] == "no-store"            # not the picture's version: not kept
+    v = camera_still.version_of("/api/image/serve/fictional/512x512")
+    r = await env.get(f"/api/person/person.avery/picture?v={v}")
+    assert r.status == 200 and r.headers["Cache-Control"] == person_picture.KEEP
+    env.fha.asked.pop()
     assert env.fha.asked == [{"path": "/api/image/serve/fictional/512x512", "auth": f"Bearer {TOKEN}"}]
     assert (await env.get("/api/person/person.avery/picture?url=https://evil.example")).status == 400
     hub.store.states["person.avery"]["a"]["entity_picture"] = "https://evil.example/a.jpg"
