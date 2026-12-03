@@ -123,10 +123,13 @@ class TvApps:
     # -- what the house has ------------------------------------------------------------------------------------------
     def _look_settings(self) -> None:
         try:
-            got = self.app["settings"].store.get("house", "settings")
-            version = got.version if got is not None else 0
-            if version == self.settings_version:
+            store = self.app["settings"].store
+            # ITS VERSION FIRST (2026-12-02): the whole house document read and parsed at every batch of the house's
+            # changes, by four overlays, was half of Mantel's busy time; it is read only when it changed
+            if (store.version("house", "settings") or 0) == self.settings_version:
                 return
+            got = store.get("house", "settings")
+            version = got.version if got is not None else 0
             self.settings_version = version
             feats = (dict(got.body).get("features") if got is not None else None) or {}
             self.lookup = feats.get("tv_icons", True) is not False
