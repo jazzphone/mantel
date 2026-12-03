@@ -315,3 +315,19 @@ async def test_a_socket_that_drops_during_the_first_registry_load_reconnects_pro
     finally:
         task.cancel()
         await fake.server.close()
+
+
+async def test_home_assistant_answering_again_ends_the_backoff_wait():
+    """An integration of HA's connecting to Mantel (linked/__init__.py) wakes a connection waiting out its backoff;
+    a connected one, or one with no credential, is left alone (2026-12-02: 10 s lost after an HA restart)."""
+    c = HaClient("http://x", "t", StateStore(), Registry(), lambda s: None)
+    c.retry_now()
+    assert c._retarget.is_set()
+    c._retarget.clear()
+    c.connected.set()
+    c.retry_now()
+    assert not c._retarget.is_set()
+    c.connected.clear()
+    c._token = ""
+    c.retry_now()
+    assert not c._retarget.is_set()

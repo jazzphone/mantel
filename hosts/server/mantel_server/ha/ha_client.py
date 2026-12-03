@@ -167,6 +167,13 @@ class HaClient:
         if ws is not None and not ws.closed:
             asyncio.get_running_loop().create_task(ws.close())
 
+    def retry_now(self) -> None:
+        """HOME ASSISTANT ANSWERS AGAIN (2026-12-02): an integration of its own (Mantel Link, HK Frontend) has just
+        connected to Mantel, so a connection waiting out its backoff -- up to 30 s -- is tried at once. After an HA
+        restart on the house Mantel had waited 10 s longer than it needed, its screens showing what was before."""
+        if self._token and not self.connected.is_set():
+            self._retarget.set()
+
     async def _send(self, message: dict) -> None:
         check_outgoing(message)
         assert self._ws is not None

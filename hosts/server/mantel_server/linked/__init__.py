@@ -856,6 +856,9 @@ async def ws_endpoint(request: web.Request) -> web.StreamResponse:
         hello["screen_origins"] = list(linked.screen_origins)
     log.info("linked: %s (%s) connected from %s as %s, protocol %s", getattr(account, "name", "?"),
              getattr(account, "id", "?"), peer, domain, protocol)
+    ha = getattr(request.app.get("hub"), "ha", None)
+    if ha is not None and hasattr(ha, "retry_now"):
+        ha.retry_now()                    # Home Assistant is up: Mantel's own connection need not wait out its backoff
     tasks: set[asyncio.Task] = set()
 
     async def recheck() -> None:
