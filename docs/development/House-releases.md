@@ -1667,3 +1667,16 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   21 frames a second, 0.98 cores (two runs each).
 - Healthy within a minute; Home Assistant (Mantel Link) and HK Frontend linked; no "Traceback" or "ERROR"; go2rtc still
   UDP-only (by hand) and up since its change. The tablet back to its own files, DevTools off.
+
+## Hotfix 0.1.171-main.108a0b94f (2026-12-03)
+
+- The owner: "You can hotfix" (the night survey's fixes). Over `0.1.171-main.d2c15f8e1` (read from `docker ps` first;
+  nothing else on main since): 5a973693 person portraits kept an hour when asked by their version, the Calendar page
+  writes its body only when it changed; 05591df8 four overlays check the house settings' version before reading the
+  document; 74df3118 the sky's seasonal and front art asked for under the build's id; 6e227e05 Mantel reconnects to
+  Home Assistant as soon as HA's own integration reaches it. `tools/ci.py full` 99/99 on 108a0b94.
+- The LXC had rebooted at 03:01 by itself (not the hotfix); the night watch log ends there.
+- Healthy within a minute, Home Assistant connected 2 s after start; Mantel Link and HK Frontend linked; no
+  "Traceback" or "ERROR"; disk 48%; go2rtc still UDP-only (by hand). No Kiosk Satellite to reload; the Kitchen Tablet
+  takes the web changes at its next page load (its 00:00 restart at the latest). One Sleep Screen "has not confirmed
+  HK's black" warning 25 s after start, the page reconnecting.
