@@ -276,7 +276,7 @@
         b.style.top = ay(y);
         b.style.width = ax(w);
         b.style.height = ay(h);
-        b.style.backgroundImage = 'url("' + BASE + 'birthday-' + c.cluster + '-' + light + '.webp' + VER + '")';
+        b.style.backgroundImage = 'url("' + K.art('birthday-' + c.cluster + '-' + light + '.webp') + '")';
         b.style.setProperty('--ox', ((at[0] - x) / w * 100).toFixed(2) + '%');
         b.style.setProperty('--oy', ((at[1] - y) / h * 100).toFixed(2) + '%');
         var r = 1.4 + rnd() * 1.2;
@@ -303,7 +303,7 @@
         d.dataset.suffix = suffix;
         d.style.left = ax(b[0]); d.style.top = ay(b[1]);
         d.style.width = ax(b[2]); d.style.height = ay(b[3]);
-        d.style.backgroundImage = 'url("' + BASE + 'birthday-props-' + light + suffix + '.webp' + VER + '")';
+        d.style.backgroundImage = 'url("' + K.art('birthday-props-' + light + suffix + '.webp') + '")';
         host.appendChild(d);
       });
     }
@@ -323,7 +323,7 @@
         }
         if (file === shown || file === want) return;
         want = file;
-        var url = BASE + file + VER, im = new Image();
+        var url = K.art(file), im = new Image();
         var ready = function () {
           if (want !== file || !layers[0].isConnected) return;
           var next = layers[1 - top];
@@ -456,7 +456,7 @@
         // the balloons follow the light (their background-image cross-fades)
         // (the props are rebuilt when the light changes: bx's key has it)
         Array.prototype.forEach.call(bx.querySelectorAll('.bln'), function (b) {
-          var url = 'url("' + BASE + 'birthday-' + b.dataset.cluster + '-' + light + '.webp' + VER + '")';
+          var url = 'url("' + K.art('birthday-' + b.dataset.cluster + '-' + light + '.webp') + '")';
           if (b.style.backgroundImage !== url) b.style.backgroundImage = url;
         });
       }
@@ -521,7 +521,7 @@
     function fallImg(name) {
       var im = fallImgs[name];
       if (!im && typeof Image === 'undefined') return null;          // a test harness
-      if (!im) { im = fallImgs[name] = new Image(); im.decoding = 'async'; im.src = BASE + name + VER; }
+      if (!im) { im = fallImgs[name] = new Image(); im.decoding = 'async'; im.src = K.art(name); }
       return im.complete && im.naturalWidth ? im : null;
     }
     function fallDraw(deckEl, name, tile, res) {
@@ -704,7 +704,7 @@
     // `sw`: one of its smaller soft copies (cloud_art.py SOFT_WIDTHS), or 0
     function rcSrc(c, light, sw) {
       if (light === 'grey' && c.set === 'overcast-deck') light = 'day';
-      return RC_BASE + c.id + '-' + light + (sw ? '-w' + sw : '') + '.webp' + VER;
+      return K.art('clouds/' + c.id + '-' + light + (sw ? '-w' + sw : '') + '.webp');
     }
     function rcUrl(c, light, sw) { return 'url(' + rcSrc(c, light, sw) + ')'; }
     // DEPTH OF FIELD: the copy a cloud is drawn from. `soften` is how many

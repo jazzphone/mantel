@@ -132,7 +132,7 @@
       if (cfg.frame && !landed) {
         var f = document.createElement('div');
         f.className = 'sp-frame';
-        f.style.setProperty('--spf', 'url(' + BASE + cfg.frame + ')');
+        f.style.setProperty('--spf', 'url(' + K.art(cfg.frame) + ')');
         host.appendChild(f);
       }
 

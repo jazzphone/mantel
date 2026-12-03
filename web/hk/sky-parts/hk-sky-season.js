@@ -50,6 +50,10 @@
     // (Under /local/, with its 31-day cache header, a regenerated texture at the
     // same URL never reaches a browser that already fetched the old one.)
     var VER = '';
+    // A SHIPPED FILE UNDER THE BUILD'S ID (2026-12-02; hk-sky.js `shipped`): on Mantel each file is asked for as
+    // /hk/sky/<file>?v=<build> and kept, where bare it was asked again at every paint (an iPhone's December snow: each
+    // of three sprites ~290 times a day, each a round trip for a 304). HK Frontend has no hkV: bare, as the note says.
+    function art(file) { var u = BASE + file + VER; return window.hkV ? window.hkV(u) : u; }
 
     // Measured mean alpha of each generated texture, printed by the generator.
     // These feed the luminance estimate below -- guessing at cloud cover is what
@@ -102,27 +106,27 @@
     // single sprite on a rotateY gives you, and which never looks like a leaf
     // turning over.
     var LEAF_SPECIES = [
-      [BASE + 'leaf-maple-f.webp', BASE + 'leaf-maple-b.webp'],
-      [BASE + 'leaf-oak-f.webp',   BASE + 'leaf-oak-b.webp'],
-      [BASE + 'leaf-birch-f.webp', BASE + 'leaf-birch-b.webp']
+      [art('leaf-maple-f.webp'), art('leaf-maple-b.webp')],
+      [art('leaf-oak-f.webp'),   art('leaf-oak-b.webp')],
+      [art('leaf-birch-f.webp'), art('leaf-birch-b.webp')]
     ];
     // webp like every other sprite (the -src.png sources live in
     // tools/sky/src/).
-    var BAT_FRAMES   = [BASE + 'bat1.webp', BASE + 'bat2.webp', BASE + 'bat3.webp'];
+    var BAT_FRAMES   = [art('bat1.webp'), art('bat2.webp'), art('bat3.webp')];
     // ONE full-viewport branch layer, not a pair hung in the corners. The art
     // reaches inward from every edge, so limbs pass BEHIND the cards instead of
     // stopping at a border -- which is the whole point of the composition.
     // Stationary by default: a sway on a full-frame bitmap repaints the entire
     // viewport every frame; a pair of corner branches only gets away with it
     // because each is under half the width.
-    var BRANCH_IMG = BASE + 'branches-full.webp';
+    var BRANCH_IMG = art('branches-full.webp');
     // The leafy autumn canopy. Same full-viewport treatment as the bare
     // branches, and its OPPOSITE: one or the other, never both. Spooky nights
     // strip the leaves off the trees.
-    var CANOPY_IMG = BASE + 'canopy.webp';
-    var MOON_IMG   = BASE + 'moon-hallow.webp';
-    var FOG_IMG    = BASE + 'fog-wisp.webp';
-    var WEB_IMG    = BASE + 'web.webp';
+    var CANOPY_IMG = art('canopy.webp');
+    var MOON_IMG   = art('moon-hallow.webp');
+    var FOG_IMG    = art('fog-wisp.webp');
+    var WEB_IMG    = art('web.webp');
     // The spooky moon's BOX in CSS px. The visible disc is smaller, because the
     // art carries its own halo (~315px of disc inside a 384px box), against a
     // 197px bare disc.
@@ -143,7 +147,7 @@
     //                parked tablet never counts toward it.
     //   WITCH_FLIGHT the crossing itself, fade in to fade out.
     //   WITCH_FADE   each end of it.
-    var WITCH_IMG    = BASE + 'witch-v2.webp';
+    var WITCH_IMG    = art('witch-v2.webp');
     var WITCH_INK    = 975 / 1024;
     var WITCH_SPAN   = 0.575;
     var WITCH_CYCLE  = 170;
@@ -167,7 +171,7 @@
     // So the greenery is one stationary image and only small local halos
     // animate -- 0.4 MB decoded for the glow tile against 16 MB per extra full
     // frame, and the needles provably cannot drift.
-    var XDECOR = BASE + 'xdecor.webp';
+    var XDECOR = art('xdecor.webp');
     // Every full-screen frame is painted at a wall tablet's 16:10 (2560x1600).
     var FRAME_ASPECT = 16 / 10;
     // NARROW SCREENS: each frame is drawn as its two edges, fitted to the
@@ -177,10 +181,10 @@
     // (see .narrow in the CSS, and the bulb placement in cozyWindow).
     var NARROW_HALF = 0.66;
     var NARROW_SOLID = 0.55;
-    var XGLOW  = BASE + 'xglow.webp';
-    var SLEIGH = BASE + 'sleigh.webp';
-    var SNOW_SPRITES = [BASE + 'xsnow1.webp', BASE + 'xsnow2.webp',
-                        BASE + 'xsnow3.webp'];
+    var XGLOW  = art('xglow.webp');
+    var SLEIGH = art('sleigh.webp');
+    var SNOW_SPRITES = [art('xsnow1.webp'), art('xsnow2.webp'),
+                        art('xsnow3.webp')];
     // New Decorations' woodland art (mountNearScenery): one cut-out per theme,
     // <theme>-v1.webp, plus balloons-v1.webp, from tools/sky/near_webp.py.
     var NEAR_ART = BASE + 'near/';
@@ -509,7 +513,7 @@
     }
 
     // what the shell and the later parts use of this one
-    K.BASE = BASE; K.BAT_FRAMES = BAT_FRAMES; K.BRANCH_IMG = BRANCH_IMG; K.BRIGHT_CAP = BRIGHT_CAP; K.BULBS = BULBS;
+    K.art = art; K.BASE = BASE; K.BAT_FRAMES = BAT_FRAMES; K.BRANCH_IMG = BRANCH_IMG; K.BRIGHT_CAP = BRIGHT_CAP; K.BULBS = BULBS;
     K.CANOPY_IMG = CANOPY_IMG; K.CAP = CAP; K.clamp = clamp; K.CLOUD = CLOUD; K.CLOUD_ALPHA = CLOUD_ALPHA;
     K.DAY_BRIGHT = DAY_BRIGHT; K.FOG_IMG = FOG_IMG; K.FRAME_ASPECT = FRAME_ASPECT; K.IDLE_BELOW = IDLE_BELOW;
     K.IDLE_INVISIBLE = IDLE_INVISIBLE; K.LEAF_SPECIES = LEAF_SPECIES; K.luma = luma; K.mixAny = mixAny;

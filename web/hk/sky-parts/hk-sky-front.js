@@ -454,13 +454,13 @@
     // the sleigh. Driving these from requestAnimationFrame and WAAPI would add a
     // second animation engine and a timer per theme.
     var SP_ASSET = {
-      petal:     BASE + 'sp-petal.webp',
-      heart:     BASE + 'sp-heart.webp',
-      crystal:   BASE + 'sp-crystal.webp',
-      firework:  BASE + 'sp-firework.webp',
-      rocket:    BASE + 'sp-rocket.webp',
-      butterfly: BASE + 'sp-butterfly.webp',
-      fairy:     BASE + 'sp-fairy.webp'
+      petal:     K.art('sp-petal.webp'),
+      heart:     K.art('sp-heart.webp'),
+      crystal:   K.art('sp-crystal.webp'),
+      firework:  K.art('sp-firework.webp'),
+      rocket:    K.art('sp-rocket.webp'),
+      butterfly: K.art('sp-butterfly.webp'),
+      fairy:     K.art('sp-fairy.webp')
     };
 
     // A SKY OF ITS OWN (HK Frontend 1.3): the forecast screensaver's
