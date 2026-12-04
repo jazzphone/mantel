@@ -21,8 +21,8 @@
     function header(page) { return Object.assign({}, (hs('headers', {}) || {})[page] || {}); }
     function num(x) { if (x === null || x === undefined || x === '') return null; var n = Number(x); return isFinite(n) ? n : null; }
     function midnight(t) { var d = new Date(t || Date.now()); d.setHours(0, 0, 0, 0); return d.getTime(); }
-    function hm(t) { return new Date(t).toLocaleTimeString(window.hkLocale.tag(), window.hkLocale.clock({ hour: 'numeric', minute: '2-digit' })); }
-    function hr(t) { return new Date(t).toLocaleTimeString(window.hkLocale.tag(), window.hkLocale.clock({ hour: 'numeric' })); }
+    function hm(t) { return window.hkLocale.time(t, { hour: 'numeric', minute: '2-digit' }); }
+    function hr(t) { return window.hkLocale.time(t, { hour: 'numeric' }); }
     // "1 h 12 m" / "45 min"; html: the units small, as Energy's figures
     function dur(ms) {
       var m = Math.max(0, Math.round(ms / MIN));

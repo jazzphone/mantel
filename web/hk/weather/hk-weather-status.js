@@ -224,7 +224,7 @@
         if (iso) {
           var d = new Date(iso);
           if (!isNaN(d)) {
-            var t = d.toLocaleTimeString(window.hkLocale.tag(), window.hkLocale.clock({ hour: 'numeric', minute: '2-digit' }));
+            var t = window.hkLocale.time(d, { hour: 'numeric', minute: '2-digit' });
             var day = d.toLocaleDateString(window.hkLocale.tag(),
               window.hkLocale.zoned({ weekday: 'long', month: 'long', day: 'numeric' }));
             body = ev + '. These conditions are expected to last until ' +

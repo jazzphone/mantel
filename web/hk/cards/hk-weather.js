@@ -776,7 +776,7 @@
         var selected = days.filter(function (d) { return new Date(d.datetime).toDateString() === self._dayKey; })[0];
         if (!selected && this._dayKey !== todayKey) this._dayKey = todayKey;
         var current = this._dayKey === todayKey;
-        var dayName = current ? 'Today' : new Date(selected.datetime).toLocaleDateString(window.hkLocale.tag(), window.hkLocale.zoned({ weekday: 'long', month: 'short', day: 'numeric' }));
+        var dayName = current ? 'Today' : window.hkLocale.date(selected.datetime, { weekday: 'long', month: 'short', day: 'numeric' });
         var allHours = this._fc('hourly').filter(function (f) { return Date.parse(f.datetime) + 3600e3 > now; });
         var hrs = current ? allHours.slice(0,24) : allHours.filter(function (f) { return new Date(f.datetime).toDateString() === self._dayKey; });
         var t = this._read('outside', 'temperature'), feels = this._read('feels_like', 'apparent_temperature');
@@ -828,10 +828,10 @@
         var forecast = '<section class="wx-section wx-days"><div class="lab">' + (days.length ? days.length + '-Day Forecast' : 'Forecast') + '</div><div class="dys">' +
           (days.length ? days.map(function(d,i) {
             var dh=num(d.temperature),dl=num(d.templow),pop=num(d.precipitation_probability),key=new Date(d.datetime).toDateString();
-            var name=key===todayKey ? 'Today' : new Date(d.datetime).toLocaleDateString(window.hkLocale.tag(), window.hkLocale.zoned({weekday:'short'}));
+            var name=key===todayKey ? 'Today' : window.hkLocale.date(d.datetime, {weekday:'short'});
             var dot=key===todayKey&&t!=null&&dl!=null&&dh!=null ? '<b style="left:'+pct(Math.max(mn,Math.min(mx,t)))+'%"></b>' : '';
             return '<button class="dy" type="button" data-day="'+i+'" aria-pressed="'+(key===self._dayKey)+'" aria-label="'+
-              esc(new Date(d.datetime).toLocaleDateString(window.hkLocale.tag(), window.hkLocale.zoned({weekday:'long',month:'short',day:'numeric'})))+'">'+
+              esc(window.hkLocale.date(d.datetime, {weekday:'long',month:'short',day:'numeric'}))+'">'+
               '<span class="d">'+name+'</span>'+glyph(d.condition==='clear-night'?'sunny':d.condition,24,false)+'<span class="p">'+(pop>=20?Math.round(pop)+'%':'')+'</span>'+
               '<span class="lo">'+(dl!=null?Math.round(dl)+'°':'—')+'</span><span class="rg">'+(dl!=null&&dh!=null?'<i style="left:'+pct(dl)+'%;right:'+(100-pct(dh))+'%"></i>'+dot:'')+'</span>'+
               '<span class="hi">'+(dh!=null?Math.round(dh)+'°':'—')+'</span></button>';
@@ -934,7 +934,7 @@
           if (ph == null) return out;
           var il = Math.round((1 - Math.cos(2 * Math.PI * ph)) / 2 * 100);
           var full = new Date(Date.now() + ((0.5 - ph) % 1 + 1) % 1 * 29.53 * 864e5), nw = new Date(Date.now() + ((1 - ph) % 1 + 1) % 1 * 29.53 * 864e5);
-          var dd = function (d) { return d.toLocaleDateString(window.hkLocale.tag(), window.hkLocale.zoned({ weekday: 'short', month: 'short', day: 'numeric' })); };
+          var dd = function (d) { return window.hkLocale.date(d, { weekday: 'short', month: 'short', day: 'numeric' }); };
           out.html = card('Moon', '', il + '%', 'lit', '', 'The same moon the sky draws.',
             '<div class="kv"><div><div class="k">Next Full Moon</div><div class="x">' + dd(full) + '</div></div>' +
             '<div><div class="k">Next New Moon</div><div class="x">' + dd(nw) + '</div></div></div>');

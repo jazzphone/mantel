@@ -251,9 +251,16 @@
   }
   // the BCP-47 tag the formatters use: the language HA speaks, with the house's country when the language
   // has no region of its own ('en' + GB = en-GB, 'de' + DE = de-DE). No language: en-US.
+  // (worked out once for each language and country: asking Intl which locales it has is 0.06 ms a call on a wall
+  // tablet, and every time a card writes is a call)
+  var tagOf = {};
   function tag() {
     var c = cur(), l = String(c.loc.language || c.lang || c.cfg.language || 'en').replace(/_/g, '-');
-    var cc = String(c.cfg.country || '').toUpperCase();
+    var cc = String(c.cfg.country || '').toUpperCase(), key = l + '|' + cc;
+    if (!(key in tagOf)) tagOf[key] = tagFor(l, cc);
+    return tagOf[key];
+  }
+  function tagFor(l, cc) {
     if (l.indexOf('-') < 0 && /^[A-Z]{2}$/.test(cc)) {
       try { if (Intl.DateTimeFormat.supportedLocalesOf([l + '-' + cc]).length) l = l + '-' + cc; } catch (e) { /* as it was */ }
     }
@@ -291,6 +298,35 @@
     return out;
   }
   function when(t) { return t instanceof Date ? t : new Date(t); }
+  // A FORMATTER KEPT FOR EACH LANGUAGE AND SET OF OPTIONS (2026-12-03, the Kitchen tablet). Date's toLocale*String
+  // builds a new Intl.DateTimeFormat at every call: 0.24 ms there, where a kept one formats in 0.006 -- and the
+  // Energy page names every hour of its graphs that way, 200 ms of a page being made ready beside another. The
+  // fields each of those adds when none is asked for (ECMA-402 ToDateTimeOptions) are added here, so a kept one
+  // writes exactly what the call did.
+  var TIME_FIELDS = ['dayPeriod', 'hour', 'minute', 'second', 'fractionalSecondDigits'];
+  var DATE_FIELDS = ['weekday', 'year', 'month', 'day'];
+  var kept = new Map(), KEPT_MAX = 200;
+  function asked(o, fields) { return fields.some(function (k) { return o[k] !== undefined; }); }
+  function formatter(kind, o) {
+    var t = tag(), key = kind + '|' + t + '|' + JSON.stringify(o), f = kept.get(key);
+    if (f) return f;
+    var full = Object.assign({}, o);
+    if (full.dateStyle === undefined && full.timeStyle === undefined) {
+      var hasT = asked(full, TIME_FIELDS), hasD = asked(full, DATE_FIELDS);
+      if ((kind === 'date' || kind === 'any') && !hasD && !(kind === 'any' && hasT)) full.year = full.month = full.day = 'numeric';
+      if ((kind === 'time' || kind === 'any') && !hasT && !(kind === 'any' && hasD)) full.hour = full.minute = full.second = 'numeric';
+    }
+    f = new Intl.DateTimeFormat(t, full);
+    if (kept.size >= KEPT_MAX) kept.clear();
+    kept.set(key, f);
+    return f;
+  }
+  function write(kind, t, o) {
+    var d = when(t);
+    // (an invalid Date: what the call wrote, 'Invalid Date', where a formatter throws)
+    if (isNaN(d.getTime())) return kind === 'time' ? d.toLocaleTimeString() : kind === 'date' ? d.toLocaleDateString() : d.toLocaleString();
+    return formatter(kind, o).format(d);
+  }
   global.hkLocale = {
     tag: tag, zone: zone, hour12: hour12, is24: is24, numTag: numTag,
     // the options a Date's own toLocale*String takes, with the house's zone (and a chosen 12 / 24-hour clock)
@@ -305,15 +341,15 @@
     time: function (t, o) {
       var out = withZone(o);
       if (out.hour12 === undefined && hour12() !== undefined) out.hour12 = hour12();
-      return when(t).toLocaleTimeString(tag(), out);
+      return write('time', t, out);
     },
     // a date: { weekday: 'long', month: 'short', day: 'numeric' } ... (a time zone is the house's)
-    date: function (t, o) { return when(t).toLocaleDateString(tag(), withZone(o)); },
+    date: function (t, o) { return write('date', t, withZone(o)); },
     // either, by the fields asked for, as Date.toLocaleString does
     dateTime: function (t, o) {
       var out = withZone(o);
       if (out.hour12 === undefined && ('hour' in out) && hour12() !== undefined) out.hour12 = hour12();
-      return when(t).toLocaleString(tag(), out);
+      return write('any', t, out);
     },
     // a number with the house's marks
     number: function (v, o) { var n = Number(v), t = String(cur().loc.number_format) === 'none'; return n.toLocaleString(numTag(), t ? Object.assign({ useGrouping: false }, o || {}) : o); },

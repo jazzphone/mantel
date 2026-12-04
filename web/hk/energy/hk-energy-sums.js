@@ -724,7 +724,7 @@
     // Sep 27", "in August"; its title, "Last Week", "Week of Sep 27", "August";
     // and its dates, "Oct 11 – 17", "Sep 27 – Oct 3", "Oct 1 – 31"
     var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    function dateShort(t, tz) { return new Date(t).toLocaleDateString(window.hkLocale.tag(), window.hkLocale.zoned({ month: 'short', day: 'numeric', timeZone: tz })); }
+    function dateShort(t, tz) { return window.hkLocale.date(t, { month: 'short', day: 'numeric', timeZone: tz }); }
     function monthOf(t) {
       var S = window.hkStats, f = S.fields(t), y = S.fields(Date.now()).year;
       return MONTHS[f.month - 1] + (f.year !== y ? ' ' + f.year : '');
@@ -746,8 +746,9 @@
       if (back === 1) return per === 'week' ? 'last week' : 'last month';
       return per === 'week' ? 'the week of ' + dateShort(R.start, window.hkStats.tz()) : 'in ' + monthOf(R.start);
     }
-    function hourName(t, tz) { return new Date(t).toLocaleTimeString(window.hkLocale.tag(), window.hkLocale.clock({ hour: 'numeric', timeZone: tz })); }
-    function dayName(t, tz) { return new Date(t).toLocaleDateString(window.hkLocale.tag(), window.hkLocale.zoned({ weekday: 'long', month: 'short', day: 'numeric', timeZone: tz })); }
+    // (hkLocale's kept formatters: a graph names every hour it shows, and a new formatter for each was 0.6 ms on a tablet)
+    function hourName(t, tz) { return window.hkLocale.time(t, { hour: 'numeric', timeZone: tz }); }
+    function dayName(t, tz) { return window.hkLocale.date(t, { weekday: 'long', month: 'short', day: 'numeric', timeZone: tz }); }
 
     function highlights(M, R, client, money) {
       var out = [], tz = window.hkStats && window.hkStats.tz(), when = whenOf(R.per, R);

@@ -471,7 +471,7 @@
     function dir16(b) { return b === null ? '' : DIRS16[Math.round(((b % 360) + 360) % 360 / 22.5) % 16]; }
     function fmtTime(iso) {
       var d = new Date(iso);
-      return isNaN(d) ? null : d.toLocaleTimeString(window.hkLocale.tag(), window.hkLocale.clock({ hour: 'numeric', minute: '2-digit' }));
+      return isNaN(d) ? null : window.hkLocale.time(d, { hour: 'numeric', minute: '2-digit' });
     }
     function nextHours(list, n) {
       var now = Date.now();

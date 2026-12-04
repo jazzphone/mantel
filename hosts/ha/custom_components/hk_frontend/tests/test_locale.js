@@ -61,4 +61,27 @@ H.run('HK LOCALE', [function () {
   L = house({ language: 'pt-BR', country: 'PT', time_zone: 'Europe/Lisbon' }, { number_format: 'comma_decimal' });
   H.eq('region kept', L.tag(), 'pt-BR');
   H.eq('number setting', L.number(1234.5, { minimumFractionDigits: 1 }), '1,234.5');
+}, function () {
+  // KEPT FORMATTERS write exactly what Date's own calls wrote: the fields each call adds when none is asked for
+  // included (a time with only a weekday still has its hour, minute and second; a date with only an hour its
+  // year, month and day; toLocaleString with nothing both), across houses and after the house changes
+  var cases = [{ hour: 'numeric' }, { weekday: 'short' }, { hour: 'numeric', minute: '2-digit' }, {},
+               { weekday: 'long', month: 'short', day: 'numeric' }, { month: 'long' }];
+  [['en', 'US', 'America/New_York'], ['en', 'GB', 'Europe/London'], ['de', 'DE', 'Europe/Berlin'], ['en', 'US', 'America/New_York']].forEach(function (h) {
+    var L = house({ language: h[0], country: h[1], time_zone: h[2] }), t = L.tag(), z = { timeZone: h[2] };
+    cases.forEach(function (o) {
+      var oz = Object.assign({}, o, z), name = t + ' ' + JSON.stringify(o);
+      H.eq('kept time ' + name, L.time(AT, o), new Date(AT).toLocaleTimeString(t, oz));
+      H.eq('kept time again ' + name, L.time(AT + 36e5, o), new Date(AT + 36e5).toLocaleTimeString(t, oz));
+      H.eq('kept date ' + name, L.date(AT, o), new Date(AT).toLocaleDateString(t, oz));
+      H.eq('kept dateTime ' + name, L.dateTime(AT, o), new Date(AT).toLocaleString(t, oz));
+    });
+    // a zone of the caller's own, and 'local' (the browser's)
+    H.eq('kept, its own zone ' + t, L.time(AT, { hour: 'numeric', timeZone: 'Asia/Tokyo' }),
+         new Date(AT).toLocaleTimeString(t, { hour: 'numeric', timeZone: 'Asia/Tokyo' }));
+    H.eq('kept, local ' + t, L.date(AT, { weekday: 'short', timeZone: 'local' }), new Date(AT).toLocaleDateString(t, { weekday: 'short' }));
+  });
+  var L = house({ language: 'en', country: 'US', time_zone: 'America/New_York' });
+  H.eq('an invalid date writes what the call did', L.time(NaN, { hour: 'numeric' }), new Date(NaN).toLocaleTimeString());
+  H.eq('...as a date too', L.date('nonsense', { month: 'short' }), new Date('nonsense').toLocaleDateString());
 }]);

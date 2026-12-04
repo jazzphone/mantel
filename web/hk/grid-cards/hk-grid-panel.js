@@ -710,7 +710,7 @@
         }
         var tz = window.hkStats && window.hkStats.tz();
         var row = function (x) {
-          return '<div style="cursor:default"><b>' + esc(new Date(x.t).toLocaleDateString(window.hkLocale.tag(), window.hkLocale.zoned({ weekday: 'short', timeZone: tz }))) + '</b><em>' +
+          return '<div style="cursor:default"><b>' + esc(window.hkLocale.date(x.t, { weekday: 'short', timeZone: tz })) + '</b><em>' +
             (x.v == null ? '—' : amount(x.v) + ' ' + unit) + '</em></div>';
         };
         if (size === 'L' || size === 'XL') {

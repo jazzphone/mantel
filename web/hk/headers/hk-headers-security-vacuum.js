@@ -288,13 +288,13 @@
     // settings' water meter, the valve -- and what cannot be known is said, not
     // guessed: a vacuum with no completion counter is "back on its dock", never
     // "completed"; an hour the meter has not reported is "No reading", never 0.
-    function dayName(t) { return new Date(t).toLocaleDateString(window.hkLocale.tag(), window.hkLocale.zoned({ weekday: 'long' })); }
-    function dayShort(t) { return new Date(t).toLocaleDateString(window.hkLocale.tag(), window.hkLocale.zoned({ weekday: 'short' })); }
+    function dayName(t) { return window.hkLocale.date(t, { weekday: 'long' }); }
+    function dayShort(t) { return window.hkLocale.date(t, { weekday: 'short' }); }
     // "Today · 9:42 AM", "Yesterday · 11:04 AM", "Tuesday · 2:18 PM"
     function whenText(t, now) {
       var d0 = midnight(now), d = midnight(t);
       var day = d === d0 ? 'Today' : d === midnight(d0 - HOUR * 12) ? 'Yesterday' :
-        now - t < 6 * DAY ? dayName(t) : new Date(t).toLocaleDateString(window.hkLocale.tag(), window.hkLocale.zoned({ month: 'short', day: 'numeric' }));
+        now - t < 6 * DAY ? dayName(t) : window.hkLocale.date(t, { month: 'short', day: 'numeric' });
       return day + ' · ' + hm(t);
     }
     // the local midnight `k` days before today's (a calendar step: DST-safe)

@@ -69,7 +69,7 @@
         var t0 = R.hToday.length ? +R.ax.h[R.hToday[0]].t : 0;
         return hourName(t0 + k * 36e5, tz);
       }
-      return R.dates[k] != null ? new Date(R.dates[k]).toLocaleDateString(window.hkLocale.tag(), window.hkLocale.zoned({ weekday: 'short', month: 'short', day: 'numeric', timeZone: tz })) : '';
+      return R.dates[k] != null ? window.hkLocale.date(R.dates[k], { weekday: 'short', month: 'short', day: 'numeric', timeZone: tz }) : '';
     }
 
     // A TAP ON ANYTHING MARKED data-more="<entity>" opens that entity's sheet
@@ -307,8 +307,8 @@
         }
         var p = period(), tz = S && S.tz(), now = new Date(), cal = (p === 'week' || p === 'month') && S, back = cal ? (EP.back || 0) : 0;
         var P = cal ? S.period(p, back, +now, EP.ws || 0) : null;
-        var sub = p === 'now' ? 'Live · ' + now.toLocaleTimeString(window.hkLocale.tag(), window.hkLocale.clock({ hour: 'numeric', minute: '2-digit', timeZone: tz }))
-          : p === 'day' ? now.toLocaleDateString(window.hkLocale.tag(), window.hkLocale.zoned({ weekday: 'long', month: 'long', day: 'numeric', timeZone: tz }))
+        var sub = p === 'now' ? 'Live · ' + window.hkLocale.time(now, { hour: 'numeric', minute: '2-digit', timeZone: tz })
+          : p === 'day' ? window.hkLocale.date(now, { weekday: 'long', month: 'long', day: 'numeric', timeZone: tz })
           : P ? rangeText(P.start, P.len, tz) : '';
         this._card.querySelector('.pt').textContent = P ? titleOf(p, back, P.start, tz) : TAB_NAMES[p];
         this._card.querySelector('.ps').textContent = sub;
@@ -385,7 +385,7 @@
     function timeLabels(now, hours, tz) {
       var out = [];
       for (var i = 0; i <= 3; i++) {
-        out.push(i === 3 ? 'Now' : new Date(now - (3 - i) * hours / 3 * HOUR).toLocaleTimeString(window.hkLocale.tag(), window.hkLocale.clock({ hour: 'numeric', minute: '2-digit', timeZone: tz })));
+        out.push(i === 3 ? 'Now' : window.hkLocale.time(now - (3 - i) * hours / 3 * HOUR, { hour: 'numeric', minute: '2-digit', timeZone: tz }));
       }
       return '<div class="tlab">' + out.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>';
     }
@@ -508,7 +508,7 @@
           if (trace && w != null && tr.length) {
             var cur = trace.querySelector('.cur'), n5 = tr.length;
             this._scrubs(trace, tr.map(function (z, i) {
-              return new Date(trT[i] || Date.now()).toLocaleTimeString(window.hkLocale.tag(), window.hkLocale.clock({ hour: 'numeric', minute: '2-digit', timeZone: tz })) + ' \u00b7 ' +
+              return window.hkLocale.time(trT[i] || Date.now(), { hour: 'numeric', minute: '2-digit', timeZone: tz }) + ' \u00b7 ' +
                 (typeof z === 'number' && isFinite(z) ? watts(z).join(' ') : 'no reading yet');
             }), { nowI: n5 - 1, name: 'The last three hours',
               index: function (x, y, box) { var r = box.getBoundingClientRect(); return r.width ? Math.max(0, Math.min(n5 - 1, Math.round((x - r.left) / r.width * (n5 - 1)))) : -1; },

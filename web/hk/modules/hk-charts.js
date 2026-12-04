@@ -594,7 +594,8 @@
       : { hour: t.getHours(), weekday: t.getDay() };
   }
   function dateText(d, o) {
-    return d.toLocaleDateString(window.hkLocale.tag(), Object.assign({ timeZone: haTZ() }, o));
+    // (hkLocale's kept formatter: a chart writes one per tick; 'local' is the browser's zone, as an undefined one was)
+    return window.hkLocale.date(d, Object.assign({ timeZone: haTZ() || 'local' }, o));
   }
 
   function fmtRange(a, b) {

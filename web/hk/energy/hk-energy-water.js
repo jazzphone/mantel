@@ -97,7 +97,7 @@
         var bi = -1;
         vals.forEach(function (z2, k2) { if (z2 != null && (bi < 0 || z2 > vals[bi])) bi = k2; });
         var bigName = bi < 0 ? '—' : day ? hourName(R.ax.h[sl.idx[bi]].t, tz)
-          : new Date(R.ax.d[sl.idx[bi]].t).toLocaleDateString(window.hkLocale.tag(), window.hkLocale.zoned({ weekday: 'short', timeZone: tz }));
+          : window.hkLocale.date(R.ax.d[sl.idx[bi]].t, { weekday: 'short', timeZone: tz });
         var trio = '<div class="trio">' +
           '<div><div class="k">Usual</div><div class="v">' + fx(R.typ[kind], 0) + '<u>a day</u></div></div>' +
           '<div><div class="k">' + (day ? 'Busiest' : 'Biggest') + '</div><div class="v">' + bigName + '</div></div>' +
@@ -220,7 +220,7 @@
           var shown = isRt ? hm(v) : kwh(v) + '<u>kWh</u>';
           var tz2 = S.tz(), fmtV = function (z) { return isRt ? hm(z) : kwh(z) + ' kWh'; };
           var tips = before.map(function (q) {
-            return new Date(R.ax.d[q.i].t).toLocaleDateString(window.hkLocale.tag(), window.hkLocale.zoned({ weekday: 'short', month: 'short', day: 'numeric', timeZone: tz2 })) + ' \u00b7 ' +
+            return window.hkLocale.date(R.ax.d[q.i].t, { weekday: 'short', month: 'short', day: 'numeric', timeZone: tz2 }) + ' \u00b7 ' +
               fmtV(q.z) + ' \u00b7 last week';
           });
           var bars = before.map(function (q) {

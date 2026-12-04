@@ -218,7 +218,7 @@
             var z = slotOf(M, R, D.d, i, sec), today = k === R.todayK, exp = us * (today ? R.share : 1);
             var st2 = stepOf(exp > 0 ? z / exp : 1);
             if (!today) { gone.push(i); if (st2[2].indexOf('above') >= 0) hi++; else if (st2[2].indexOf('elow') >= 0) lo++; }
-            var dlab = new Date(R.dates[k]).toLocaleDateString(window.hkLocale.tag(), window.hkLocale.zoned({ weekday: 'short', month: 'short', day: 'numeric', timeZone: tz })) + ' \u00b7 ' +
+            var dlab = window.hkLocale.date(R.dates[k], { weekday: 'short', month: 'short', day: 'numeric', timeZone: tz }) + ' \u00b7 ' +
               fx(z, 0) + ' kWh' + (today ? ' so far' : '') + ' \u00b7 ' + st2[2].toLowerCase() + ' usual';
             cells += '<button class="c gp' + (today ? ' today' : '') + (EP.dayPick === i ? ' sel' : '') + '" data-day="' + i + '" aria-label="' + esc(dlab) + '" title="' + fx(z, 0) + ' kWh · ' +
               st2[2] + (today ? ' so far' : '') +
@@ -229,7 +229,7 @@
           if (pick != null) {
             var pz = slotOf(M, R, D.d, pick, sec), pexp = us * (md.indexOf(pick) === R.todayK ? R.share : 1);
             var ppct = pexp > 0 ? Math.round(100 * (pz / pexp - 1)) : 0, pcost = costAt(M, D.d, pick);
-            var pname = new Date(R.ax.d[pick].t).toLocaleDateString(window.hkLocale.tag(), window.hkLocale.zoned({ weekday: 'short', month: 'short', day: 'numeric', timeZone: tz }));
+            var pname = window.hkLocale.date(R.ax.d[pick].t, { weekday: 'short', month: 'short', day: 'numeric', timeZone: tz });
             main = '<div class="cal small">' + cells + '</div><div class="leg dayl"><span class="li"><b>' + pname + '</b></span><span class="li">' + fx(pz, 0) + ' kWh \u00b7 ' +
               (Math.abs(ppct) < 7 ? 'about usual' : Math.abs(ppct) + '% ' + (ppct > 0 ? 'above' : 'below') + ' usual') +
               (M.hasCost && !sec ? ' \u00b7 ' + this._money(pcost, 2) : '') + '</span></div>';

@@ -573,8 +573,8 @@
         var pct = function (x) { return ((x - mn) / span * 100).toFixed(1); };
         var rows = days.map(function (d, i) {
           var hi = num(d.temperature), lo = num(d.templow), p = num(d.precipitation_probability);
-          var nm = i === 0 ? 'Today' : new Date(d.datetime).toLocaleDateString(window.hkLocale.tag(), window.hkLocale.zoned({ weekday: 'short' }));
-          var long = i === 0 ? 'Today' : new Date(d.datetime).toLocaleDateString(window.hkLocale.tag(), window.hkLocale.zoned({ weekday: 'long' }));
+          var nm = i === 0 ? 'Today' : window.hkLocale.date(d.datetime, { weekday: 'short' });
+          var long = i === 0 ? 'Today' : window.hkLocale.date(d.datetime, { weekday: 'long' });
           var cn = window.hkHeader && window.hkHeader.conditionName ? window.hkHeader.conditionName(d.condition === 'clear-night' ? 'sunny' : d.condition) : '';
           var dot = i === 0 && t !== null && lo !== null && hi !== null ? '<b style="left:' + pct(Math.max(mn, Math.min(mx, t))) + '%"></b>' : '';
           var label = long + ': ' + (cn ? cn + ', ' : '') + (lo !== null ? 'low ' + Math.round(lo) + '°, ' : '') + (hi !== null ? 'high ' + Math.round(hi) + '°' : '') +
@@ -598,7 +598,7 @@
           var his = days.map(function (d, i) { return { v: num(d.temperature), i: i }; }).filter(function (x) { return x.v !== null; });
           if (his.length > 2) {
             var w = his.reduce(function (m, x) { return x.v > m.v ? x : m; }), c = his.reduce(function (m, x) { return x.v < m.v ? x : m; });
-            var dn = function (i) { return i === 0 ? 'today' : new Date(days[i].datetime).toLocaleDateString(window.hkLocale.tag(), window.hkLocale.zoned({ weekday: 'long' })); };
+            var dn = function (i) { return i === 0 ? 'today' : window.hkLocale.date(days[i].datetime, { weekday: 'long' }); };
             ft = 'Warmest ' + dn(w.i) + ' at ' + Math.round(w.v) + '°, coolest ' + dn(c.i) + ' at ' + Math.round(c.v) + '°.';
           }
         }
@@ -1096,7 +1096,7 @@
         var dayCells = days.map(function (d, i) {
           var dt = new Date(d.datetime);
           var label = i === 0 ? 'Today'
-            : dt.toLocaleDateString(window.hkLocale.tag(), window.hkLocale.zoned({ weekday: 'short' }));
+            : window.hkLocale.date(dt, { weekday: 'short' });
           var hi = num(d.temperature), lo = num(d.templow);
           return '<div class="cell">' +
             '<div class="lbl' + (i === 0 ? ' now' : '') + '">' + label + '</div>' +
