@@ -335,6 +335,33 @@ Tonight's changes moved none of the matrix's numbers past their runs' ranges, in
 the machine quiet: Chromium's busy screen 513 ms of tasks in 10 s against main's 552). A HomeView's or an iPhone's own
 numbers are not in Mantel: WebKit reports no heap, and the HomeViews' Safari pages send no page health.
 
+## A page's first visit on the Kitchen tablet (2026-12-03)
+
+The check the remembered reads (above) had not had: the Kitchen tablet (Apolosign, 900 x 1600 at Scale 80) on the house's
+own build (hotfix 0.1.171-main.108a0b94f), a reload and then one tap on every tab, remembered reads against `?reads=0`, three
+reloads each, alternating. Measured over DevTools: the hub's bytes in the 3.5 s after a tap, the tap to the page's
+`hk-view-ready`, and the longest frame. The house was in Leaving Mode, so Sleep Screen was set to Shadow for the run (and HK's
+black kept out of the way) and put back after.
+
+| Page | Hub data, remembered / widened | Tap to page ready, median | Longest frame, median |
+|---|---|---|---|
+| Weather | 217 / 1,345 KB | 308 / 575 ms | 336 / 423 ms |
+| Calendar | 0 / 1,434 KB | 83 / 467 ms | 157 / 278 ms |
+| Music | 30 / 1,371 KB | 83 / 482 ms | 168 / 276 ms |
+| Cameras | 158 / 1,356 KB | 226 / 472 ms | 226 / 307 ms |
+| Laundry | 318 / 1,356 KB | 317 / 570 ms | 295 / 326 ms |
+| Security | 183 / 1,358 KB | 288 / 489 ms | 258 / 320 ms |
+| Energy | 451 / 1,625 KB | 380 / 589 ms | 491 / 491 ms |
+
+Seven first visits: 1.7 s of waiting for the pages against 3.6 s, and 1.4 MB of the feed against 9.8 MB. The touch's own
+event was 56-144 ms either way. What a remembered first visit still costs is the `ensure` snapshot, the screen's whole
+narrowed set again (Energy's: 313 states, 143 KB; the hourly forecast alone 8 KB), and what the page asks for itself: Energy
+asks for 65 days of hourly maxima of the two HVAC run-time sensors (`dailyPeak`, 1,569 buckets each, 190 KB) whatever
+period it opens on. Energy's longest frame, 491 ms both ways, is its own drawing, not the feed.
+
+The same run checked the hotfix on the tablet: on the Calendar page the three portraits came from the cache
+(`private, max-age=3600`), and over three minutes (three of its minute ticks) nothing was fetched and its body not written.
+
 ## Motion
 
 The numbers here are a screen's at rest, and an average: they cannot say whether a swipe is smooth. What a swipe does frame
