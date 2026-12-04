@@ -401,6 +401,13 @@ over its HTTP API and its WebSocket alike. Mantel sending them together would sa
 speakers sit at 16 and the house's Play volume is 35, so skipping speakers already there would not either. What would
 is in the AirPlay provider (the ma-airplay-groups add-on's side).
 
+**What the app could still change (2026-12-04).** Its WebView draws on the GPU already (OpenGL, GPU rasterization and
+compositing on; one raster thread). Drawing at 83 % (900 x 1600, as the app's Graphics sets it) against the full
+1080 x 1920, alternating, 20 flicks each: the longest frame of a swipe 80/127 ms at full, 124/121 at 83 %; missed frames
+5-7 % either way. A swipe's time is the page's own work on the main thread, not pixels: left at full. The WebView is
+Chrome 140 (2025), never updated: the tablet has no Google account for the Play Store to update it with. Not measured
+what a newer one would save.
+
 **WebKit, corrected.** The night survey said the HomeViews and iPhones send no page health: they do (home.js on every
 device) -- only no heap. Since the morning's hotfix the owner's iPad and iPhone app drew their first
 screen in 1.1-2.5 s on most loads, and 7.6-8.8 s over the tunnel just after the build changed (the new build's files

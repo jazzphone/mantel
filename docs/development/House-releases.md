@@ -1680,3 +1680,16 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   "Traceback" or "ERROR"; disk 48%; go2rtc still UDP-only (by hand). No Kiosk Satellite to reload; the Kitchen Tablet
   takes the web changes at its next page load (its 00:00 restart at the latest). One Sleep Screen "has not confirmed
   HK's black" warning 25 s after start, the page reconnecting.
+
+## Hotfix 0.1.171-main.5951909de (2026-12-04)
+
+- The owner: "Yes that would be great!" (the evening's two tablet speedups). Over `0.1.171-main.108a0b94f` (read from
+  `docker ps` first; nothing else on main since): 72f42ee2 dates and times written with kept formatters (hkLocale keeps
+  its tag and one `Intl.DateTimeFormat` per options); ef87d41e Flat's tinted landscape recolored from the picture's
+  kept brightness. `tools/ci.py full` passed on 5951909d but now-playing-page-check-webkit's corner ink (1-2 px), which
+  passed alone.
+- Healthy within a minute; no "Traceback" or "ERROR"; go2rtc still UDP-only (by hand).
+- The Kitchen Tablet did not reload by itself; reloaded over DevTools onto build 4945526c. Seen there: before that
+  reload its page, loaded at 00:00 with the screen dark, said `hidden`, and a reload stayed in `loading` (its HTML
+  received, not parsed) until the screen woke. A reload with the screen dark today stayed `visible`, so how it got
+  there is not known yet.
