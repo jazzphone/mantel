@@ -362,6 +362,50 @@ period it opens on. Energy's longest frame, 491 ms both ways, is its own drawing
 The same run checked the hotfix on the tablet: on the Calendar page the three portraits came from the cache
 (`private, max-age=3600`), and over three minutes (three of its minute ticks) nothing was fetched and its body not written.
 
+## Every page on the Kitchen tablet, the wake and Play (2026-12-03, evening)
+
+The owner away ("look at everything"), the Kitchen tablet held awake (Sleep Screen on Shadow, put back after) and
+measured over DevTools on the house's build; changes A/B'd by serving the changed files from a local build with the
+house's build id, three rounds each, alternating.
+
+**Every visit, not just the first.** Each page change narrows the feed again, and the server answers with the screen's
+whole narrowed snapshot (about 184 KB, ~500 states, a page's few new among them): 3-18 ms to parse on the tablet and
+50-150 ms for the cards it tells. Sending only the added states would save the bytes, not the time: left. The long
+frames were the cards' own drawing, and two things inside it:
+
+- **Dates and times.** Every hour a graph names went through `toLocaleTimeString` with hkLocale's tag and options: a new
+  `Intl.DateTimeFormat` each call, 0.62 ms on the tablet (0.006 with one kept). `hourName` alone was the biggest self
+  time in the idle task that makes the Energy page ready beside Security. hkLocale now keeps its tag and its formatters
+  (bounded; the fields Date's own calls add when none is asked for added the same way, a test holding them to the
+  calls' own text), and 35 calls go through it. Security's longest frame on a visit 376 -> 260 ms, Energy's 503 -> 435.
+- **Flat's landscape tinted per page.** The Kitchen screen tints one landscape in each page's own color, seven across its
+  tabs; the sky kept three treated pictures, so most page changes drew the picture, read it back and recolored every
+  pixel again (183 ms measured in the page). The picture read back is kept with each pixel's brightness, and another
+  color is one table lookup a pixel: each change's recolor 85-198 -> 16-31 ms, the light pages' longest frame about
+  60 ms shorter (Music 160 -> 95, Cameras 150 -> 95).
+
+Looked at and left: hk-stats told every card that had ever asked for statistics it was "still waiting" when it left the
+page, so it drew itself whole when put back -- true, but the A/B moved nothing (the redraws there are the host telling
+the held page's cards), so not changed. The tab bar's box reads (`markHere`) are the first to ask for a layout the
+frame owes anyway; Weather's own frame is its cards' drawing.
+
+**The wake.** HK's black lifted by Mantel's command (Home Assistant's black-screen switch, eight times): the curtain
+starts its fade a median 191 ms after the call -- the command on the page in about 95 ms, then the design's two frames
+and 60 ms hold, then its 450 ms fade. With the 90 ms from the kitchen's motion to Mantel's command (the night survey),
+the screen starts to light about 280 ms after a person walks in. Not measured: the display powering on (Sleep Screen's
+`dark_display: off`), which only Sleep Screen acting does.
+
+**Play.** Music Assistant takes about 360 ms per speaker for a volume and does them one at a time whoever sends them:
+fourteen idle speakers set to the volume they had (nothing heard) took 5.0 s one after another and 5.0 s all at once,
+over its HTTP API and its WebSocket alike. Mantel sending them together would save nothing: not changed. The
+speakers sit at 16 and the house's Play volume is 35, so skipping speakers already there would not either. What would
+is in the AirPlay provider (the ma-airplay-groups add-on's side).
+
+**WebKit, corrected.** The night survey said the HomeViews and iPhones send no page health: they do (home.js on every
+device) -- only no heap. Since the morning's hotfix the owner's iPad and iPhone app drew their first
+screen in 1.1-2.5 s on most loads, and 7.6-8.8 s over the tunnel just after the build changed (the new build's files
+downloaded); the 31-35 s ones loaded in waves with 13-17 s gaps between, a page Safari had put in the background.
+
 ## Motion
 
 The numbers here are a screen's at rest, and an average: they cannot say whether a swipe is smooth. What a swipe does frame
