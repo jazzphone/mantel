@@ -404,6 +404,11 @@ ok('...it holds the highlight where it is, so the landing starts there', /S\.her
 ok('land(): the page it lands on before the address is, with the page swipe curve', /var path = S\.landing \|\| location\.pathname/.test(tbSrc) &&
    /transition-duration:var\(--hk-swipe-ms,\.42s\);transition-timing-function:var\(--hk-swipe-ease,/.test(tbSrc) && /S\.landing = null;/.test(tbSrc));
 
+ok('a landing marks the pill, not the host: the host\'s every element, More\'s and the rooms\' lists with them, was styled again as it was set and taken off (2026-12-04)',
+   /pill\.setAttribute\('data-landing', ''\)/.test(tbSrc) && !/S\.host\.setAttribute\('data-landing'/.test(tbSrc) && /'\.pill\[data-landing\] \.tab\.here::before\{/.test(tbSrc));
+ok('slide() starts the highlight from the styles alone: no read that lays the page out in the task the finger let go in (2026-12-04)',
+   !/void el\.offsetWidth/.test(tbSrc) && /void getComputedStyle\(el, '::before'\)\.opacity/.test(tbSrc));
+
 print('=== More and Rooms as app icons (2026-10-31) ===');
 var HC = window.hkCards;
 ok('a room\'s colour by its place, the Pages screen\'s: the first orange, the twelfth orange again',

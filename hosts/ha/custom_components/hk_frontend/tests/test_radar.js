@@ -83,5 +83,11 @@ H.run('RADAR PROVIDERS', [
   H.eq('prime meridian maps to Mercator zero',Math.round(P.mx(P.wx(0,z),z)),0);
   H.eq('equator maps to Mercator zero',Math.round(P.my(P.wy(0,z),z)),0);
   H.ok('north is above south in pixels and above it in Mercator',P.wy(40,z)<P.wy(30,z) && P.my(P.wy(40,z),z)>P.my(P.wy(30,z),z));
+ },
+ function () {
+  H.section('a new map is sized by its ResizeObserver (2026-12-04)');
+  var src=readFile(HK_ROOT + '/frontend/modules/hk-radar.js');
+  H.ok('update() reads the map\'s size only where no observer will say it, or once it has a size: a read there laid the whole page out as it was put in',
+   /if \(!ro \|\| S\.w\) size\(\);/.test(src) && /new ResizeObserver\(function \(\) \{ if \(size\(\)\) render\(\); \}\)/.test(src));
  }
 ]);

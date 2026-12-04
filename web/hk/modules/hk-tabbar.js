@@ -561,8 +561,10 @@
       '  will-change:transform;',
       '  transition:transform .46s ' + SPRING + '}',
       '.tab.here.slide-from::before{transition:none}',
-      // a page swipe's landing: the spring at DUR.spring (DESIGN.md, "A page swipe")
-      ':host([data-landing]) .tab.here::before{transition-duration:var(--hk-swipe-ms,.42s);transition-timing-function:var(--hk-swipe-ease,' + SPRING + ')}',
+      // a page swipe's landing: the spring at DUR.spring (DESIGN.md, "A page swipe"). On the pill, not the host: the
+      // host's every element (More's and the rooms' lists with it) was styled again as the landing set these and again
+      // as it took them off, 30 ms each on the Kitchen tablet (2026-12-04)
+      '.pill[data-landing] .tab.here::before{transition-duration:var(--hk-swipe-ms,.42s);transition-timing-function:var(--hk-swipe-ease,' + SPRING + ')}',
       '.cur + .tab.here::before{left:0}',
       '.tab.here:last-child::before{right:0}',
       '.root.tight .tab.here::before{display:none}',
@@ -1238,7 +1240,10 @@
       el.style.setProperty('--hy', (from.y - to.y) + 'px');
       el.style.setProperty('--sx', String(from.w / (to.w || 1)));
       el.style.setProperty('--sy', String(from.h / (to.h || 1)));
-      void el.offsetWidth;                      // that start, drawn
+      // that start, styled: a transition starts from the style worked out before the change, so the styles are worked
+      // out here and nothing more. `offsetWidth` laid the whole page out too, in the task the finger let go in -- 28-32
+      // ms of each swipe on the Kitchen tablet (2026-12-04)
+      void getComputedStyle(el, '::before').opacity;
       el.classList.remove('slide-from');
       ['--hx', '--hy', '--sx', '--sy'].forEach(function (v) { el.style.removeProperty(v); });
     }
@@ -1910,10 +1915,11 @@
         el.classList.remove('slide-from');
         ['--hx', '--hy', '--sx', '--sy'].forEach(function (v) { el.style.removeProperty(v); });
       });
-      if (motion) { S.host.style.setProperty('--hk-swipe-ms', motion.ms + 'ms'); S.host.style.setProperty('--hk-swipe-ease', motion.ease); }
-      S.host.setAttribute('data-landing', '');
+      var pill = S.pill;
+      if (motion) { pill.style.setProperty('--hk-swipe-ms', motion.ms + 'ms'); pill.style.setProperty('--hk-swipe-ease', motion.ease); }
+      pill.setAttribute('data-landing', '');
       clearTimeout(landT);
-      landT = setTimeout(function () { if (S.host) { S.host.removeAttribute('data-landing'); S.host.style.removeProperty('--hk-swipe-ms'); S.host.style.removeProperty('--hk-swipe-ease'); } }, motion ?
+      landT = setTimeout(function () { pill.removeAttribute('data-landing'); pill.style.removeProperty('--hk-swipe-ms'); pill.style.removeProperty('--hk-swipe-ease'); }, motion ?
         motion.ms + 250 : 600);
       markHere(true);
     }

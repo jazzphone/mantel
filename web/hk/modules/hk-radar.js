@@ -962,7 +962,11 @@
           say('');
           return;
         }
-        size();
+        // A MAP NOT YET SIZED IS SIZED BY ITS ResizeObserver (`ro`, below), which says so once the page is laid out:
+        // read here, a map just put in a page made that whole page laid out in the middle of attaching it -- 35-77 ms
+        // of each swipe to the Pages screen on the Kitchen tablet, where the Weather page beside it is made again
+        // (2026-12-04). Until then nothing is drawn (drawBase waits for a size).
+        if (!ro || S.w) size();
         S.z = r.zoom;
         S.cx = wx(S.home.lon, S.z); S.cy = wy(S.home.lat, S.z);
         drawPin();
