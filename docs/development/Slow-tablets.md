@@ -160,6 +160,12 @@ two switches touch the same thing, a footer says so (Motion's names the Backgrou
   `Fetch` answer a changed file in place of the app's own copy: a before and after on the tablet with no release. Put
   both back after.
 - **One number at the edge is noise.** Three runs each, old against new.
+- **A tracer changes the landing.** Under Chromium's tracing the swipe's landing came out at 2-3 ms, six times of six;
+  without it, 95-160 ms every time (2026-12-04). Find the cost with the page's own long animation frames and by timing
+  its layout reads (a wrapped `getBoundingClientRect` and the `offset*` / `client*` / `scroll*` getters, with the
+  caller); use a trace for what fed a restyle, not for how long it took.
+- **A round longer than the screensaver's wait measures the screensaver.** Its 60 s came inside every ~70 s round, so a
+  round's first swipes were the quick ones; switch it off (the tablet's Photo Screensaver switch) while measuring.
 - **An idle figure waits for the page to settle.** For a minute or two after a reload or a DevTools session the page
   is still busy: on the Kitchen tablet that read 0.85 of a core where its idle is 0.1 (2026-12-02). Read idle with
   DevTools off, from the kernel's ticks (`/proc/<pid>/task/<tid>/stat`, fields 14 and 15, for the WebView renderer's

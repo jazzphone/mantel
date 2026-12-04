@@ -422,6 +422,23 @@ available). At rest under the black the page costs ~0.12 core. A swipe's main-th
 155-405 ms, layout 70-134, paint 54-130 a swipe, the shown page laid out again; the Flat tone that follows the ground
 isn't it (pinned, no change).
 
+**The swipe's landing and a touch boost (2026-12-04, the owner: "let's do both but start with the swipe landing").**
+Read on the tablet by the page's long animation frames (no tracer: under one the landing came out cheap every time) and
+by timing the layout reads themselves, 16 swipes a round between Home and the Pages screen, the screensaver off (it came
+up 60 s into every earlier round, each ~70 s, which is why a round's first swipes were the quick ones). A swipe's frames
+over 50 ms were ~270 ms of the main thread: the landing (`end`, 95-160 ms, 77-127 of it the page laid out for the
+swipe's one `measure`, or the Side Pane's `_draw` on the way back to Home), the next page made ready (`go`, 50-125 ms:
+the Weather page beside the Pages screen is taken out of the document when it is no neighbor, so its cards connect
+again each time), the finger's lift (`onUp`, ~45 ms). Fixed (main): the tab bar's highlight slide read `offsetWidth`
+(a whole layout, 28-32 ms, as the finger let go) and now reads a style; its landing marks moved from its host to its
+pill (the bar's every element, More's and the rooms' lists with them, styled twice a landing); a new radar map waits
+for its ResizeObserver (a read in `update` laid out the page it was put in, 35-77 ms). Alternating, 2 x 16 swipes:
+235/245 ms of long frames a swipe against 270/278. App 0.1.27's touch boost (fixed performance mode while somebody is
+at the screen, TouchBoost.kt; the clock's floor up ~0.1 s after a touch, down 3 s after the last): 193/214 against
+263/263, worst frame median 143/161 against 161/164. Left: the landing's one layout, whole (the Side Pane's room is
+`--hk-pane-*` on `<html>`, read by the pop-ups, the Home Grid and the screensaver: every element styled again as it
+comes and goes), and a page beside the one shown made again from nothing each time it comes back beside it.
+
 **WebKit, corrected.** The night survey said the HomeViews and iPhones send no page health: they do (home.js on every
 device) -- only no heap. Since the morning's hotfix the owner's iPad and iPhone app drew their first
 screen in 1.1-2.5 s on most loads, and 7.6-8.8 s over the tunnel just after the build changed (the new build's files
