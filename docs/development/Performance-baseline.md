@@ -405,8 +405,22 @@ is in the AirPlay provider (the ma-airplay-groups add-on's side).
 compositing on; one raster thread). Drawing at 83 % (900 x 1600, as the app's Graphics sets it) against the full
 1080 x 1920, alternating, 20 flicks each: the longest frame of a swipe 80/127 ms at full, 124/121 at 83 %; missed frames
 5-7 % either way. A swipe's time is the page's own work on the main thread, not pixels: left at full. The WebView is
-Chrome 140 (2025), never updated: the tablet has no Google account for the Play Store to update it with. Not measured
-what a newer one would save.
+Chrome 140 (2025), never updated: the tablet has no Google account for the Play Store to update it with.
+
+**Later the same day.** The owner's OK: WebView 158.0.8127.92 put on by adb (Google's package, checked to carry the same
+signing certificate as the one the tablet came with; it updates no further without a Play account). Never roll a
+paired tablet's WebView back: going back to 140 for a side-by-side lost the cookie store, so the tablet's credential, and
+it had to be paired again. On 158 a swipe's longest frame was 88-100 ms on a fresh start and 131-165 ms after,
+against 80 then 121-127 on 140 the night before: not time-matched, not better. App 0.1.26: a page made while the
+display is off (Restart App, the app's start in the dark) is kept visible too -- before, it stayed `hidden` until a
+wake, frozen a minute on. Tablet: no touch boost (the big cores' floor stays 408 MHz through a swipe, clocks wander
+1.4-2.2 GHz; no thermal throttling, 50 C after runs); Android's fixed performance mode (`cmd power
+set-fixed-performance-mode-enabled true`, the shell and so the app's own adb may set it) pins every core at its top
+clock: alternating off/on, 2 x 20 flicks each, the blocked time a round about 12 % less and missed frames 5 % against 7 %;
+not adopted. Google Play services and the Play Store hold ~500 MB and nearly no CPU; memory is not short (1.9 GB
+available). At rest under the black the page costs ~0.12 core. A swipe's main-thread work is the landing: style
+155-405 ms, layout 70-134, paint 54-130 a swipe, the shown page laid out again; the Flat tone that follows the ground
+isn't it (pinned, no change).
 
 **WebKit, corrected.** The night survey said the HomeViews and iPhones send no page health: they do (home.js on every
 device) -- only no heap. Since the morning's hotfix the owner's iPad and iPhone app drew their first
