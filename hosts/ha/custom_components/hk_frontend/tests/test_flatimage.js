@@ -45,4 +45,22 @@ var a = look(), b = look({ depth: 100 });
 ok('Depth changes palette without editing other values', JSON.stringify(I.table(a, '#0080ff')) !== JSON.stringify(I.table(b, '#0080ff')) && a.strength === b.strength && a.brightness ===
   b.brightness && a.fade === b.fade);
 ok('new Fade endpoints are literal and theme aware', I.fade(0, 'light') === 'rgba(238,236,230,0.000)' && I.fade(100, 'dark') === 'rgba(10,11,12,1.000)');
+// THE KEPT PICTURE'S TREATMENT (treat, what paint() draws from the picture read back once) writes exactly what pixels()
+// writes, in every look and color: tinted from each pixel's kept brightness, Original channel by channel, an opaque
+// picture through the 32-bit table and one with see-through pixels byte by byte, and again in a second color from the
+// same kept brightness
+(function () {
+  var seed = 7; function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed & 255; }
+  function picture(n, opaque) { var d = new Uint8ClampedArray(n * 4); for (var i = 0; i < d.length; i++) d[i] = (i % 4 === 3) ? (opaque ? 255 : rnd()) : rnd(); return d; }
+  [true, false].forEach(function (opaque) {
+    var n = 257, S = { w: n, h: 1, data: picture(n, opaque), lum: null, opaque: null };
+    [look(), look({ depth: 100, strength: 30 }), look({ mode: 'original', brightness: -40 }), look({ mode: 'original' })].forEach(function (L, k) {
+      ['#0080ff', '#ffaaaa', '#30d158'].forEach(function (color) {
+        var want = I.pixels(new Uint8ClampedArray(S.data), L, color), got = I.treat(new Uint8ClampedArray(n * 4), S, L, color);
+        ok('treat writes what pixels writes (' + (opaque ? 'opaque' : 'see-through') + ', look ' + k + ', ' + color + ')',
+           want.every(function (v, i) { return v === got[i]; }));
+      });
+    });
+  });
+})();
 print('ALL ' + pass + ' FLAT IMAGE TESTS PASS');

@@ -108,19 +108,65 @@
     }
     return data;
   }
+  // THE PICTURE READ BACK ONCE, AND ITS BRIGHTNESS (2026-12-03, the Kitchen tablet): a screen whose pages each tint
+  // the same landscape their own color (seven there) drew it, read it back and recolored every pixel at most page
+  // changes -- 183 ms on that tablet, past the three treated pictures the sky keeps. The last picture read is kept
+  // here (its pixels, and for the tinted looks each pixel's brightness, as pixels() works it out), so another
+  // color is one lookup a pixel: 29 ms there. Exactly what pixels() writes (tests/test_flatimage.js holds it).
+  var SRC = null;
+  var LE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+  function source(image, w, h) {
+    var key = (image.currentSrc || image.src || '') + '|' + w + 'x' + h;
+    if (SRC && SRC.key === key && SRC.image === image) return SRC;
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    var x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(image, 0, 0, w, h);
+    SRC = { key: key, image: image, w: w, h: h, data: x.getImageData(0, 0, w, h).data, lum: null, opaque: null };
+    return SRC;
+  }
+  // `out` (RGBA bytes) from the kept picture `S` in this look and color
+  function treat(out, S, look, color) {
+    var d = S.data, n = S.w * S.h, lut = table(look, color), i, p;
+    if (look.mode === 'original') {
+      for (i = 0; i < d.length; i += 4) {
+        out[i] = lut[d[i]][0]; out[i + 1] = lut[d[i + 1]][1]; out[i + 2] = lut[d[i + 2]][2]; out[i + 3] = d[i + 3];
+      }
+      return out;
+    }
+    if (!S.lum) {
+      var lum = new Uint8Array(n), opaque = true;
+      for (p = 0, i = 0; p < n; p++, i += 4) {
+        lum[p] = Math.round(.2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]);
+        if (d[i + 3] !== 255) opaque = false;
+      }
+      S.lum = lum; S.opaque = opaque;
+    }
+    if (LE && S.opaque) {
+      var l32 = new Uint32Array(256), o32 = new Uint32Array(out.buffer, out.byteOffset, n);
+      for (i = 0; i < 256; i++) l32[i] = ((255 << 24) | (lut[i][2] << 16) | (lut[i][1] << 8) | lut[i][0]) >>> 0;
+      for (p = 0; p < n; p++) o32[p] = l32[S.lum[p]];
+      return out;
+    }
+    for (p = 0, i = 0; p < n; p++, i += 4) {
+      var c = lut[S.lum[p]];
+      out[i] = c[0]; out[i + 1] = c[1]; out[i + 2] = c[2]; out[i + 3] = d[i + 3];
+    }
+    return out;
+  }
   function paint(canvas, image, look, color, max) {
     var w = image.naturalWidth, h = image.naturalHeight;
     if (!w || !h) return false;
     var scale = Math.min(1, (max || 1440) / Math.max(w, h));
-    canvas.width = Math.max(1, Math.round(w * scale)); canvas.height = Math.max(1, Math.round(h * scale));
+    var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+    var S = source(image, cw, ch);
+    canvas.width = cw; canvas.height = ch;
     var ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    pixels(imageData.data, look, color); ctx.putImageData(imageData, 0, 0);
+    var imageData = ctx.createImageData(cw, ch);
+    treat(imageData.data, S, look, color); ctx.putImageData(imageData, 0, 0);
     return true;
   }
   function fade(amount, theme) {
     return 'rgba(' + (theme === 'light' ? '238,236,230,' : '10,11,12,') + (clamp(+amount || 0, 0, 100) / 100).toFixed(3) + ')';
   }
-  window.hkFlatImage = { defaults: DEFAULTS, presets: PRESETS, resolve: resolve, resolveGlass: resolveGlass, preset: preset, table: table, pixels: pixels, paint: paint, fade: fade };
+  window.hkFlatImage = { defaults: DEFAULTS, presets: PRESETS, resolve: resolve, resolveGlass: resolveGlass, preset: preset, table: table, pixels: pixels, treat: treat, paint: paint, fade: fade };
 })();
