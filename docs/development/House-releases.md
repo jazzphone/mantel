@@ -1693,3 +1693,14 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   reload its page, loaded at 00:00 with the screen dark, said `hidden`, and a reload stayed in `loading` (its HTML
   received, not parsed) until the screen woke. A reload with the screen dark today stayed `visible`, so how it got
   there is not known yet.
+
+## Hotfix 0.1.171-main.205e308a7 (2026-12-04)
+
+- The owner: "Yes please" (the swipe landing fixes, with Mantel for Android 0.1.27). Over `0.1.171-main.5951909de` (read
+  from `docker ps` first; nothing else on main since): b7ad8e35 the tab bar's highlight slide starts from a style, not a
+  layout, and marks the landing on its pill; a new radar map is sized by its ResizeObserver. `tools/ci.py full` 93/93
+  on b7ad8e35.
+- Healthy within a minute (strict health 200); Mantel Link and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%;
+  go2rtc still UDP-only (by hand). The Kitchen Tablet reloaded over DevTools onto build ef92d468.
+- Mantel for Android 0.1.27 (1055, the touch boost: fixed performance mode while somebody is at the screen, on tablets
+  whose own adb is paired) published to the house's latest.json; the Kitchen Tablet already ran it.
