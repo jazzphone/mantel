@@ -833,8 +833,14 @@
         }
         // (its sheet drawn again with the design values, once hkCards has come)
         if (!this._cssFull && cssReady()) { this._cssFull = true; this._root.querySelector('style').textContent = css(); }
-        var band = o.place.kind === 'band', W = this.clientWidth || (band ? window.innerWidth : o.place.w) || DRAWN_W;
-        var H = this.clientHeight || (band ? o.place.h : window.innerHeight) || 800;
+        // (ITS SIZE, measured again only when what sets it changed -- its own place and box (its inline style, written by
+        // the pane's sync before it shows) or the window: read each time it is shown, it laid out the page Back had just
+        // put in, 8-15 ms of Back to Home on the Kitchen tablet, 2026-12-05)
+        var band = o.place.kind === 'band', wk = this.style.cssText + '|' + JSON.stringify(o.place) + '|' + window.innerWidth + 'x' + window.innerHeight;
+        var kept = this._wh && this._wh.k === wk ? this._wh : null;
+        var W = kept ? kept.w : this.clientWidth || (band ? window.innerWidth : o.place.w) || DRAWN_W;
+        var H = kept ? kept.h : this.clientHeight || (band ? o.place.h : window.innerHeight) || 800;
+        if (!kept && this.clientWidth && this.clientHeight) this._wh = { k: wk, w: W, h: H };
         // drawn at 400 wide and scaled whole (a band at its own height, scaled the same)
         var z = band ? Math.max(0.85, Math.min(1.1, H / BAND_H)) : Math.max(0.85, Math.min(1.3, W / DRAWN_W));
         this._pin.style.width = (W / z).toFixed(1) + 'px';

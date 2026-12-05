@@ -61,6 +61,8 @@
       '.ck.fr .ckroot{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}';
     // Clock Size: the face's share of what Fill gives it
     var CLOCK_SIZE = { large: 0.85, medium: 0.68, small: 0.5 };
+    // (the faces' fonts have been in once: a face drawn after that is measured by its observer alone -- _fillWatch)
+    var FILL_FONTS_IN = false;
     // ===================================================== the clock, in the kit (round 12, 2026-11-23)
     // The owner: "Your clock is good." and, of Double Extra Large: "If we are doing Double extra large...for some cards, we need to make it worth
     // it...maybe for clock we would have the calendar?" The Analog and Analog Numbers faces are drawn from the kit's parts: the face (numerals
@@ -503,8 +505,12 @@
         this._fillNow = fill;
         if (this._fillRO) this._fillRO.disconnect();
         if (typeof ResizeObserver !== 'undefined') { this._fillRO = new ResizeObserver(function () { fill(); }); this._fillRO.observe(box); }
+        // (THE FACE'S FONTS IN ALREADY -- a face drawn again as Home is put back -- its observer's first word, after the
+        // frame's layout, is the one measure: the timers and the fonts' wait were five more, each the face laid out
+        // again, 45-86 ms of Back to Home on the Kitchen tablet, 2026-12-05)
+        if (FILL_FONTS_IN && this._fillRO) return;
         [60, 700, 2500].forEach(function (ms) { setTimeout(function () { if (self._face) fill(); }, ms); });
-        if (document.fonts && document.fonts.ready) document.fonts.ready.then(fill);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { FILL_FONTS_IN = true; fill(); });
       }
       // back on the page (the view host takes a view out and puts it back): the face it let go of is drawn again;
       // nothing else redraws a card whose state did not change, so the block stayed empty
