@@ -171,7 +171,25 @@
       return '<style>' + PLATE_CSS + '</style>' +
         (this._header ? '<h1 class="card-header">' + esc(this._header) + '</h1>' : '') + '<slot></slot>';
     }
-    _draw() { this.shadowRoot.innerHTML = this.markup(); }
+    // (a plate with no header, its own markup: a copy of one template -- every tile is on one, and the style parsed
+    // again for each was most of making a page's tiles, 2026-12-05; hk-tile-base.js tileInto does the same)
+    _draw() {
+      if (!this._header && this.markup === HkPlate.prototype.markup && plateTemplate()) {
+        this.shadowRoot.innerHTML = '';
+        this.shadowRoot.appendChild(document.importNode(PLATE_TPL.content, true));
+        return;
+      }
+      this.shadowRoot.innerHTML = this.markup();
+    }
+  }
+  var PLATE_TPL = null;
+  function plateTemplate() {
+    if (PLATE_TPL === null) {
+      var t = global.document && global.document.createElement('template');
+      if (t) t.innerHTML = '<style>' + PLATE_CSS + '</style><slot></slot>';
+      PLATE_TPL = t && t.content && typeof global.document.importNode === 'function' ? t : false;
+    }
+    return PLATE_TPL;
   }
 
   ce.define('hk-icon', HkIcon);

@@ -22,11 +22,21 @@ class HaCard extends HTMLElement {
   }
 }
 
+const SVG_HTML = '<style>:host{display:inline-flex;align-items:center;justify-content:center;position:relative;' +
+  'vertical-align:middle;fill:currentcolor;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px)}' +
+  'svg{width:100%;height:100%;pointer-events:none;display:block}</style>' +
+  '<svg viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" focusable="false"><path class="p"/><path class="s" style="opacity:.4"/></svg>';
+// (a copy of one template, not the markup parsed again for every icon: a page has hundreds -- 2026-12-05, as the tiles'
+// insides, hk-tile-base.js tileInto. The markup where a page has no templates)
+let SVG_TPL = null;
 const svgFor = (root) => {
-  root.innerHTML = '<style>:host{display:inline-flex;align-items:center;justify-content:center;position:relative;' +
-    'vertical-align:middle;fill:currentcolor;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px)}' +
-    'svg{width:100%;height:100%;pointer-events:none;display:block}</style>' +
-    '<svg viewBox="0 0 24 24" preserveAspectRatio="xMidYMid meet" focusable="false"><path class="p"/><path class="s" style="opacity:.4"/></svg>';
+  if (SVG_TPL === null) {
+    const t = document.createElement('template');
+    t.innerHTML = SVG_HTML;
+    SVG_TPL = t.content && typeof document.importNode === 'function' ? t : false;
+  }
+  if (SVG_TPL) root.appendChild(document.importNode(SVG_TPL.content, true));
+  else root.innerHTML = SVG_HTML;
   return { svg: root.querySelector('svg'), p: root.querySelector('.p'), s: root.querySelector('.s') };
 };
 
