@@ -194,3 +194,12 @@ def test_what_no_card_reads_is_kept_while_it_is_being_read(observed):
     assert g["outside"] is True
     # (a card made and told before it is put anywhere is judged a moment later: mantel-client.js where)
     assert g["later"] is True
+
+
+def test_a_narrowed_sets_change_lays_only_what_changed_over_what_is_here(observed):
+    """2026-12-05: from one narrowed set to another the server sends the states added and the ids let go; the page lays
+    them over its own, and tells the cards that read them, and a walk -- not the rest."""
+    d = observed["delta"]
+    assert d["states"] == ["light.k", "sensor.new"] and d["kept"] == "on"
+    assert d["quiet"] == [True, False, False]
+

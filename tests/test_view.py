@@ -33,6 +33,21 @@ def test_snapshot_contains_only_selected_and_reports_missing():
     assert snap["missing"] == ["sensor.nope"]
 
 
+def test_a_narrowed_sets_change_sends_only_what_changed():
+    """2026-12-05: a page change asks for its page's states; from one narrowed set to another the answer is only the
+    states added and the ids let go (`delta`), and what stays is as it was -- a change still due to it still comes."""
+    store, reg, view = setup()
+    view.select(["light.a", "light.b"], [], 0.0)
+    change(store, view, "light.b", st("on", lc=2.0))              # (due to light.b, still to be sent)
+    snap = view.select_delta(["light.b", "sensor.t", "sensor.nope"], [], 1.0)
+    assert snap == {"type": "snapshot", "delta": True, "entities": {"sensor.t": st("20", {"unit": "C"})},
+                    "removed": ["light.a"], "missing": ["sensor.nope"]}
+    assert set(view.sent) == {"light.b", "sensor.t"}
+    assert change(store, view, "light.a", st("off", lc=3.0)) is False      # let go: nothing more of it
+    msg, _ = view.flush(5.0)
+    assert set(msg["changes"]) == {"light.b"}                       # what stayed still has its change
+
+
 def test_unselected_entities_never_produce_traffic():
     store, reg, view = setup()
     view.select(["light.a"], [], 0.0)

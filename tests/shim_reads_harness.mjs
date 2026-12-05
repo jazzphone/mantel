@@ -296,6 +296,19 @@ out.misses = misses;
   Date.now = realNow;
   out.gate = g;
 }
+// ONLY WHAT CHANGED (2026-12-05): a narrowed set's next set, as the states added and the ids let go (hub.js `delta`)
+{
+  const d = {};
+  host.onMiss = null;
+  host.applySnapshot({ 'light.k': { s: 'on', a: {}, lc: 1, lu: 1 }, 'sensor.x': { s: '1', a: {}, lc: 1, lu: 1 } });
+  const r0 = host.revOf(host.hass), k = new Set(['light.k']), asked = new Set(['sensor.new']), walker = new Set();
+  walker.walks = true;
+  host.applyDelta({ 'sensor.new': { s: '5', a: {}, lc: 2, lu: 2 } }, ['sensor.x']);
+  d.states = Object.keys(host._states).sort();
+  d.kept = host.hass.states['light.k'] && host.hass.states['light.k'].state;
+  d.quiet = [host.quiet(k, r0), host.quiet(asked, r0), host.quiet(walker, r0)];
+  out.delta = d;
+}
 out.sent = sent;
 console.log(JSON.stringify(out));
 process.exit(0);

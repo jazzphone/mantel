@@ -290,7 +290,12 @@ class ClientSession:
                 self.view.client_min = max(0.0, float(msg.get("min_interval") or 0.0))
             except (TypeError, ValueError):
                 self.view.client_min = 0.0
-            snap = self.view.select(ids, areas, asyncio.get_running_loop().time(), all_entities=bool(msg.get("all")))
+            now = asyncio.get_running_loop().time()
+            # (a narrowed page's next narrowed set: only what changed -- view.select_delta; anything else, the whole set)
+            if msg.get("delta") and not msg.get("all") and self.subscribed and not self.view.all:
+                snap = self.view.select_delta(ids, areas, now)
+            else:
+                snap = self.view.select(ids, areas, now, all_entities=bool(msg.get("all")))
             snap["registry"] = self.hub.registry_feed.digest_for(self)
             self.subscribed = True
             await self.send(snap)

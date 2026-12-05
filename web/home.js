@@ -138,7 +138,9 @@ window.addEventListener('hk-house-event', (e) => {
   if (n && n.type === 'notification') [n.sheet, n.entity, n.camera].forEach((id) => keep(id, true));
 });
 const nextSnapshot = () => new Promise((res) => snapshotWaiters.push(res));
-hub.onSnapshot = (m) => { if (!narrowed) for (const id of Object.keys(m.entities || {})) houseIds.add(id); host.applySnapshot(m.entities); const w = snapshotWaiters; snapshotWaiters = [];
+// (a narrowed page's next set comes as only what changed -- `delta`: hub.js subscribe)
+hub.onSnapshot = (m) => { if (!narrowed) for (const id of Object.keys(m.entities || {})) houseIds.add(id);
+  if (m.delta) host.applyDelta(m.entities, m.removed); else host.applySnapshot(m.entities); const w = snapshotWaiters; snapshotWaiters = [];
   w.forEach((f) => f()); };
 const first = nextSnapshot();
 // ...and every entity that joins the house while the whole house is subscribed (a diff's `added`): it is the

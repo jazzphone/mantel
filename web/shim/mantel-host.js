@@ -593,6 +593,26 @@ export class Host {
     this._publish(true);
   }
 
+  // A NARROWED SET'S CHANGE, AS ONLY WHAT CHANGED (hub.js subscribe `delta`): the states added and the ids let go, laid
+  // over what is here -- the rest is as it was, and its diffs keep coming. What waits for its frame is applied first: it
+  // is older than this.
+  applyDelta(entities, removed) {
+    this.flushDiffs();
+    const next = Object.assign({}, this._states), rev = ++this._rev, last = [];
+    let shape = false;
+    for (const [id, s] of Object.entries(entities || {})) {
+      const o = stateObj(id, s), w = next[id];
+      next[id] = o;
+      if (!w) shape = true;
+      if (!w || w.last_updated !== o.last_updated || w.state !== o.state) { this._revOf.set(id, rev); last.push(id); }
+    }
+    for (const id of removed || []) if (id in next) { delete next[id]; this._revOf.set(id, rev); last.push(id); shape = true; }
+    this._states = next;
+    this._last = last;
+    if (shape) this._shapeRev = rev;
+    this._publish(true);
+  }
+
   // UPDATES BATCHED PER FRAME (2026-10-29). Each diff from the hub used to be applied and published at once: a house
   // with a power meter and a few busy sensors sends several a second, and every one rebuilt the states object and
   // told every card, so a wall tablet repainted for each. Diffs now wait for the next animation frame and are applied

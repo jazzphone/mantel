@@ -423,9 +423,14 @@ export class Hub {
   }
 
   // kept, and sent at once when the socket is open (else on the next one: _resume)
+  // ONLY WHAT CHANGED (2026-12-05, the Kitchen tablet: each page change was the whole narrowed set again, ~180 KB, every
+  // state parsed and laid over the page's for a handful new): from one narrowed set to another, `delta` -- the server
+  // answers with the states added and the ids let go (a snapshot with `delta`), or the whole set where it can't (a
+  // server before this, or one that has none from this socket yet). A new socket asks for the whole set (_resume).
   subscribe(entityIds, areas, all) {
+    const narrowedBefore = !!this.wanted && !this.wanted.all;
     this.wanted = { type: 'subscribe', entity_ids: entityIds || [], areas: areas || [], all: !!all };
-    this._send(this.wanted);
+    this._send(!all && narrowedBefore ? Object.assign({ delta: true }, this.wanted) : this.wanted);
   }
 
   read(msg) {

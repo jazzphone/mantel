@@ -155,6 +155,35 @@ class ClientView:
             entities[eid] = st
         return {"type": "snapshot", "entities": entities, "missing": missing}
 
+    def select_delta(self, entity_ids: list[str], areas: list[str], now: float) -> dict:
+        """A narrowed page asking for another narrowed set (a page change: its page's states added, others let go): the
+        states it did not have and the ids it no longer keeps, as a `snapshot` with `delta` -- what it has stays as sent,
+        its pending changes still due. The whole set again was ~180 KB and every state parsed on a wall tablet for a
+        handful new (2026-12-05). Only from a narrowed selection: from the whole house, `select`."""
+        old = set(self.sent)
+        self.all = False
+        self.entity_ids = set(entity_ids)
+        self.areas = list(areas)
+        self.selected = self._resolve()
+        entities: dict[str, dict] = {}
+        missing: list[str] = []
+        hidden = self.entity_ids - self.selected
+        for eid in sorted((self.selected - old) | (hidden - old)):
+            st = self._current(eid) if eid in self.selected else None
+            if st is None:
+                missing.append(eid)
+                continue
+            self.sent[eid] = st
+            self.last_sent[eid] = now
+            self.dirty.discard(eid)
+            entities[eid] = st
+        removed = sorted(old - self.selected)
+        for eid in removed:
+            self.sent.pop(eid, None)
+            self.last_sent.pop(eid, None)
+            self.dirty.discard(eid)
+        return {"type": "snapshot", "delta": True, "entities": entities, "removed": removed, "missing": missing}
+
     def registry_changed(self) -> None:
         """Areas may have gained or lost entities: re-resolve and mark the difference dirty."""
         new = self._resolve()
