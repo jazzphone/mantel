@@ -516,7 +516,8 @@ drew; this morning's 40 % did not come again). A WebKit and Chromium matrix of t
 tree (perf_matrix) found the day's state gate ~45 % worse at a warm start in Chromium: its `ownKeys` trap (removed) --
 and with the chips' walks of every state at each telling kept once a snapshot, the whole day against the morning's tree
 (2 runs each, Chromium at 4x CPU): a start's blocking time -44 % warm and -29 % cold on perf-typical, -16 % / -11 % on
-perf-busy; taps -16 % / -6 %; swipes level; WebKit's starts and taps level. HomeViews and iPads: none opened Mantel while this was measured (page health has only the Kitchen tablet since
+perf-busy; taps -16 % / -6 %; swipes level; WebKit's starts and taps level. On the Kitchen tablet a reload's long frames in its first 15 s, four each, the house's build before and after the hotfix:
+3,045 -> 2,986 ms (within the noise; the tablet's start is mostly its sky, its cameras and its first layout). HomeViews and iPads: none opened Mantel while this was measured (page health has only the Kitchen tablet since
 15:25); WebKit's numbers here are the stand-in.
 
 **WebKit, corrected.** The night survey said the HomeViews and iPhones send no page health: they do (home.js on every
