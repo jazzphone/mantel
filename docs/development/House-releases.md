@@ -1704,3 +1704,14 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   go2rtc still UDP-only (by hand). The Kitchen Tablet reloaded over DevTools onto build ef92d468.
 - Mantel for Android 0.1.27 (1055, the touch boost: fixed performance mode while somebody is at the screen, on tablets
   whose own adb is paired) published to the house's latest.json; the Kitchen Tablet already ran it.
+
+## Hotfix 0.1.171-main.278240490 (2026-12-04)
+
+- The owner: "Yes, hot fix the house please" (the rest of the swipe's landing). Over `0.1.171-main.205e308a7` (read
+  from `docker ps` first; nothing else on main since): a3a8fb6d the Side Pane's band height off `<html>`
+  (`hkSidePane.published()`); dd71624a a page two away from the one shown stays in the document, parked and unfed;
+  bedd0e4b the tab bar no longer builds itself again at every page swipe (its key named the page). On the Kitchen
+  Tablet, long frames a swipe from ~200 ms to 12-36, most swipes none. `tools/ci.py full` 99/99 on 1ae57c1c; the
+  swipe check's wait fixed after (27824049).
+- Healthy within a minute (strict health 200); Mantel Link and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%;
+  go2rtc still UDP-only (by hand). The Kitchen Tablet reloaded over DevTools onto build 18c59483.
