@@ -550,7 +550,7 @@
               !!S.shut.ha_more, JSON.stringify(S.haPrefs || null), !!(h && h.user && h.user.is_admin),
               side && side.panels ? Object.keys(side.panels).join(',') : '', haKey(),
               hostItems().map(function (x) { return x.title + x.href; }).join(','),
-              // Edit Page: offered on this page or not (hkEdit.offerKey);
+              // Edit Page: offered or not (hk-menu.js editKey);
               // Edit mode's rows (hk-edit-menu.js)
               editKey(h), arranging() ? 'ed' : '',
               cfg ? (cfg.views || []).length : 0,

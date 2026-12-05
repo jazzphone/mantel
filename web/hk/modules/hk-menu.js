@@ -435,9 +435,12 @@
     try { on = !!(E && E.offer && E.offer(client)); } catch (e) { on = false; }
     return on ? [{ title: 'Edit Page', icon: 'mdi:pencil', kind: 'edit', paths: [] }] : [];
   }
+  // ...and the key the lists are kept by: whether the row shows, nothing more. hk-edit.js offerKey names the page too, and
+  // the tab bar (and the side menu) built their whole list again at every page swipe for it -- the row is the same on
+  // every page: 8 ms of each landing on the Kitchen tablet, and the layout its read of the bar's highlight paid for
+  // after (2026-12-04)
   function editKey(client) {
-    var E = window.hkEdit;
-    try { return E && E.offerKey ? E.offerKey(client) : ''; } catch (e) { return ''; }
+    return editItems(client).length ? 'edit' : '';
   }
 
   function sidebarSource() {

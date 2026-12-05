@@ -249,7 +249,13 @@ function () {
   ok('...and it is never "the page you are on"', !M.isHere(rows[0], location.pathname));
   var menuSrc = read(HK_ROOT + '/frontend/modules/hk-menu.js'), tabSrc = read(HK_ROOT + '/frontend/modules/hk-tabbar.js');
   ok('the side menu draws the row (build) and runs it (onList)', /editItems\(/.test(menuSrc) && /kind === 'edit'/.test(menuSrc));
-  ok('...and rebuilds when Edit mode starts or ends, or the offer changes', /'hk-edit'/.test(menuSrc) && /offerKey/.test(menuSrc));
+  // (by whether the row shows, not by the page: keyed by the page, the tab bar built its whole list again at every page
+  // swipe -- the row is the same on every page; 2026-12-04)
+  var keyOn = function (p) { location.pathname = p; return M.editKey(who(true)); };
+  ok('...and rebuilds when Edit mode starts or ends, or the offer changes -- not when only the page does',
+     /'hk-edit'/.test(menuSrc) && keyOn('/dashboard-hall/room-kitchen') === 'edit' && keyOn('/dashboard-hall/weather') === '' &&
+     keyOn('/dashboard-hall/0') === keyOn('/dashboard-hall/room-kitchen'), [keyOn('/dashboard-hall/0'), keyOn('/dashboard-hall/weather')]);
+  location.pathname = '/dashboard-hall/weather';
   ok('the tab bar\'s More sheet has the row (its own list, k "e") and runs it', /editItems\(/.test(tabSrc) && /k === 'e'/.test(tabSrc));
   ok('...and keeps More for an editor on every page (the bar does not change page to page)', /editAny\(/.test(tabSrc));
 },
