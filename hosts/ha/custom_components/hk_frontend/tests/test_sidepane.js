@@ -177,12 +177,15 @@ ok('...the same again says nothing', heard === 1);
 X.publish('left', 400, 0);
 ok('...a left pane', de.style.getPropertyValue('--hk-pane-l') === '400px' && !de.style.getPropertyValue('--hk-pane-r') && de.getAttribute('hk-pane') === 'left');
 X.publish(null, 0, 276);
-ok('...a band: its height for the page\'s foot', de.style.getPropertyValue('--hk-pane-b') === '276px' && de.getAttribute('hk-pane') === 'band');
+var SPp = window.hkSidePane.published;
+ok('...a band: its height for the page\'s foot, published -- and no custom property on <html> (every element would be styled again: 2026-12-04)',
+   SPp().b === 276 && SPp().t === 0 && !de.style.getPropertyValue('--hk-pane-b') && !de.style.getPropertyValue('--hk-pane-l') &&
+   !de.style.getPropertyValue('--hk-pane-r') && de.getAttribute('hk-pane') === 'band' && heard === 3);
 X.publish(null, 0, 276, true);
-ok('...a band at the top: its height for the page\'s top, not its foot', de.style.getPropertyValue('--hk-pane-t') === '276px' && !de.style.getPropertyValue('--hk-pane-b') &&
-   de.getAttribute('hk-pane') === 'band' && de.hasAttribute('hk-pane-top'));
+ok('...a band at the top: its height for the page\'s top, not its foot', SPp().t === 276 && SPp().b === 0 && !de.style.getPropertyValue('--hk-pane-t') &&
+   de.getAttribute('hk-pane') === 'band' && de.hasAttribute('hk-pane-top') && heard === 4);
 X.publish(null, 0, 0);
-ok('...gone: nothing left on <html>', !de.style.getPropertyValue('--hk-pane-b') && !de.style.getPropertyValue('--hk-pane-t') && !de.hasAttribute('hk-pane') &&
+ok('...gone: nothing left on <html>', SPp().b === 0 && SPp().t === 0 && !de.hasAttribute('hk-pane') &&
    !de.hasAttribute('hk-pane-top') && heard === 5);
 var flags = 0; window.addEventListener('hk-popup-flags', function () { flags++; });
 X.musicFlag(true);

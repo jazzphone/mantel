@@ -60,13 +60,14 @@
         // outer boundary. Shadows can extend between the cells.
         st.textContent =
           // (Home's band, published from any page -- hk-sidepane.js homeBand -- so Home waits beside another page at the
-          // size it lands at; the page's own band where none is published)
-          ':host{--g-pb:var(--hk-home-pane-b,var(--hk-pane-b,0px));--g-pt:var(--hk-home-pane-t,var(--hk-pane-t,0px));' +
+          // size it lands at. A band on every page is the same height, so a grid elsewhere takes the same; nothing of the
+          // band is on <html> since 2026-12-04, as it changed at every landing on Home: hk-sidepane.js publish)
+          ':host{--g-pb:var(--hk-home-pane-b,0px);--g-pt:var(--hk-home-pane-t,0px);' +
           '--g-room:calc(var(--hk-bar-room,var(--hk-tabbar-h,0px)) + var(--g-pb) + var(--g-pt) + var(--hk-edit-room,0px));display:block;position:relative;' +
           // (less the view's top room where the page keeps one itself: an Apple HomeView's, under Safari's buttons --
           // web/shim/homeview.js; unset everywhere else)
           'height:calc(100dvh - var(--g-room) - var(--hk-view-top,0px));max-height:calc(100dvh - var(--g-room) - var(--hk-view-top,0px));overflow:hidden;' +
-          // (under a Side Pane band across the top of an upright screen, 2026-11-28: hk-sidepane.js --hk-pane-t)
+          // (under a Side Pane band across the top of an upright screen, 2026-11-28: hk-sidepane.js --hk-home-pane-t)
           'margin-top:var(--g-pt);' +
           // (clear of a side safe area, as every view: hk-grid-view; _measure fits the grid between)
           'container-type:size;box-sizing:border-box;padding-left:' + SAFE_PAD_L + ';padding-right:' + SAFE_PAD_R + '}' +

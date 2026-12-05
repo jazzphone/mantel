@@ -13,7 +13,7 @@ const SIZES = ['tiny', 'less', 'more', 'full'];
     const p = document.querySelector('hk-side-pane[mode="dash"]');
     const de = document.documentElement, st = de.style;
     const out = { on: !!(p && p.hasAttribute('on')), side: p && p.getAttribute('side'), attr: de.getAttribute('hk-pane'),
-                  l: st.getPropertyValue('--hk-pane-l'), r: st.getPropertyValue('--hk-pane-r'), b: st.getPropertyValue('--hk-pane-b') };
+                  l: st.getPropertyValue('--hk-pane-l'), r: st.getPropertyValue('--hk-pane-r'), b: (window.hkSidePane && window.hkSidePane.published ? window.hkSidePane.published().b : 0) };
     if (out.on) {
       const r = p.getBoundingClientRect(), secs = p.shadowRoot.querySelector('.secs');
       out.rect = [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)];

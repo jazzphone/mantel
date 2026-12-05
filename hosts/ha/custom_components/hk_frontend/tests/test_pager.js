@@ -238,7 +238,7 @@ var View = customElements.get('hk-home-grid-view'), gv = new View();
 gv.setConfig({ grid: { cols: 6, rows: 4 }, cards: [] });
 var css = gv._sr.children[0].textContent;
 ok('the grid is the window less the tab bar\'s room (--hk-bar-room, else --hk-tabbar-h), a Side Pane band\'s (at the foot or the top) and Edit mode\'s bar\'s (and an Apple HomeView\'s top room)',
-   css.indexOf('--g-pb:var(--hk-home-pane-b,var(--hk-pane-b,0px));--g-pt:var(--hk-home-pane-t,var(--hk-pane-t,0px))') >= 0 &&
+   css.indexOf('--g-pb:var(--hk-home-pane-b,0px);--g-pt:var(--hk-home-pane-t,0px)') >= 0 &&
    css.indexOf('--g-room:calc(var(--hk-bar-room,var(--hk-tabbar-h,0px)) + var(--g-pb) + var(--g-pt) + var(--hk-edit-room,0px))') >= 0 &&
      css.indexOf('height:calc(100dvh - var(--g-room) - var(--hk-view-top,0px))') >= 0 &&
    css.indexOf('height:100dvh') < 0);

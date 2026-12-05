@@ -408,6 +408,11 @@ ok('a landing marks the pill, not the host: the host\'s every element, More\'s a
    /pill\.setAttribute\('data-landing', ''\)/.test(tbSrc) && !/S\.host\.setAttribute\('data-landing'/.test(tbSrc) && /'\.pill\[data-landing\] \.tab\.here::before\{/.test(tbSrc));
 ok('slide() starts the highlight from the styles alone: no read that lays the page out in the task the finger let go in (2026-12-04)',
    !/void el\.offsetWidth/.test(tbSrc) && /void getComputedStyle\(el, '::before'\)\.opacity/.test(tbSrc));
+ok('the view\'s height rule takes a band from Home\'s own property or, for any other view, its height in px from the Side Pane, ' +
+   'rewritten as it publishes: nothing of it on <html>, where it styled every element again at each landing on Home (2026-12-04)',
+   !/var\(--hk-pane-[bt]/.test(tbSrc) && /P\.published \? P\.published\(\)/.test(tbSrc) && /'var\(--hk-home-pane-b,0px\)' : \(room\.b \|\| 0\) \+ 'px'/.test(tbSrc) &&
+   /if \(st\.textContent !== text\) st\.textContent = text/.test(tbSrc) &&
+   /window\.addEventListener\('hk-pane', function \(\) \{ if \(S\.view && \(S\.viewSide === 'bottom' \|\| S\.viewSide === 'top'\)\) barRoomCss\(S\.view\); \}\)/.test(tbSrc));
 
 print('=== More and Rooms as app icons (2026-10-31) ===');
 var HC = window.hkCards;

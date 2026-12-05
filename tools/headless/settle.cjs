@@ -39,7 +39,7 @@ const still = () => {
     return isFinite(a.effect.getComputedTiming().endTime);
   }).length;
   return { key: [n, panes.join('/'), de.getAttribute('hk-pane'), de.style.getPropertyValue('--hk-pane-l'), de.style.getPropertyValue('--hk-pane-r'),
-                 de.style.getPropertyValue('--hk-pane-b'), de.scrollWidth, location.pathname + location.hash].join('#'),
+                 (window.hkSidePane && window.hkSidePane.published ? window.hkSidePane.published().b : 0), de.scrollWidth, location.pathname + location.hash].join('#'),
            imgs, busy, fonts: document.fonts ? document.fonts.status : 'loaded' };
 };
 
