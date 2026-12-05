@@ -262,8 +262,14 @@ out.misses = misses;
   host.applyDiff({ changes: { 'sensor.p': { '+': { s: '4' } } } }); host.flushDiffs();
   g.later = host.quiet(card, r1);                                       // two publishes on, still nothing of its own
   host.recording = true; g.recording = host.quiet(card, r1); host.recording = false;     // a narrowing pass: every card looks
+  // (a card that looked over the whole house, by its ids, and one that asked whether a state is there)
+  const walker = new Set(), asks = new Set(), quiet = new Set(['light.a']);
+  host.track(walker, () => { void Object.keys(host.hass.states); });
+  host.track(asks, () => { void ('light.none' in host.hass.states); });
+  g.walks = walker.walks === true && !asks.walks; g.has = asks.has('light.none');
   host.applyDiff({ added: { 'light.none': { s: 'on', a: {}, lc: 1, lu: 1 } }, changes: {} }); host.flushDiffs();
-  g.added = host.quiet(card, r1);                                       // a state come: every card looks again
+  g.added = host.quiet(card, r1);                                       // a state come: the card that asked for it is told
+  g.addedOthers = [host.quiet(quiet, r1), host.quiet(walker, r1), host.quiet(asks, r1)];  // ...one that didn't is not, a walk is
   const r2 = host.revOf(host.hass);
   now += 16000;
   host.applyDiff({ changes: { 'sensor.p': { '+': { s: '5' } } } }); host.flushDiffs();
@@ -278,7 +284,8 @@ out.misses = misses;
   host.applySnapshot(again);
   g.resnap = [host.quiet(card, r4), host.quiet(new Set(['sensor.p']), r4)];
   delete again['sensor.q']; host.applySnapshot(again);
-  g.resnapGone = host.quiet(card, host.revOf(host.hass) - 1);           // a state gone with it: every card looks
+  { const r5 = host.revOf(host.hass) - 1;                               // a state gone with it: who read it, and a walk, look
+    g.resnapGone = [host.quiet(card, r5), host.quiet(new Set(['sensor.q']), r5), host.quiet(walker, r5)]; }
   // what no card read, and when
   g.ambient = host.ambientIds().includes('sensor.q') && !host.ambientIds().includes('light.a');
   g.outside = sheet.has('sensor.p') && host.ambient.has('sensor.p');    // a sheet's card: its own, and the screen's too

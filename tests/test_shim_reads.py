@@ -176,10 +176,13 @@ def test_a_card_is_told_only_when_something_it_read_has_changed(observed):
     assert g["own"] is False and g["told"] is True                     # its own changed: told, and quiet from there
     assert g["later"] is True                                          # two publishes on
     assert g["recording"] is False                                     # a narrowing pass: every card looks
-    assert g["added"] is False                                         # a state come or gone
+    assert g["added"] is False                                         # a state come: the card that asked for it
+    assert g["walks"] is True and g["has"] is True                     # a look over every id; asking whether one is there
+    assert g["addedOthers"] == [True, False, False]                    # one that never asked is left alone; a walk is told
     assert g["sweep"] is False                                         # fifteen seconds since everyone looked
     assert g["registry"] is False                                      # a registry
-    assert g["resnap"] == [True, False] and g["resnapGone"] is False   # the same states again: only what differs
+    assert g["resnap"] == [True, False]                                # the same states again: only what differs
+    assert g["resnapGone"] == [True, False, False]                     # a state gone: who read it, and a walk
 
 
 def test_what_no_card_reads_is_kept_while_it_is_being_read(observed):

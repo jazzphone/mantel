@@ -266,6 +266,8 @@
       const h = global.__mantel;
       if (!h) return fn();
       const building = h.building, recording = h.recording;
+      // (what the cards at work find in it changes with which states there are: they look again when that does)
+      if (typeof h.walked === 'function') h.walked();
       h.building = true; h.recording = false;
       try { return fn(); } finally { h.building = building; h.recording = recording; }
     },

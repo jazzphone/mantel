@@ -303,6 +303,13 @@ export class Host {
     this._revOf = new Map();
     this._allRev = 0;
     this._fullAt = 0;
+    // A STATE COME OR GONE (2026-12-05, the Kitchen tablet: each page change asks for its page's states, and the
+    // snapshot that brought them was "anything may have changed" -- every card on the screen and beside it told again,
+    // 300-750 ms of a tap that opened a page). An id come or gone is changed at that publish, as one whose state moved:
+    // a card that read it, or asked for it and didn't get it, is told. Only a card that looked over the whole house
+    // (a walk, hkShell.unrecorded, Object.keys of the states: `walks` on its reads) finds something else in any of
+    // them, so it looks again at the last publish that changed which states there are (`_shapeRev`).
+    this._shapeRev = 0;
     this._last = [];                        // the ids the newest publish changed (the common question: quiet since the one before?)
     this._readers = [];
     this._outside = 0;                      // cards at work that are in no page (track)
@@ -440,6 +447,7 @@ export class Host {
         for (const set of this._readers) set.delete(k);
       }
     }
+    this.walked();
     if (b.miss.length && this.onScan) this.onScan(b.miss);
     if (!this._scanSaid) {
       this._scanSaid = true;
@@ -467,6 +475,7 @@ export class Host {
   quiet(set, since) {
     if (this.recording || since < 0 || since < this._allRev) return false;
     if (since >= this._rev) return true;
+    if (set.walks && since < this._shapeRev) return false;
     if (since === this._rev - 1) {
       for (const id of this._last) if (set.has(id)) return false;
       return true;
@@ -477,6 +486,8 @@ export class Host {
   }
   // a publish that may have changed anything: every card looks again
   _full() { this._allRev = this._rev; this._fullAt = Date.now(); }
+  // the cards at work looked over the whole house: what states there are is something they read
+  walked() { for (const set of this._readers) set.walks = true; }
   // THE STATES READ OUTSIDE ANY CARD, LATELY: within the last AMBIENT_REVS publishes, or the last AMBIENT_MS. Both
   // must have passed before one is let go: a quiet house publishes little in a quarter of an hour, a busy one a
   // hundred times a minute, and what reads on a timer of its own (the sky, a screensaver's slide) is neither's.
@@ -523,6 +534,19 @@ export class Host {
         }
         return t[k];
       },
+      // (whether there is one: read as the state itself is -- a card that asked is told when it comes or goes)
+      has(t, k) {
+        if (typeof k === 'string' && !self.building && !(self._burst && self._burst.scan)) {
+          const r = self._readers;
+          for (let i = r.length - 1; i >= 0; i--) r[i].add(k);
+        }
+        return k in t;
+      },
+      // (every id there is: a look over the whole house -- Object.keys, for...in, Object.entries)
+      ownKeys(t) {
+        if (self._readers.length) self.walked();
+        return Reflect.ownKeys(t);
+      },
     });
     this._raw.__rev = this._rev;
     this.hass = this.trace ? this._traced(this._raw, '') : this._raw;
@@ -558,14 +582,14 @@ export class Host {
       const o = next[id] = stateObj(id, s), w = was[id];
       n += 1;
       // (the same states again -- a subscription changed, a socket back -- change only what differs)
+      if (!w || w.last_updated !== o.last_updated || w.state !== o.state) { this._revOf.set(id, rev); last.push(id); }
       if (!w) same = false;
-      else if (w.last_updated !== o.last_updated || w.state !== o.state) { this._revOf.set(id, rev); last.push(id); }
     }
-    if (same) for (const id in was) if (!(id in next)) { same = false; break; }
+    for (const id in was) if (!(id in next)) { same = false; this._revOf.set(id, rev); last.push(id); }
     if (n > this._house) this._house = n;
     this._states = next;
     this._last = last;
-    if (!same) this._full();
+    if (!same) this._shapeRev = rev;
     this._publish(true);
   }
 
@@ -611,12 +635,14 @@ export class Host {
     for (const m of this._diffs.splice(0)) {
       this._applyOne(next, m);
       for (const id in (m.changes || {})) { this._revOf.set(id, rev); last.push(id); }
-      // (a state come or gone: what walks the house finds something else)
-      if ((m.removed && m.removed.length) || (m.added && Object.keys(m.added).length)) shape = true;
+      // (a state come or gone: changed, and what walks the house finds something else)
+      for (const id of m.removed || []) { this._revOf.set(id, rev); last.push(id); shape = true; }
+      for (const id in (m.added || {})) { this._revOf.set(id, rev); last.push(id); shape = true; }
     }
     this._states = next;
     this._last = last;
-    if (shape || Date.now() - this._fullAt >= SWEEP_MS) this._full();
+    if (shape) this._shapeRev = rev;
+    if (Date.now() - this._fullAt >= SWEEP_MS) this._full();
     this._publish(true);
   }
 

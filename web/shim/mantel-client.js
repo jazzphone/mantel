@@ -472,7 +472,7 @@
     }
     GATED.told += 1;
     if (!reads) reads = el.__hkReads = new Set();
-    var had = reads.size;
+    var had = reads.size, walked = !!reads.walks;
     // (MADE AND TOLD BEFORE IT IS PUT ANYWHERE -- every card of a page, as the page is built: where it is a moment
     // later says which it is. Counted at once as read outside any card, a page's states were kept a quarter of an
     // hour after the page was left: 1,252 states after a walk through the Loft's 43 pages, 2026-11-14.)
@@ -482,7 +482,7 @@
     finally {
       el.__hkRev = rev;
       // (what it read, the cards around it read: one of them told is this one told)
-      if (reads.size !== had) up(el, reads);
+      if (reads.size !== had || !!reads.walks !== walked) up(el, reads);
     }
   }
   // A CARD IN A PAGE (the host's views: hkShell.viewTags) is kept for by its page (home.js wanted). One in none -- a
@@ -507,7 +507,7 @@
   function up(el, reads) {
     for (var n = el.parentNode || el.host, i = 0; n && i < 64; n = n.parentNode || n.host, i++) {
       var r = n.__hkReads;
-      if (r && r !== reads) reads.forEach(function (id) { r.add(id); });
+      if (r && r !== reads) { reads.forEach(function (id) { r.add(id); }); if (reads.walks) r.walks = true; }
     }
   }
   // THE LOVELACE ENTRY for a shared card that is not an HkBase (hk-row, hk-control, …).
@@ -522,9 +522,9 @@
       var tracked = function () {
         var el = this, a = arguments, H = global.__mantel;
         if (!H || typeof H.track !== 'function') return rd.apply(el, a);
-        var reads = el.__hkReads || (el.__hkReads = new Set()), had = reads.size;
+        var reads = el.__hkReads || (el.__hkReads = new Set()), had = reads.size, walked = !!reads.walks;
         try { return H.track(reads, function () { return rd.apply(el, a); }, !paged(el)); }
-        finally { if (reads.size !== had) up(el, reads); }
+        finally { if (reads.size !== had || !!reads.walks !== walked) up(el, reads); }
       };
       tracked.__hkTracked = true;
       Ctor.prototype.redraw = tracked;
