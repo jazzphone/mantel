@@ -492,6 +492,17 @@ owner: "The area around it needs to be big enough to tap out of it too"), 1,360 
 (the whole house asked for) 1,760 -> 1,400. Left: each page change still parses its whole narrowed snapshot (~180 KB); a side-scrolling row checks whether it
 scrolls in the frame's first callback (`fitPan`, a layout the frame owed anyway).
 
+**The round after (2026-12-05, the owner: "let's look into all of it!").** The forced layouts named in a page tap (a
+row's `scrollWidth` 150-290 ms, the tab bar's highlight 20-40) were the frame's own layout read first: moved after it,
+the frame's style and layout grew by as much (Slow tablets, "A forced layout moved is not a layout saved"), so they were
+left as they were. What paid: a page made ready beside another kept (Climate's two neighbors were built again at every
+visit to Climate: a revisit 739-782 -> 548-594 ms, Lights after Climate 793 -> 549); on Back to Home the Big Clock
+measured once (it measured five times as it was put back, 45-86 ms) and the Side Pane's size kept (8-15 ms): twelve
+Backs 2,019 -> 1,735 ms; a tile made from one template (0.98 -> 0.46 ms a tile); the dishwasher's kept search no
+longer a whole-house look. The page's twelve taps, each page let go before it came round again, came out even (6,923
+-> 6,907). A narrowed page's next set now comes as only what changed (`delta`: the states added, the ids let go),
+measured once on the house. Scrolling Music, Calendar and Cameras: no frame over 50 ms in ten flicks each.
+
 **WebKit, corrected.** The night survey said the HomeViews and iPhones send no page health: they do (home.js on every
 device) -- only no heap. Since the morning's hotfix the owner's iPad and iPhone app drew their first
 screen in 1.1-2.5 s on most loads, and 7.6-8.8 s over the tunnel just after the build changed (the new build's files

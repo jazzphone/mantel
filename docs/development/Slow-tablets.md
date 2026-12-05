@@ -136,6 +136,10 @@ connections one at a time on Android (LIVE IN TURN: a start's turn ends when its
 draws with OpenGL (Mantel Settings, the tablet, Graphics). A page with many live tiles is checked with fast passes on
 and off it, on the tablet (60 passes, no crash, 2026-12-02); nine play in about 7 s instead of 5.
 
+**A page made ready beside another stays made** (hk-view-host.js hold): let go as soon as it was no longer a neighbor,
+Climate's two neighbors were built again at every visit to Climate (320 ms of each, the Kitchen tablet, 2026-12-05). It is
+kept as a page seen, the least recent, while Home and the last four leave room.
+
 **A card is toned once it is placed.** Flat's ~80 tokens go on a card in one `cssText` (60 cards' tokens by
 `setProperty` were 74 ms on the Kitchen tablet, by `cssText` 17), and only once the card is in the document: before
 that it doesn't know whether it is inside another card, and every block of a grid took the tokens and gave them back as
@@ -191,6 +195,11 @@ two switches touch the same thing, a footer says so (Motion's names the Backgrou
   `AdbControl`, then `adb forward` to `webview_devtools_remote_<pid>`), and `FILES --ez on false` lets a DevTools
   `Fetch` answer a changed file in place of the app's own copy: a before and after on the tablet with no release. Put
   both back after.
+- **A forced layout moved is not a layout saved.** A read that lays the page out early in a frame (a
+  `requestAnimationFrame`) shows in the long animation frame as that script's "forced" time; read after the frame's own
+  layout instead (a ResizeObserver), the same work shows as the frame's style and layout. On the Kitchen tablet
+  (2026-12-05) moving a row's `scrollWidth` read and the tab bar's highlight read took 311 ms of "forced" off a tap to
+  Climate and put 291 on the frame's own layout: no gain, and reverted. Judge a change by the frame's whole duration.
 - **One number at the edge is noise.** Three runs each, old against new.
 - **A tracer changes the landing.** Under Chromium's tracing the swipe's landing came out at 2-3 ms, six times of six;
   without it, 95-160 ms every time (2026-12-04). Find the cost with the page's own long animation frames and by timing
