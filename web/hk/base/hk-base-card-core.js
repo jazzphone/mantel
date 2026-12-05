@@ -248,8 +248,9 @@
     function flatTone(el) {
       // (A CARD NOT PUT ANYWHERE YET doesn't know whether it is inside another (place, at connect): toned then, every
       // block of a grid took Flat's ~80 tokens and gave them back as it went in -- the page's cards are made and told
-      // before they are put in. Its connectedCallback tones it, 2026-12-05.)
-      if (el.isConnected === false && el._hkNested === undefined) return;
+      // before they are put in. Its connectedCallback tones it, 2026-12-05 -- an HkBase's does; any other surface, an
+      // overlay toned before it goes on the page, is toned now as before.)
+      if (el.isConnected === false && el._hkNested === undefined && el instanceof HkBase) return;
       var a = renderingAt(el);
       var key = a.flat ? (el._hkFlatKind === 'music' ? 'dark' : bareGround(el) || a.theme) : '';
       var own = !!key && (!el._hkNested || !!el._hkFlatKind);
