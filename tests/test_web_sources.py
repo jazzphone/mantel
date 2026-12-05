@@ -216,14 +216,39 @@ var tries = 0;
     assert got["timers"] == [1000]                                       # after a pause that grows
 
 
+def _split_inputs(path: Path) -> str:
+    """Everything split_js.py --check reads for one manifest, as one hash: its shell, its parts, the manifest, the split
+    tools, the types tsc is given and TypeScript's own version."""
+    import hashlib
+    man = _manifest(path)
+    files = [path, ROOT / man["shell"]] + sorted((ROOT / man["folder"]).glob("*.js"))
+    files += sorted((ROOT / "tools").glob("split_js*")) + sorted((ROOT / "tools/typecheck/types").glob("*.d.ts"))
+    files += [ROOT / "tools/typecheck/node_modules/typescript/package.json"]
+    h = hashlib.sha256()
+    for f in files:
+        if f.is_file():
+            h.update(f.relative_to(ROOT).as_posix().encode() + b"\0" + f.read_bytes() + b"\0")
+    return h.hexdigest()[:24]
+
+
 def test_the_split_still_agrees_with_its_manifest(path):
     """tools/split_js.py --check on a split tree: the files are where the manifest says, the kit's takes and hand-backs match,
-    and tsc finds no name a part cannot see (the proof of the move itself was made when the split was run)."""
+    and tsc finds no name a part cannot see (the proof of the move itself was made when the split was run).
+    A PASS IS KEPT for what it read (2026-12-05: these checks were ~150 s of the suite's workers, the suite past its 240 s
+    in `full`): .ci/split-check/<name>-<hash of the shell, its parts, the manifest, the split tools, the types, TypeScript>;
+    any of them changed, it runs again."""
     if shutil.which("node") is None or not (ROOT / "tools/typecheck/node_modules/typescript/package.json").is_file():
         pytest.skip("node or TypeScript (tools/typecheck) not installed")
+    mark = ROOT / ".ci/split-check" / f"{path.stem}-{_split_inputs(path)}"
+    if mark.is_file():
+        return
     run = subprocess.run([sys.executable, str(ROOT / "tools/split_js.py"), path.stem, "--check"],
                          capture_output=True, text=True, timeout=300)
     assert run.returncode == 0, run.stdout + run.stderr
+    mark.parent.mkdir(parents=True, exist_ok=True)
+    for old in mark.parent.glob(f"{path.stem}-*"):
+        old.unlink()
+    mark.write_text("passed\n")
 
 
 def test_a_shell_evaluated_twice_before_its_parts_arrive_runs_them_once(path, tmp_path):
