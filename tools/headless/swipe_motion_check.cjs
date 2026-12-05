@@ -139,7 +139,9 @@ async function open(browser, screen, o = {}) {
   return t;
 }
 // the page beside this one is ready: a real page in the slot (the point of the swipe's quiet-moment work), or give up and let the section say so
-async function ready(t) { await t.page.waitForFunction(() => { const s = hkPageSwipe._.state(); return !s.G && !s.A && !s.L && __m.pagesOf().length >= 2 && __m.pagesOf().length <= 3; }, null,
+// (a page two away parked in the slot is not one of its neighbors: hk-pageswipe.js stow)
+async function ready(t) { await t.page.waitForFunction(() => { const s = hkPageSwipe._.state(), parked = ((s.ST && s.ST.spare) || []).filter(o => o.stowed).length,
+  n = __m.pagesOf().length - parked; return !s.G && !s.A && !s.L && n >= 2 && n <= 3; }, null,
   { timeout: 15000 }).catch(() => {}); await sleep(400); }
 const close = async (t, name) => { assert.deepEqual(t.errors, [], name + ': no page or console errors'); await t.ctx.close(); };
 const spot = (t, dir) => t.page.evaluate(xf => __m.spot(xf), dir < 0 ? 0.65 : 0.35);
