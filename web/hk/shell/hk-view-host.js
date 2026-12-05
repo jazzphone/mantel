@@ -1536,7 +1536,15 @@
       heldT = 0;
       if (!held.length) return;
       if (heldBusy) { feedHeldSoon(); return; }
-      held.forEach(function (entry) { if (entry !== cur && !entry.parked && entry.fed !== client) feedEntry(entry, client); });
+      // (ONE A TASK: both neighbors in one were a long frame, 82 ms on the Kitchen tablet as a page came back, 2026-12-05;
+      // the next in the next idle moment)
+      var due = held.filter(function (entry) { return entry !== cur && !entry.parked && entry.fed !== client; });
+      if (!due.length) return;
+      feedEntry(due[0], client);
+      if (due.length > 1) {
+        if (typeof global.requestIdleCallback === 'function') global.requestIdleCallback(feedHeld, { timeout: 1000 });
+        else later(feedHeld, 0);
+      }
     }
     function feedHeldSoon() {
       if (heldT || !held.some(function (entry) { return !entry.parked; })) return;
