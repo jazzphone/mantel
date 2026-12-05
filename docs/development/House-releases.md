@@ -1752,3 +1752,17 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   2.2 GHz. The app's GraphicsTest restart case fails on 0.1.27's commit too (not this change).
 - Healthy within a minute (strict health 200); Mantel Link and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%;
   go2rtc still UDP-only (by hand). The Kitchen Tablet reloaded over DevTools onto build ce454a3f.
+
+## Hotfix 0.1.171-main.f318879c3 (2026-12-05)
+
+- The owner: "Yeah that would be great!" (the round after taps and sheets). Over `0.1.171-main.637a14fb8` (read from
+  `docker ps` first; nothing else on main since): cfdf19aa a narrowed page's next set of states comes as only what
+  changed (`delta`: the server's view.select_delta, the page's applyDelta); a687cd62 Back to Home measures less (the
+  Big Clock once, the Side Pane's size kept); eab6da20 a page made ready beside another stays made; c55b97e4 a tile from
+  one template; 812f4a8a a kept search is no card's whole-house look. `tools/ci.py full` 98/99 on 812f4a8a, the
+  side-pane check fixed before the commit and then 3/3; quick on f318879c.
+- Measured on the house, the Kitchen Tablet: sixteen page changes (Climate, Lights, Weather, Energy and Back, twice)
+  brought 84 KB of snapshots against 4,301 KB with the page's code before (served over DevTools, same server), the page's
+  time on them 184 ms against 289.
+- Healthy within a minute (strict health 200); Mantel Link and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%;
+  go2rtc still UDP-only (by hand). The Kitchen Tablet reloaded over DevTools onto build b3962895.

@@ -500,8 +500,9 @@ visit to Climate: a revisit 739-782 -> 548-594 ms, Lights after Climate 793 -> 5
 measured once (it measured five times as it was put back, 45-86 ms) and the Side Pane's size kept (8-15 ms): twelve
 Backs 2,019 -> 1,735 ms; a tile made from one template (0.98 -> 0.46 ms a tile); the dishwasher's kept search no
 longer a whole-house look. The page's twelve taps, each page let go before it came round again, came out even (6,923
--> 6,907). A narrowed page's next set now comes as only what changed (`delta`: the states added, the ids let go),
-measured once on the house. Scrolling Music, Calendar and Cameras: no frame over 50 ms in ten flicks each.
+-> 6,907). A narrowed page's next set now comes as only what changed (`delta`: the states added, the ids let go):
+on the house, sixteen page changes brought 84 KB of snapshots against 4,301 KB, the page's time on them 184 ms against
+289. Scrolling Music, Calendar and Cameras: no frame over 50 ms in ten flicks each.
 
 **WebKit, corrected.** The night survey said the HomeViews and iPhones send no page health: they do (home.js on every
 device) -- only no heap. Since the morning's hotfix the owner's iPad and iPhone app drew their first
