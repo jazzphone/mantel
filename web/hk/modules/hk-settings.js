@@ -521,9 +521,17 @@
     return (v === null || v === undefined) ? fallback : v;
   }
 
+  // WHAT THE SETTINGS ARE, AS ONE SHORT TEXT (2026-12-05): the same across loads while the settings are (`version` counts
+  // changes within a load) -- for what is kept from one load to the next and must be let go when they change (the Home sheet)
+  function digestOf(text) {
+    var h = 5381;
+    for (var i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0;
+    return h.toString(36) + '.' + text.length.toString(36);
+  }
   function apply(payload) {
-    var next = merge(payload);
-    var changed = JSON.stringify(next) !== JSON.stringify(cur);
+    var next = merge(payload), nj = JSON.stringify(next);
+    var changed = nj !== JSON.stringify(cur);
+    state.digest = digestOf(nj);
     cur = next;
     state.live = true;
     state.configured = !!(payload && payload.configured);
@@ -765,6 +773,8 @@
       reportSeen: reportSeen,
       lovelacePanel: lovelacePanel,
       get version() { return state.version; },
+      // the settings' own digest (digestOf), once a server's answer is in: null before
+      get digest() { return state.digest || null; },
       get live() { return state.live; },
       // Whether the integration has a config entry (null until it answers).
       get configured() { return state.configured; },

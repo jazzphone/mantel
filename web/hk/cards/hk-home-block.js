@@ -193,6 +193,40 @@
       BUILT.out = out;
       return out;
     }
+    // WHAT IT DREW, KEPT FROM ONE LOAD TO THE NEXT (2026-12-05, the Kitchen tablet: the first opening after each load asked
+    // for the whole house again, ~1.4 MB and ~400 ms): under the registry the server says this page holds, the settings'
+    // own digest and the build -- any of them changed, it is worked out from the whole house as before. A host that names
+    // no registry (Home Assistant's) keeps nothing.
+    function keptKey() { return 'hk-home-sheet:' + dash(); }
+    function keptPrint() {
+      var R = window.__mantelRegistryDigest, HS = window.hkSettings, reg = R ? R() : null, set = HS && HS.digest;
+      var build = window.hkV ? String(window.hkV('a.js')).split('v=')[1] || '' : '';
+      return reg && set ? reg + '|' + set + '|' + build : null;
+    }
+    function keptLoad() {
+      var fp = keptPrint();
+      if (!fp) return null;
+      try { var k = JSON.parse(window.localStorage.getItem(keptKey()) || 'null'); return k && k.fp === fp && k.out ? k : null; } catch (e) { return null; }
+    }
+    function keptSave(out, reads) {
+      var fp = keptPrint();
+      if (!fp || !out) return;
+      try { var t = JSON.stringify({ fp: fp, out: out, reads: reads || [] }); if (t.length < 600000) window.localStorage.setItem(keptKey(), t); } catch (e) { /* full, or private */ }
+    }
+    // ...and what its cards read as they drew (a host that takes reads down: Mantel's __hkReads), kept with it: a scenes row
+    // picks its scenes from the house's, which no config names -- asked for by the names alone, it drew two of four
+    function readsOf(root) {
+      var seen = {};
+      (function walk(n) {
+        if (!n) return;
+        var r = n.__hkReads;
+        if (r && typeof r.forEach === 'function') r.forEach(function (id) { seen[id] = 1; });
+        var kids = n.children || [];
+        for (var i = 0; i < kids.length; i++) walk(kids[i]);
+        if (n.shadowRoot) walk(n.shadowRoot);
+      })(root);
+      return Object.keys(seen);
+    }
     function houseName(client) {
       var cfg = (client && client.config) || {};
       return cfg.location_name || 'Home';
@@ -339,6 +373,11 @@
       }
       disconnectedCallback() {
         super.disconnectedCallback();
+        // (closed, drawn from the whole house this load: what its cards read is kept with the drawing for the next load)
+        if (BUILT.out && BUILT.whole && BUILT.whole === BUILT.key && this._built && this._at === 'home') {
+          var rd = readsOf(this._root);
+          if (rd.length) { BUILT.reads = rd; keptSave(BUILT.out, rd); }
+        }
         this._asked = false;              // (opened again: the whole house asked for again)
         this._wait = false;
         if (this._ro) { this._ro.disconnect(); this._ro = null; }
@@ -367,9 +406,14 @@
       _askWhole() {
         var SH = window.hkShell, asked = null, self = this, c = this.client;
         var key = c ? keyOf(c) : null, had = !!key && BUILT.whole === key && BUILT.key === key && !!BUILT.out;
+        // (the last load's, while what it was worked out from is the same: drawn from at once, its states asked for)
+        var kept = !had && key ? keptLoad() : null;
+        if (kept) { BUILT.key = key; BUILT.whole = key; BUILT.out = kept.out; BUILT.count = Infinity; BUILT.reads = kept.reads || []; had = true; }
         // (the states of what it drew, read off what it drew as it stands now)
-        if (SH && typeof SH.wholeHouse === 'function') { try { asked = had ? SH.wholeHouse(idsOf(BUILT.out)) : SH.wholeHouse(); } catch (e) { asked = null; } }
-        var whole = function () { if (!had && self.client) { built(self.client); BUILT.whole = BUILT.key; } };
+        if (SH && typeof SH.wholeHouse === 'function') {
+          try { asked = had ? SH.wholeHouse(idsOf(BUILT.out).concat(BUILT.reads || [])) : SH.wholeHouse(); } catch (e) { asked = null; }
+        }
+        var whole = function () { if (!had && self.client) { built(self.client); BUILT.whole = BUILT.key; keptSave(BUILT.out); } };
         if (!asked || typeof asked.then !== 'function') { if (asked === true) whole(); return; }
         var turn = this._whole = (this._whole || 0) + 1, go = function () {
           if (self._whole !== turn || !self._wait) return;

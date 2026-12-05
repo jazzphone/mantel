@@ -99,7 +99,9 @@ const host = new Host({
 host.installLookups();
 // an area renamed in Home Assistant reaches this page without a reload (before the first subscribe: the snapshot
 // says which registry this page may see)
-followRegistry(hub, host, mantelUrl('/api/registry'), registryDigest);
+const registryFollowed = followRegistry(hub, host, mantelUrl('/api/registry'), registryDigest);
+// (the registry this page holds, as the server names it: what is kept across loads keys on it -- the Home sheet's)
+window.__mantelRegistryDigest = () => registryFollowed.digest;
 hostForCaps = host;
 if (hub.commandsEnabled()) host._publish();     // capabilities came before the host: new clients now act
 window.hkMantelShell.install(host);
