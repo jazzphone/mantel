@@ -511,8 +511,38 @@ drainPromises();
 P.plan();
 drainPromises();
 delete window.hkSettings.lookAt;
-ok('...the page two away is let go, the next made ready', made.home.parentNode !== slot && heldNow.indexOf(made.home) < 0 && made.security.parentNode === slot,
-  [made.home.parentNode === slot, warmAsked.join()]);
+// (TWO AWAY, PARKED, 2026-12-04: taken out of the document, every card of it was attached again as it came back beside the
+// page -- 40-55 ms of a swipe on the Kitchen tablet)
+ok('...the page two away stays where it waited, parked: the host keeps it unfed, no layer of its own; the next made ready',
+   made.home.parentNode === slot && heldNow.indexOf(made.home) >= 0 && !made.home.style.getPropertyValue('will-change') && made.home.hasAttribute('inert') &&
+   P._.state().ST.spare.length === 1 && P._.state().ST.spare[0].el === made.home && made.security.parentNode === slot,
+  [made.home.parentNode === slot, heldNow.indexOf(made.home), warmAsked.join()]);
+(function () {
+  var holds = [], peeks = [], adds = 0, holdWas = stub.hold, peekWas = stub.peek, addWas = slot.appendChild;
+  stub.hold = function (el, on, stay) { holds.push((el.__name || '?') + ':' + on); return holdWas(el, on, stay); };
+  stub.peek = function (seg, fresh) { peeks.push(seg + (fresh ? '!' : '')); return null; };
+  slot.appendChild = function (n) { if (n === made.home) adds++; return addWas.call(slot, n); };
+  ok('...parked as the host\'s own \'park\' (kept, not fed)', true);
+  // back toward it: the page it parked comes back beside the page from where it waited
+  fire('pointerdown', ev(300, 400, path(made.climate)));
+  fire('pointermove', ev(310, 400, path(made.climate)));
+  fire('pointermove', ev(1000, 400, path(made.climate)));
+  fire('pointerup', ev(1010, 400, path(made.climate)));
+  run(); drainPromises(); P.plan(); drainPromises();
+  ok('a swipe back: the parked page is beside it again, from where it waited -- not put in the document again -- held and fed the newest',
+     location.pathname === '/dashboard-hall/lights' && made.home.parentNode === slot && adds === 0 && holds.indexOf('home:true') >= 0 &&
+     peeks.indexOf('0!') >= 0 && made.home.style.getPropertyValue('will-change') === 'transform', [location.pathname, adds, holds.join(), peeks.join()]);
+  ok('...and the page beyond the other side now waits two away, parked in its turn', made.security.parentNode === slot && heldNow.indexOf(made.security) >= 0 &&
+     P._.state().ST.spare.some(function (o) { return o.el === made.security && o.stowed; }));
+  // ...and on again, as the tests below expect it
+  fire('pointerdown', ev(600, 400, path(made.lights)));
+  fire('pointermove', ev(590, 400, path(made.lights)));
+  fire('pointermove', ev(100, 400, path(made.lights)));
+  fire('pointerup', ev(90, 400, path(made.lights)));
+  run(); drainPromises(); P.plan(); drainPromises();
+  stub.hold = holdWas; stub.peek = peekWas; slot.appendChild = addWas;
+  ok('...on again to the page after it', location.pathname === '/dashboard-hall/climate' && made.security.parentNode === slot && made.home.parentNode === slot, location.pathname);
+})();
 // a tab tap to the page beside it
 navTo = [];
 window.hkShell.navigate('/dashboard-hall/security');

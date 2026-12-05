@@ -94,7 +94,9 @@ The hitch people feel in a swipe is the task that ends it, not the drag ([Motion
   each reading layout between another's writes made one landing 220 ms of script (at 4x CPU).
 - **Nothing is written on the root at a landing.** An attribute, a class or a style on `<html>` or `<body>` restyles
   every element (about 60 ms a pass on the slowest tablet). Write it on the nearest element that needs it, and never
-  read the root's computed style for a value someone writes inline there.
+  read the root's computed style for a value someone writes inline there. A custom property costs that whether or not
+  anything reads it: the Side Pane's band height on `<html>` was 40-45 ms of every landing on Home on the Kitchen tablet
+  (2026-12-04); it is `hkSidePane.published()` now, written into the one rule that reads it.
 - **Blocking touches is not free.** `pointer-events: none` on a page was a layout of its own, `inert` 12 ms;
   `hk-pageswipe.js` `untouched()` says when neither is set.
 - **Under a finger nothing is mounted, built or measured** (Motion's rule 1), and the hub's updates are held until the
@@ -102,8 +104,10 @@ The hitch people feel in a swipe is the task that ends it, not the drag ([Motion
 
 ## A card beside the screen
 
-The pages either side of the one shown stay attached, off the stage (`data-hk-offstage`, inert). So "connected" is not
-"on the screen". A card with an effect outside itself when it connects (a pop-up, a sound, a timer, a full-screen
+The pages either side of the one shown stay attached, off the stage (`data-hk-offstage`, inert), and so does a page two
+away once it has been beside it: parked, not fed until it is beside the page again (`hk-pageswipe.js` `stow`,
+2026-12-04; put back in the document, every card of the Weather page was attached again, 40-55 ms of a swipe on the
+Kitchen tablet). So "connected" is not "on the screen". A card with an effect outside itself when it connects (a pop-up, a sound, a timer, a full-screen
 layer) listens for the stage (`hk-swipe-left`, `hk-swipe-landed`) or checks `data-hk-offstage`, as `hk-popup.js` does.
 A live camera is one: on the Kitchen tablet the Cameras page beside Music played nine streams nobody saw, a whole core
 of its processor (2026-12-01). A live tile asks for its stream when its IntersectionObserver says it is on the screen,

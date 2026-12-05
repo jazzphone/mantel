@@ -1520,10 +1520,10 @@
       heldT = 0;
       if (!held.length) return;
       if (heldBusy) { feedHeldSoon(); return; }
-      held.forEach(function (entry) { if (entry !== cur && entry.fed !== client) feedEntry(entry, client); });
+      held.forEach(function (entry) { if (entry !== cur && !entry.parked && entry.fed !== client) feedEntry(entry, client); });
     }
     function feedHeldSoon() {
-      if (heldT || !held.length) return;
+      if (heldT || !held.some(function (entry) { return !entry.parked; })) return;
       heldT = later(function () {
         if (typeof global.requestIdleCallback === 'function') global.requestIdleCallback(feedHeld, { timeout: 1000 });
         else feedHeld();
@@ -1569,6 +1569,9 @@
     // HELD IN THE SLOT beside the view shown (on), or let go (off): kept through a show() and letGo(), off the page's
     // business while it waits (OFFSTAGE: says nothing to the sky, the bar or the Side Pane), told it is on stage as it
     // is shown. A view let go that isn't the one shown leaves the slot (`stay`: it is about to be shown).
+    // ...OR PARKED ('park', 2026-12-04): kept in the slot as a held view is, but not fed -- a page two away from the one
+    // shown, which a swipe can't reach before it is held again (fed then: peek's `fresh`). Taken out of the document,
+    // every card of it was attached again when it came back beside the page: 40-55 ms on the Kitchen tablet.
     function hold(el, on, stay) {
       var entry = null;
       Object.keys(cache).forEach(function (k) { if (cache[k].el === el) entry = cache[k]; });
@@ -1577,10 +1580,12 @@
       var at = held.indexOf(entry);
       if (on) {
         if (at < 0) held.push(entry);
+        entry.parked = on === 'park';
         offStage(el);
         feedHeldSoon();
         return true;
       }
+      entry.parked = false;
       if (at >= 0) held.splice(at, 1);
       if (!stay && entry !== cur && el.parentNode === slot) { slot.removeChild(el); onStage(el, true); }
       return true;

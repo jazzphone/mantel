@@ -478,6 +478,28 @@
     return N.dir > 0 ? Math.max(0, W + gap - l) : Math.min(0, -gap - (l + (N.width || 0)));
   }
   function rest(st, N) { setX(N.el, (N.off || 0) + park(N), st.base); }
+  // a page let go two away from the one shown, kept where it waits (plan); not in a car's browser, short of memory (keeps)
+  function stowable(st, items, at, o) {
+    var i = -1, H = host();
+    (items || []).forEach(function (it, k) { if (i < 0 && it && o.item && it.path === o.item.path) i = k; });
+    return i >= 0 && Math.abs(i - at) === 2 && keeps() && !!(H && H.hold) && o.el.parentNode === st.view.parentNode;
+  }
+  function stow(st, o) {
+    if (o.stowed) return;
+    o.stowed = true;
+    unground(o.ground);
+    o.ground = null;
+    o.el.style.removeProperty('will-change');
+    var H = host();
+    if (H && H.hold) H.hold(o.el, 'park');
+  }
+  function unstow(o) {
+    o.stowed = false;
+    var H = host();
+    if (H && H.hold) H.hold(o.el, true);
+    // (it missed the house while parked: the newest now, as a page made ready is -- hk-view-host.js peek's `fresh`)
+    if (H && H.peek && o.item) { try { H.peek(viewSeg(o.item.path), true); } catch (e) { /* fed by the host's next round */ } }
+  }
 
   // ITS OWN LOOK beside the page (hkSettings.lookAt): the Calendar waiting beside the Pages screen wears Blur where the
   // Pages screen is Bright Glass (Home Only), so it lands looking as it will stay. Every page in the slot wears its
@@ -501,13 +523,15 @@
   function adopt(st, dir, item, p) {
     var parent = st.view.parentNode;
     if (!parent) return null;
-    // (one let go a moment ago and not yet out: it is still in its place, and still knows what it wore)
+    // (one let go a moment ago and not yet out -- or parked two pages away: it is still in its place, and still knows what
+    // it wore)
     var kept = p ? (st.spare || []).filter(function (o) { return o.el === p.el; })[0] : null;
     if (kept) {
       st.spare.splice(st.spare.indexOf(kept), 1);
       kept.item = item;
       kept.dir = dir;
       st.nb[dir] = kept;
+      if (kept.stowed) unstow(kept);
       if (kept.el.swipeEnter) { try { kept.el.swipeEnter(dir); } catch (e) { /* its own */ } }
       place(st, kept);
       if (kept.real) wearLook(kept.el, item.path);
@@ -602,8 +626,18 @@
       if (o) { adopt(st, dir, item, { el: o.el }); return; }
       makeReady(st, dir, item);
     });
-    (st.spare || []).forEach(drop);
-    st.spare = [];
+    // TWO PAGES AWAY, PARKED (2026-12-04, the Kitchen tablet): a page let go from beside this one stays in the slot where
+    // it waited, its cards attached, while it is the page after a neighbor -- the page a swipe there makes ready next.
+    // Taken out of the document and put back, every card of it was attached again: 40-55 ms of each swipe from Home to
+    // the Pages screen (the Weather page beyond it), and its layout after. Parked it is out of sight and out of the
+    // page's business as a neighbor is, without the layer a neighbor rests in, and not fed (hk-view-host.js hold 'park':
+    // fed as it is held again). Any other page let go leaves, as do these when the stage goes (retire) -- a tab, Back,
+    // the idle return -- or the host lets the page go (KEEP_RECENT).
+    st.spare = (st.spare || []).filter(function (o) {
+      if (o.real && stowable(st, items, nb.at, o)) { stow(st, o); return true; }
+      drop(o);
+      return false;
+    });
     groundKnown(st.view, true);
     relook(st);
     layer(st.view);

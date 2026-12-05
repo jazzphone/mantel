@@ -424,6 +424,22 @@ settle().then(function () {
       return vh.show('p6');
     }).then(function (p6) {
       ok('...p6 comes back as the same element', p6 === els.p6);
+      // PARKED (2026-12-04, hk-pageswipe.js stow): a page two away from the one shown, kept in the slot as a held page is
+      // -- never let go by the pages shown after it -- but not fed until it is held again (peek's `fresh` then)
+      return vh.warm('p1');
+    }).then(function (p) {
+      var el = p.el;
+      slot.appendChild(el);
+      ok('hold(el, \'park\'): kept as a held page is', vh.hold(el, 'park') === true && el.hasAttribute('data-hk-offstage'));
+      return visit('p2').then(function () { return visit('p3'); }).then(function () { return visit('p4'); }).then(function () { return visit('p5'); })
+        .then(function () { return visit('p7'); }).then(function () {
+          ok('...never let go by the pages shown after it', vh.cached().indexOf('p1') >= 0 && el.parentNode === slot, vh.cached());
+          var newer = window.hkHostClient.from(house({ 'light.a': { entity_id: 'light.a', state: 'off', attributes: {} } }));
+          vh.setClient(newer);
+          var again = vh.peek('p1', true);
+          ok('...and given the newest as it comes back beside the page (peek fresh)', again && again.el === el && el.cards[0].got === newer);
+          ok('held again, it is a neighbor as before; let go, it leaves', vh.hold(el, true) === true && vh.hold(el, false) === true && el.parentNode !== slot);
+        });
     });
 }).then(function () {
   // OPENS ON (the Pages screen marked `opens`, hk-strategy-energy.js pagesScreen): a screen opened on Home lands there, its
