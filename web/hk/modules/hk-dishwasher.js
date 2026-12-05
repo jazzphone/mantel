@@ -97,7 +97,7 @@
     // look -- every tile the generated pages asked for, 2026-12-01 -- while a later batch of states may still bring one)
     if (memo.list && !memo.list.length && memo.ents === ents && memo.devs === devs && memo.states === states && ents && states) return memo.list;
     var shell = global.hkShell, list = shell && typeof shell.unrecorded === 'function'
-      ? shell.unrecorded(function () { return found(client); }) || [] : found(client);
+      ? shell.unrecorded(function () { return found(client); }, true) || [] : found(client);   // (kept, above: no walk of a card's)
     memo = { ents: ents, devs: devs, states: states, list: list };
     return list;
   }

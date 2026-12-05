@@ -157,7 +157,7 @@
     // A LOOK OVER THE WHOLE HOUSE THAT IS NO SCREEN'S NEED: unrecorded(fn) runs fn, whose reads of the
     // client's states (a discovery scan: Laundry's, every entity) a host that keeps only what a screen
     // reads does not count as the screen's. Home Assistant keeps every state anyway: fn, as it is.
-    unrecorded: function (fn) { return fn(); },
+    unrecorded: function (fn) { return fn(); },          // (`kept`, a second argument: no matter here)
     // THE WHOLE HOUSE, ASKED FOR ON PURPOSE: something about to decide what to draw from every state there is (the Home
     // sheet: every room's accessories) says so. The answer is true when they are at hand, or a promise of when they
     // will be: a host that keeps only what a screen reads fetches the rest, and lets it go again afterwards. Home

@@ -262,12 +262,13 @@
     // only what its surfaces read (home.js), and one scan that read every state kept the whole house -- the
     // Loft's screen took every update of 4,518 entities (2026-11-12). What the scan finds is read again by the
     // tiles and chips that show it, and kept.
-    unrecorded: (fn) => {
+    // (`kept`: what it finds is kept by the caller for the registry it was found in -- a dishwasher's sensors -- so which
+    // states there are is no read of the cards at work; any other look is, and they look again when it changes)
+    unrecorded: (fn, kept) => {
       const h = global.__mantel;
       if (!h) return fn();
       const building = h.building, recording = h.recording;
-      // (what the cards at work find in it changes with which states there are: they look again when that does)
-      if (typeof h.walked === 'function') h.walked();
+      if (!kept && typeof h.walked === 'function') h.walked();
       h.building = true; h.recording = false;
       try { return fn(); } finally { h.building = building; h.recording = recording; }
     },

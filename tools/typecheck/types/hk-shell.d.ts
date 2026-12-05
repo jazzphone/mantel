@@ -86,7 +86,7 @@ interface HkShellMethods {
   /** A Kiosk App's name as this host says it (HK's "Tablet App", android_app: Mantel's own app), null for HK's own. */
   kioskAppName(id: string): string | null;
   /** Runs `fn`; its reads of the client's states (a whole-house discovery scan) are no screen's need. */
-  unrecorded<T>(fn: () => T): T;
+  unrecorded<T>(fn: () => T, kept?: boolean): T;
   /** The whole house's states are here (true), or will be (a promise): a host that keeps only what a screen reads
    *  fetches the rest. `ids`: what the asker drew the last time it had the whole house -- enough to bring those. */
   wholeHouse(ids?: string[]): true | Promise<boolean>;
