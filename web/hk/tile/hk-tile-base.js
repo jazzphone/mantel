@@ -39,6 +39,30 @@
     // ------------------------------------------------------------- base tile
     var PRESS_MS = 1500;                 // a momentary tile's light after a tap
 
+    // A TILE'S INSIDES, made once and copied for every tile (HkTileBase._render). The room line comes AFTER the label in
+    // DOM order: grid-area puts it on the top row regardless, so the card's text reads "Front Door / Locked / Living
+    // Room", the accessory first.
+    var TILE_HTML =
+      '<hk-plate class="card" data-hk-role="card">' +
+      '  <div class="grid">' +
+      '    <div class="well" data-hk-role="well"><hk-state-icon class="icon" data-hk-role="icon"></hk-state-icon></div>' +
+      '    <div class="name" data-hk-role="name"></div>' +
+      '    <div class="label" data-hk-role="label"></div>' +
+      '    <div class="room"></div>' +
+      '  </div>' +
+      '</hk-plate>';
+    var TILE_TPL = null;
+    // the tile's insides, into `root`: a copy of the template (a page without templates or importNode, the markup)
+    function tileInto(root) {
+      if (TILE_TPL === null) {
+        var t = document.createElement('template');
+        t.innerHTML = TILE_HTML;
+        TILE_TPL = t.content && typeof document.importNode === 'function' ? t : false;
+      }
+      if (TILE_TPL) { root.innerHTML = ''; root.appendChild(document.importNode(TILE_TPL.content, true)); }
+      else root.innerHTML = TILE_HTML;
+    }
+
     class HkTileBase extends HkBase {
       // A MOMENTARY ACCESSORY LIGHTS WHEN TAPPED (2026-09-30). A button -- a
       // computer's Wake on LAN, an input_button -- has no on or off: its state
@@ -310,18 +334,9 @@
         if (lv && cs === 'W' && lv.what === 'volume') lv = null;
 
         if (!this._built) {
-          this._root.innerHTML =
-            '<hk-plate class="card" data-hk-role="card">' +
-            '  <div class="grid">' +
-            '    <div class="well" data-hk-role="well"><hk-state-icon class="icon" data-hk-role="icon"></hk-state-icon></div>' +
-            '    <div class="name" data-hk-role="name"></div>' +
-            '    <div class="label" data-hk-role="label"></div>' +
-            // AFTER the label in DOM order. grid-area puts it on the top row
-            // regardless, so this is free -- and the card's text then reads
-            // "Front Door / Locked / Living Room", the accessory first.
-            '    <div class="room"></div>' +
-            '  </div>' +
-            '</hk-plate>';
+          // (a copy of one template, not the markup parsed again for every tile: 0.46 ms a tile on the Kitchen tablet
+          // against 0.98, 2026-12-05 -- a page has 60-120. importNode makes them in this document, its elements upgraded)
+          tileInto(this._root);
           this._els = {
             card: this._root.querySelector('.card'),
             grid: this._root.querySelector('.grid'),
