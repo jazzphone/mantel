@@ -113,16 +113,24 @@
   // changes -- 183 ms on that tablet, past the three treated pictures the sky keeps. The last picture read is kept
   // here (its pixels, and for the tinted looks each pixel's brightness, as pixels() works it out), so another
   // color is one lookup a pixel: 29 ms there. Exactly what pixels() writes (tests/test_flatimage.js holds it).
-  var SRC = null;
+  // (BY ITS ADDRESS AND SIZE, the last two: the sky draws the same landscape from a new image element, and a kept picture
+  // asked for by its element was read back again at a page's first visit -- 102 ms on the Kitchen tablet, 2026-12-05.
+  // A picture with no address -- a canvas, a blob read once -- by its element, as before)
+  var SRCS = [];
   var LE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
   function source(image, w, h) {
-    var key = (image.currentSrc || image.src || '') + '|' + w + 'x' + h;
-    if (SRC && SRC.key === key && SRC.image === image) return SRC;
+    var url = image.currentSrc || image.src || '', key = url + '|' + w + 'x' + h;
+    for (var i = 0; i < SRCS.length; i++) {
+      var k = SRCS[i];
+      if (k.key === key && (url ? true : k.image === image)) { if (i) { SRCS.splice(i, 1); SRCS.unshift(k); } return k; }
+    }
     var c = document.createElement('canvas'); c.width = w; c.height = h;
     var x = c.getContext('2d', { willReadFrequently: true });
     x.drawImage(image, 0, 0, w, h);
-    SRC = { key: key, image: image, w: w, h: h, data: x.getImageData(0, 0, w, h).data, lum: null, opaque: null };
-    return SRC;
+    var S = { key: key, image: image, w: w, h: h, data: x.getImageData(0, 0, w, h).data, lum: null, opaque: null };
+    SRCS.unshift(S);
+    if (SRCS.length > 2) SRCS.length = 2;
+    return S;
   }
   // `out` (RGBA bytes) from the kept picture `S` in this look and color
   function treat(out, S, look, color) {
