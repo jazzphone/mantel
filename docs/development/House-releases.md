@@ -1766,3 +1766,17 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   time on them 184 ms against 289.
 - Healthy within a minute (strict health 200); Mantel Link and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%;
   go2rtc still UDP-only (by hand). The Kitchen Tablet reloaded over DevTools onto build b3962895.
+
+## Hotfix 0.1.171-main.e2485f528 (2026-12-05)
+
+- The owner: "Let's do all of it" and "You can reinstall and hotfix the house if it needs it." Over
+  `0.1.171-main.f318879c3` (read from `docker ps` first; nothing else on main since): 793dc4b5/312529ba the Home sheet
+  kept from one load to the next (its first opening after a load 1,338 KB and 1,787 ms of long frames -> 27 KB and 904);
+  7fcf1ce1 shared base and Flat sheets; bb052d01 icons and plates from a template; 64e1b717 Flat's read-back kept by
+  address; 9edd645b zone offsets a day at a time; ef3cf1f9 kept neighbors fed one a task; e9e38887 no ownKeys trap on the
+  states (the day's gate had cost a warm start ~45 % in Chromium, perf_matrix); d9ed977b the chips' walks once a
+  snapshot. The day against the morning's tree: a start -44 % warm / -29 % cold in Chromium at 4x CPU, taps -6 to -16 %,
+  swipes and WebKit level. `tools/ci.py full` 99/99 on e2485f52 (main suite 166 s).
+- Healthy within a minute (strict health 200); Mantel Link and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%;
+  go2rtc still UDP-only (by hand; the next release with --save-and-revert-hand-changes). The Kitchen Tablet reloaded over
+  DevTools onto build beaf9304; its reloads' long frames 3,045 -> 2,986 ms (noise). An hour's memory soak follows.
