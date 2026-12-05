@@ -466,6 +466,23 @@ settle().then(function () {
         });
     });
 }).then(function () {
+  // A PAGE MADE READY BESIDE ANOTHER IS KEPT (2026-12-05): held as a swipe's neighbor and let go when no longer beside the
+  // page shown, it is kept as a page seen -- the least recent -- while there is room, not made again at the next visit
+  var nb = { views: ['home', 'a', 'b', 'c'].map(function (p) { return { path: p, type: 'custom:t-view', cards: [{ type: 'custom:t-card', n: p }] }; }) };
+  var c = document.body.appendChild(document.createElement('hk-view-container'));
+  var h = V.create({ container: c, config: nb, client: c1, base: '/dashboard-test' });
+  return h.show('home').then(function () { return h.warm('b'); }).then(function (b) {
+    var el = b.el;
+    h.hold(el, true);
+    return h.show('a').then(function () {
+      h.hold(el, false);
+      return h.show('home');
+    }).then(function () {
+      ok('a neighbor let go is kept as a page seen while there is room', h.cached().slice().sort().join() === 'a,b,home', h.cached());
+      return h.show('b');
+    }).then(function (again) { ok('...and shown, it is the same element', again === el); });
+  });
+}).then(function () {
   // OPENS ON (the Pages screen marked `opens`, hk-strategy-energy.js pagesScreen): a screen opened on Home lands there, its
   // address replaced; one opened on another page stays on it
   var opensCfg = { views: [{ path: 'home', type: 'custom:t-view', cards: [] }, { path: 'pages', opens: true, type: 'custom:t-view', cards: [] },

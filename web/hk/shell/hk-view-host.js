@@ -1604,6 +1604,10 @@
       entry.parked = false;
       if (at >= 0) held.splice(at, 1);
       if (!stay && entry !== cur && el.parentNode === slot) { slot.removeChild(el); onStage(el, true); }
+      // (A PAGE MADE READY BESIDE ANOTHER IS KEPT AS ONE SEEN, the least recent of them, while there is room: let go
+      // when it was no longer beside the page shown, it was made again at every visit to that page -- Climate's two
+      // neighbors, 320 ms of each tap to Climate on the Kitchen tablet, 2026-12-05, Back in between)
+      if (entry.index !== 0 && recent.indexOf(entry.index) < 0 && recent.length < KEEP_RECENT) recent.unshift(entry.index);
       return true;
     }
 
