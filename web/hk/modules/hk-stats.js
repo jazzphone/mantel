@@ -182,14 +182,25 @@
   // KEPT A QUARTER HOUR AT A TIME (2026-12-05, the Kitchen tablet: 65 days of hourly run time, every hour floored
   // twice, was 630 ms of formatToParts on the Climate page's first visit): every real offset is a whole number of
   // quarter hours, so a zone changes its offset only on a quarter hour of UTC -- within one, it is the same.
+  // ...AND A DAY AT A TIME where its first and last quarter hours agree (a zone changes its offset twice a year at most,
+  // months apart: a UTC day whose ends agree has no change in it) -- two reads a day where it was 48, 49 ms of the
+  // Climate page's first visit on the Kitchen tablet, 2026-12-05.
   var OFFSETS = {};
-  function offsetAt(tz, at) {
-    var q = Math.floor(at / 9e5), kept = OFFSETS[tz] || (OFFSETS[tz] = { n: 0, by: {} });
+  function quarterOffset(kept, tz, q) {
     var hit = kept.by[q];
     if (hit !== undefined) return hit;
-    if (kept.n > 50000) { kept.by = {}; kept.n = 0; }
+    if (kept.n > 50000) { kept.by = {}; kept.days = {}; kept.n = 0; }
     kept.n += 1;
     return (kept.by[q] = offsetRead(tz, q * 9e5));
+  }
+  function offsetAt(tz, at) {
+    var kept = OFFSETS[tz] || (OFFSETS[tz] = { n: 0, by: {}, days: {} });
+    var d = Math.floor(at / 864e5), day = kept.days[d];
+    if (day === undefined) {
+      var first = quarterOffset(kept, tz, d * 96), last = quarterOffset(kept, tz, d * 96 + 95);
+      day = kept.days[d] = first === last ? first : null;
+    }
+    return day !== null ? day : quarterOffset(kept, tz, Math.floor(at / 9e5));
   }
   function offsetRead(tz, at) {
     var p = {};
