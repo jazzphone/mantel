@@ -199,7 +199,7 @@
     // no registry (Home Assistant's) keeps nothing.
     function keptKey() { return 'hk-home-sheet:' + dash(); }
     function keptPrint() {
-      var R = window.__mantelRegistryDigest, HS = window.hkSettings, reg = R ? R() : null, set = HS && HS.digest;
+      var R = window.__hkRegistryDigest, HS = window.hkSettings, reg = R ? R() : null, set = HS && HS.digest;
       var build = window.hkV ? String(window.hkV('a.js')).split('v=')[1] || '' : '';
       return reg && set ? reg + '|' + set + '|' + build : null;
     }
