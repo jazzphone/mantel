@@ -179,7 +179,19 @@
   // How far `tz` is from UTC at a given INSTANT, in ms. Reading the offset at
   // the instant rather than from a table is what makes every function here
   // DST-correct without knowing any DST rules.
+  // KEPT A QUARTER HOUR AT A TIME (2026-12-05, the Kitchen tablet: 65 days of hourly run time, every hour floored
+  // twice, was 630 ms of formatToParts on the Climate page's first visit): every real offset is a whole number of
+  // quarter hours, so a zone changes its offset only on a quarter hour of UTC -- within one, it is the same.
+  var OFFSETS = {};
   function offsetAt(tz, at) {
+    var q = Math.floor(at / 9e5), kept = OFFSETS[tz] || (OFFSETS[tz] = { n: 0, by: {} });
+    var hit = kept.by[q];
+    if (hit !== undefined) return hit;
+    if (kept.n > 50000) { kept.by = {}; kept.n = 0; }
+    kept.n += 1;
+    return (kept.by[q] = offsetRead(tz, q * 9e5));
+  }
+  function offsetRead(tz, at) {
     var p = {};
     fmt(tz).formatToParts(new Date(at)).forEach(function (x) { p[x.type] = x.value; });
     // hour12:false still renders midnight as "24" in some ICU versions.
