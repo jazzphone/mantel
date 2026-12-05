@@ -975,16 +975,23 @@
     // hasOwnProperty, not a plain lookup: static properties are INHERITED, so a
     // subclass would otherwise find HkBase's sheet and every card in the file
     // would share the base's CSS with none of its own.
+    // EACH CLASS'S SHEETS: the base's and Flat's made once for every card, the class's own between them, in the order one
+    // sheet had them (2026-12-05, the Kitchen tablet: each card class parsed the whole base and Flat again in its one sheet,
+    // 61 ms of a first visit to Climate). An engine without constructable sheets: null, and a <style> (HkBase).
+    var SHARED_SHEETS = null;
+    function sharedSheet(text) { var sh = new CSSStyleSheet(); sh.replaceSync(text); return sh; }
     function sheetFor(ctor) {
       if (!Object.prototype.hasOwnProperty.call(ctor, '_hkSheet')) {
-        var sheet = null;
+        var sheets = null;
         try {
-          sheet = new CSSStyleSheet();
-          sheet.replaceSync(BASE_CSS + (ctor.CSS || '') + flatCss(null, !!ctor.FLAT_MOTION));
+          if (!SHARED_SHEETS) SHARED_SHEETS = { base: sharedSheet(BASE_CSS), flat: {} };
+          var motion = !!ctor.FLAT_MOTION;
+          var flat = SHARED_SHEETS.flat[motion] || (SHARED_SHEETS.flat[motion] = sharedSheet(flatCss(null, motion)));
+          sheets = [SHARED_SHEETS.base, sharedSheet(ctor.CSS || ''), flat];
         } catch (e) {
-          sheet = null;              // older engine -> <style> fallback below
+          sheets = null;             // older engine -> <style> fallback below
         }
-        ctor._hkSheet = sheet;
+        ctor._hkSheet = sheets;
       }
       return ctor._hkSheet;
     }
@@ -1098,9 +1105,9 @@
       constructor() {
         super();
         this.attachShadow({ mode: 'open' });
-        var sheet = sheetFor(this.constructor);
-        if (sheet && this.shadowRoot.adoptedStyleSheets) {
-          this.shadowRoot.adoptedStyleSheets = [sheet];
+        var sheets = sheetFor(this.constructor);
+        if (sheets && this.shadowRoot.adoptedStyleSheets) {
+          this.shadowRoot.adoptedStyleSheets = sheets.slice();
         } else {
           // Kept so a browser without constructable stylesheets still renders.
           this._style = document.createElement('style');
