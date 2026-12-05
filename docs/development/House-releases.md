@@ -1727,3 +1727,14 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   3,190 -> 2,639. `tools/ci.py full` 98/99 on 54894561 (side-pane-check, fixed in 9f097de1, then 3/3).
 - Healthy within a minute (strict health 200); Mantel Link and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%;
   go2rtc still UDP-only (by hand). The Kitchen Tablet reloaded over DevTools onto build 3ee90730.
+
+## Hotfix 0.1.171-main.aeeaebac1 (2026-12-05)
+
+- The owner: "when you are done, hotfix the house" (the Home sheet). Over `0.1.171-main.9f097de1e` (read from
+  `docker ps` first; nothing else on main since): 0fd23ef4 the Home sheet makes only the sections near the screen and is
+  as tall as the screen less its side margin; aeeaebac held upright it leaves 120 px above and below to tap out of it
+  (1,360 px on the Kitchen Tablet). On the Kitchen Tablet an opening's long frames ~1,050 -> ~610 ms, its longest
+  ~250 -> ~155. home-sheet-check (both engines, five sizes, a tap above it closes it), the HK Frontend suites and
+  `tools/ci.py quick` passed; `full` last on 54894561 (98/99, the side-pane check fixed in 9f097de1).
+- Healthy within a minute (strict health 200); Mantel Link and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%;
+  go2rtc still UDP-only (by hand). The Kitchen Tablet reloaded over DevTools onto build 5e4fc355.
