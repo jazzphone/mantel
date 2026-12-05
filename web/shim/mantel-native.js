@@ -53,6 +53,17 @@
     // SOUND WITHOUT A TOUCH: the app's WebView plays without one (Bridge: mediaPlaybackRequiresUserGesture off), so the
     // timer ring makes its sound when a ring starts, never inside a touch (hk-timer-ring.js, WHEN THE SOUND IS MADE)
     g.hkHostPlaysUntouched = true;
+    // READY BEFORE THE FINGER (2026-12-05, the owner: "Whatever we can do to make sure it's ready to go by the time we
+    // need to touch it"): the app holds the processor at full speed while somebody is at the screen (TouchBoost.kt), from
+    // a touch and from the display coming on; the page says when someone is about to be: HK's black lifting, the
+    // screensaver ending, a pop-up (the doorbell's) or a notification coming up. An app before 0.1.28 has no boost.
+    if (typeof A.boost === 'function') {
+      const boost = () => { try { A.boost(); } catch (e) { /* the app gone */ } };
+      g.addEventListener('hk-black', (e) => { if (!(e && e.detail && e.detail.on)) boost(); });
+      g.addEventListener('hk-saver', (e) => { if (!(e && e.detail && e.detail.on)) boost(); });
+      g.addEventListener('hk-popup-change', (e) => { if (e && e.detail && e.detail.open > 0) boost(); });
+      g.addEventListener('hk-note-shown', boost);
+    }
     if (typeof A.status !== 'function' || typeof A.command !== 'function') return;
     const status = () => Promise.resolve(A.status()).then((t) => (typeof t === 'string' ? JSON.parse(t) : t)).catch(() => null);
     let hub = null;

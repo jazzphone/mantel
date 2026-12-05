@@ -332,6 +332,8 @@
     fillSnap(el, n);
     bind(item);
     layout();
+    // (someone may come to it: a tablet app readies the processor -- shim/mantel-native.js)
+    try { window.dispatchEvent(new Event('hk-note-shown')); } catch (e) { /* no window events */ }
     requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.remove('enter'); layout(); }); });
     arm(item);
     chime(n);
