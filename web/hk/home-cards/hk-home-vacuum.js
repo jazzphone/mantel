@@ -222,8 +222,10 @@
         var dev = ents[c.entity] && ents[c.entity].device_id, hit = null;
         if (dev) {
           hit = Object.keys(ents).filter(function (k) {
+            // (the device's sensors by the registry first, only their states read -- not every entity's: hk-person.js phoneOf)
+            if (k === c.entity || ents[k].device_id !== dev || k.indexOf('sensor.') !== 0) return false;
             var st = h.states[k];
-            return k !== c.entity && ents[k].device_id === dev && k.indexOf('sensor.') === 0 && st &&
+            return !!st &&
               (kind === 'battery' ? st.attributes && st.attributes.device_class === 'battery' : /cleaning_progress/.test(k));
           }).sort()[0] || null;
         }

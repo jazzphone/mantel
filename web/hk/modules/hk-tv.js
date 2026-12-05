@@ -94,12 +94,27 @@
     if (e && PLAYERS.indexOf(e.platform) >= 0) return true;
     return 'app_id' in a && !a.mass_player_type && a.device_class !== 'speaker' && Array.isArray(a.source_list) && a.source_list.length > 0;
   }
+  // (each device's remotes, once a registry: looked for by walking the registry, it was every entity in the house for
+  // each TV and player -- 29 ms of the Side Pane's look on the Kitchen tablet each time the states came or went, 2026-12-05)
+  var REMOTE_OF = typeof WeakMap === 'function' ? new WeakMap() : null;
+  /** @param {any} ents */
+  function remotesBy(ents) {
+    var by = REMOTE_OF ? REMOTE_OF.get(ents) : undefined;
+    if (by) return by;
+    by = /** @type {Record<string, string>} */ ({});
+    Object.keys(ents).forEach(function (k) {
+      var d = k.indexOf('remote.') === 0 && ents[k] && ents[k].device_id;
+      if (d && (!by[d] || k < by[d])) by[d] = k;          // (the first by name, as before)
+    });
+    if (REMOTE_OF) REMOTE_OF.set(ents, by);
+    return by;
+  }
   // the remote entity on the same device as a media player (an Apple TV's, a Roku's), or null
   /** @param {any} client @param {string|null} id */
   function remoteOf(client, id) {
     if (!id) return null;
-    var dev = ent(client, id).device_id, ents = (client && client.entities) || {};
-    var same = dev && Object.keys(ents).filter(function (k) { return k.indexOf('remote.') === 0 && ents[k].device_id === dev; }).sort()[0];
+    var dev = ent(client, id).device_id, ents = (client && client.entities) || {}, by = remotesBy(ents);
+    var same = dev && Object.prototype.hasOwnProperty.call(by, dev) ? by[dev] : null;
     // (else the remote named as the player is: remote.x beside media_player.x)
     var named = 'remote.' + id.split('.')[1];
     return same || (st(client, named) ? named : null);

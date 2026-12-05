@@ -97,10 +97,12 @@
         var e = E[trk[i]], dev = e && e.device_id;
         if (!dev) continue;
         var d = h.devices && h.devices[dev];
+        // (the phone's own sensors by the registry first, and only their states read: every entity's state was read,
+        // 88 ms of the People sheet's opening on the Kitchen tablet, and a walk of the house the screen kept, 2026-12-05)
         var bat = Object.keys(E).filter(function (k) {
+          if (!E[k] || E[k].device_id !== dev || k.indexOf('sensor.') !== 0) return false;
           var st = h.states[k];
-          return E[k].device_id === dev && k.indexOf('sensor.') === 0 && st && st.attributes.device_class === 'battery' &&
-                 st.attributes.unit_of_measurement === '%';
+          return !!st && st.attributes.device_class === 'battery' && st.attributes.unit_of_measurement === '%';
         })[0];
         return { name: (d && (d.name_by_user || d.name)) || nameOf(stOf(h, trk[i])) || 'Phone',
                  battery: bat && isFinite(Number(h.states[bat].state)) ? Math.round(Number(h.states[bat].state)) + '%' : '' };
