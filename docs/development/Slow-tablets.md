@@ -37,6 +37,19 @@ states, keep fewer layers, and never make the page wait.
   asked: about a second of a busy screen's start at 4x CPU, and a 640 ms task (2026-12-01, the performance pass). A
   walk inside a card's told phase still reads what it read (hk-grid-math.js `own`). `Object.keys` of the states is
   dearer than it looks: in Mantel they are a Proxy.
+- **Read the registry before the states.** A search for a device's battery or progress sensor that read every entity's
+  state first and checked its device after was a walk of the house (the People sheet's phone, 88 ms of its opening on the
+  Kitchen tablet, 2026-12-05): check `device_id` and the domain on `client.entities`, then read the few states left.
+- **A state come or gone is a change only for who read it** (mantel-host.js `_shapeRev`). Every page change asks for its
+  page's states, and the snapshot that brought them told every card on the screen and beside it again, 300-750 ms of a
+  tap that opened a page (2026-12-05). A card that read an id, or asked for one it didn't get, is told when it comes or
+  goes; a card that looked over the whole house (`Object.keys` of the states, a walk, `hkShell.unrecorded`) is marked
+  as one (`walks` on its reads) and looks again whenever which states there are changes.
+- **A card made with its states draws once.** Made by the view host with a client, an HkBase card leaves its drawing at
+  `setConfig` to the feed that follows (`configureFed`); a container that makes cards through Lovelace's helpers passes
+  its client too (`createCardElement(cfg, client)`), and one that is not an HkBase is fed by its container once it is in
+  place, as before. Every card of a page or a sheet drew itself bare and then again with its states: ~200 ms of the
+  Home sheet's opening.
 - **Nothing widens the feed and leaves it wide.** A navigation, an idle return or a sheet that asks for more gives it
   back when it is done.
 - **A page's first visit after a load is drawn from what it read before** (`web/shim/page-reads.js`, kept per screen,
@@ -122,6 +135,18 @@ came from a page's nine live tiles starting, or closing, at one moment. `hk-view
 connections one at a time on Android (LIVE IN TURN: a start's turn ends when its video plays, then 0.3 s); the tablet
 draws with OpenGL (Mantel Settings, the tablet, Graphics). A page with many live tiles is checked with fast passes on
 and off it, on the tablet (60 passes, no crash, 2026-12-02); nine play in about 7 s instead of 5.
+
+**A card is toned once it is placed.** Flat's ~80 tokens go on a card in one `cssText` (60 cards' tokens by
+`setProperty` were 74 ms on the Kitchen tablet, by `cssText` 17), and only once the card is in the document: before
+that it doesn't know whether it is inside another card, and every block of a grid took the tokens and gave them back as
+it went in.
+
+**What is measured as a page is put back is measured by its observer.** A Home Grid put back (Back to Home) measured
+itself in its connectedCallback, laying out the whole page it had just been put into (112 ms); a Weather page put back
+asked `document.fonts.ready` again, which works out the whole page's styles (94 ms). Measured once before, the grid
+waits for its ResizeObserver's first word, after the frame's own layout; the face in, the hero balances at the next
+frame. The tab bar works out its highlight at the frame after `hk-view-ready`, not inside it: a page says it is in
+while it is still being built.
 
 ## Every way to a page
 

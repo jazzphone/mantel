@@ -455,6 +455,37 @@ frame: the finger's lift (~20 ms; the highlight's slide reads a style to start f
 on stage 12; the highlight 7). The Weather page parked off the screen pauses its own animated icon (its
 IntersectionObserver): on Home at rest the page was 4 % of the main thread, as before.
 
+**Taps, sheets and Back (2026-12-05, the owner: "go ahead" with the round after swipes).** Same tablet and way: each
+tap on Home that opens a sheet (People, Security, the calendar's Today, the Home tile, the Timer, the Side Pane's
+calendar) or a page (Weather, Meals to Calendar, Climate, Lights, Power to Energy, the camera to Cameras), then Back,
+three times a round, the house's build against the new alternating, two rounds (the house's build against itself: 2 %
+apart). A tap's long frames, summed over the twelve: 8,955 ms before, 7,935 after; Back after them 3,190 -> 2,639.
+Climate 1,631 -> 1,246 ms, Lights 981 -> 777, Energy 1,337 -> 986, Weather 678 -> 578, the People sheet 164 -> 105; the
+first visit after a load, Energy 1,490 -> 930, Climate 1,850 -> 1,565. What it was:
+
+- **A state come or gone told every card.** A page change asks for its page's states; the snapshot that brought them
+  was "anything may have changed", and every card on the screen and beside it worked out again what it shows (528
+  told for one tap to Climate). Now an id come or gone is a change for the cards that read it, and only a card that
+  looked over the whole house looks again (mantel-host.js `_shapeRev`, `walks`).
+- **Every card drew twice as it was made**, bare at `setConfig` and with its states when fed; Lovelace's card helpers
+  dropped the client too, so the Home sheet's blocks, made by its grids, did as well (~200 ms of opening it).
+- **Flat's tokens one `setProperty` at a time** (74 ms for 60 cards against 17 by `cssText`), and set then taken back
+  off every block inside another as it went in.
+- **The look, three thousand times a page**: `hkSettings.rendering()` read the address at every call (15 us each); kept
+  for the task now.
+- **Mid-build reads**: the tab bar's highlight worked out from inside the page's `hk-view-ready` (107 ms of style for a
+  half-made page), the Home Grid measured as it was put back (112), the Weather page's hero asking `document.fonts.ready`
+  as it was put back (94), the Home sheet's column fitted again after each few cards (93).
+- **Walks inside a card**: the People sheet's phone battery read every entity's state (88 ms); the TV sets found each
+  set's remote by walking the registry (29 ms of the Side Pane's look whenever states came or went).
+- **The zone's offset per hour of history**: 65 days of hourly HVAC run time floored hour by hour, each a
+  `formatToParts`, 630 ms of the Climate page's first visit; kept a quarter hour of UTC at a time (every real offset
+  is a whole number of quarter hours; checked against a fresh read at 582,156 instants in four zones).
+
+Left: the Home sheet is still ~1.4 s of long frames, now its ~60 cards each drawn once (its grids build every block in
+one task); each page change still parses its whole narrowed snapshot (~180 KB); a side-scrolling row checks whether it
+scrolls in the frame's first callback (`fitPan`, a layout the frame owed anyway).
+
 **WebKit, corrected.** The night survey said the HomeViews and iPhones send no page health: they do (home.js on every
 device) -- only no heap. Since the morning's hotfix the owner's iPad and iPhone app drew their first
 screen in 1.1-2.5 s on most loads, and 7.6-8.8 s over the tunnel just after the build changed (the new build's files
