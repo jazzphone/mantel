@@ -177,7 +177,7 @@ def test_a_card_is_told_only_when_something_it_read_has_changed(observed):
     assert g["later"] is True                                          # two publishes on
     assert g["recording"] is False                                     # a narrowing pass: every card looks
     assert g["added"] is False                                         # a state come: the card that asked for it
-    assert g["walks"] is True and g["has"] is True                     # a look over every id; asking whether one is there
+    assert g["walks"] is True and g["has"] is True                     # a look over the house (walked); asking whether one is there
     assert g["addedOthers"] == [True, False, False]                    # one that never asked is left alone; a walk is told
     assert g["sweep"] is False                                         # fifteen seconds since everyone looked
     assert g["registry"] is False                                      # a registry

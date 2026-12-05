@@ -312,6 +312,11 @@ export class Host {
     this._shapeRev = 0;
     this._last = [];                        // the ids the newest publish changed (the common question: quiet since the one before?)
     this._readers = [];
+    // (NO ownKeys TRAP: Object.keys of the states inside a card -- the chips list the scenes at every telling -- made every
+    // such look check its whole answer, 106 ms of a start at 4x CPU, ~45 % more blocking, 2026-12-05. A look over the
+    // whole house is known by what it reads (a scan, _scanned) or says (hkShell.unrecorded); one that only lists ids
+    // finds a state come at the next sweep, SWEEP_MS)
+    this._statesHandler = null;
     this._outside = 0;                      // cards at work that are in no page (track)
     // WHAT IS READ OUTSIDE ANY CARD, and the publish it was last read at (ambientIds): a screen keeps these while
     // they are being read, whatever page is up, and lets them go once nothing has asked for a good while
@@ -476,7 +481,9 @@ export class Host {
     if (this.recording || since < 0 || since < this._allRev) return false;
     if (since >= this._rev) return true;
     if (set.walks && since < this._shapeRev) return false;
-    if (since === this._rev - 1) {
+    // (the shorter of the two looked through: since states come and go by name, a narrowing's publish lists thousands --
+    // every id it let go -- and each card on the screen went through all of them, 2026-12-05)
+    if (since === this._rev - 1 && this._last.length <= set.size) {
       for (const id of this._last) if (set.has(id)) return false;
       return true;
     }
@@ -510,7 +517,7 @@ export class Host {
   _wrapStates() {
     const self = this;
     // while recording, reading a state by id notes the id (what a screen really needs from the hub)
-    this._raw.states = new Proxy(this._merged, {
+    this._statesHandler = {
       get(t, k) {
         if (typeof k === 'string' && !self.building) {
           const b = self._burst || self._begin();
@@ -542,12 +549,8 @@ export class Host {
         }
         return k in t;
       },
-      // (every id there is: a look over the whole house -- Object.keys, for...in, Object.entries)
-      ownKeys(t) {
-        if (self._readers.length) self.walked();
-        return Reflect.ownKeys(t);
-      },
-    });
+    };
+    this._raw.states = new Proxy(this._merged, this._statesHandler);
     this._raw.__rev = this._rev;
     this.hass = this.trace ? this._traced(this._raw, '') : this._raw;
     window.hkMantelClient.setCurrent(this.hass);

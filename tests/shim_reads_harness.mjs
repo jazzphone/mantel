@@ -264,7 +264,7 @@ out.misses = misses;
   host.recording = true; g.recording = host.quiet(card, r1); host.recording = false;     // a narrowing pass: every card looks
   // (a card that looked over the whole house, by its ids, and one that asked whether a state is there)
   const walker = new Set(), asks = new Set(), quiet = new Set(['light.a']);
-  host.track(walker, () => { void Object.keys(host.hass.states); });
+  host.track(walker, () => { host.walked(); void Object.keys(host.hass.states); });   // (as hkShell.unrecorded and a scan say it)
   host.track(asks, () => { void ('light.none' in host.hass.states); });
   g.walks = walker.walks === true && !asks.walks; g.has = asks.has('light.none');
   host.applyDiff({ added: { 'light.none': { s: 'on', a: {}, lc: 1, lu: 1 } }, changes: {} }); host.flushDiffs();
