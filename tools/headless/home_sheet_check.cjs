@@ -139,8 +139,10 @@ function sheetState() {
       }));
       for (let i = 0; i < 80 && await step(); i++);
     };
-    // ITS HEIGHT, THE SCREEN'S: the window less the margin at its sides, never under the one height (hk-home-block.js hkHeightKind)
-    const sheetH = (W, H) => { const w = Math.min(1070, W - 32), m = Math.max(16, (W - w) / 2); return Math.min(H - 32, Math.max(680, Math.round(H - 2 * m))); };
+    // ITS HEIGHT, THE SCREEN'S: the window less the margin at its sides -- held upright, at least 120 above and below to tap out
+    // of it -- never under the one height (hk-home-block.js hkHeightKind)
+    const sheetH = (W, H) => { const w = Math.min(1070, W - 32), m = Math.max(16, (W - w) / 2, H > W ? 120 : 0);
+      return Math.min(H - 32, Math.max(680, Math.round(H - 2 * m))); };
     const went = (page) => page.evaluate(() => window.__went.slice());
 
     if (want('blocks')) {
@@ -242,6 +244,15 @@ function sheetState() {
         if (w >= 1180) check(`${engine} ${sz}: five pills wide`, () => assert(Math.abs(s.sheet.w - 1070) <= 2, JSON.stringify(s.sheet)));
         if (w > 640) check(`${engine} ${sz}: as tall as the screen less its side margin, at least the one height (${sheetH(w, h)})`,
           () => assert(Math.abs(s.sheet.h - sheetH(w, h)) <= 2, JSON.stringify(s.sheet)));
+        if (h > w && w > 640) {
+          // ...AND A TAP ABOVE IT CLOSES IT (the band left to tap out of), then it is opened again for the rest
+          await page.touchscreen.tap(w / 2, s.sheet.t / 2);
+          await settle(page);
+          const gone = await st(page);
+          check(`${engine} ${sz}: a tap in the band above it closes it (${Math.round(s.sheet.t)} px)`, () => assert(s.sheet.t >= 119 && gone === null, JSON.stringify([s.sheet, gone])));
+          await page.evaluate(() => window.hkHomeBlock.openSheet('home'));
+          await settle(page);
+        }
         await fillSheet(page);
         s = await st(page);
         check(`${engine} ${sz}: the first chip whole, on the column's edge`, () => assert(s.chip0 && Math.abs(s.chip0.l - s.colL) <= 1 &&

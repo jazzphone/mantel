@@ -212,6 +212,8 @@
     // filling the screen: five across keeps the grid at the edges and the header where every sheet has it). Never wider than the
     // window (hk-detail.js): an iPad upright holds three, a 1024 px window four; a phone has its own sheet, two across.
     var RS = { pill: C.TILE.w, gap: C.TILE.gridGap };
+    // the page left showing above and below the sheet on a screen held upright, to tap out of it by (hkHeightKind)
+    var TAP_OUT = 120;
     var SHEET_CSS = [
       ':host{display:block;--hk-pill:' + RS.pill + 'px;--hk-track:' + RS.pill + 'px;--hk-cell-bleed:0px;--hk-pill-end:0px}',
       // (never sideways: the camera mosaic's row bleeds 22 px past the page's edge, as it does on the page, and the sheet's edge cuts it --
@@ -236,11 +238,14 @@
       // ITS HEIGHT, THE SCREEN'S (2026-12-05, the owner: "It should also probably dynamically size itself to the screen it's
       // on ... This vertical tablet has a lot more room above and below"): as tall as the window less the margin it has at
       // its sides (every sheet uses its space with equal margins all the way round, DESIGN.md 2026-11-07), never shorter
-      // than the one height: 680 on the 1280 x 800 wall tablet, the screen less 32 on one held upright. A phone and a
-      // short screen keep their own sheet (hk-detail-frame.js).
+      // than the one height: 680 on the 1280 x 800 wall tablet. HELD UPRIGHT, room to tap out of it (the owner: "The area
+      // around it needs to be big enough to tap out of it too"): TAP_OUT above and below, two fingers' targets, where the
+      // sides keep their 16 px and the pills across -- 1,360 px on the 900 x 1600 Kitchen tablet. A phone and a short
+      // screen keep their own sheet (hk-detail-frame.js).
       hkHeightKind() {
         var D = window.hkDetail, one = (D && D._ && D._.SHEET_H) || 680, W = window.innerWidth || 0, H = window.innerHeight || 0;
         var w = Math.min(this.hkWidthKind(), W - 32), m = Math.max(16, (W - w) / 2);
+        if (H > W) m = Math.max(m, TAP_OUT);
         return Math.max(one, Math.round(H - 2 * m));
       }
       hkFill() { return true; }

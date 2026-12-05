@@ -486,7 +486,8 @@ first visit after a load, Energy 1,490 -> 930, Climate 1,850 -> 1,565. What it w
 itself to the screen it's on"):** it made the whole house's 28 sections, 6,470 px, with 575 of it showing. It makes now
 only what is within a screen of its foot (an IntersectionObserver on a mark under the last section, two at a time), the
 chips and the cameras in the tap and the favorites a frame later; and it is as tall as the window less the margin at its
-sides (1,568 px on the upright Kitchen tablet, 680 still on the 1280 x 800 wall tablet). Long frames of an opening
+sides (680 still on the 1280 x 800 wall tablet); held upright, 120 px are left above and below to tap out of it (the
+owner: "The area around it needs to be big enough to tap out of it too"), 1,360 px on the Kitchen tablet. Long frames of an opening
 ~1,050 -> ~610 ms, its longest frame 240-264 -> 147-167, at more than twice the height; the first opening after a load
 (the whole house asked for) 1,760 -> 1,400. Left: each page change still parses its whole narrowed snapshot (~180 KB); a side-scrolling row checks whether it
 scrolls in the frame's first callback (`fitPan`, a layout the frame owed anyway).
