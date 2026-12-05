@@ -419,7 +419,7 @@
             window.loadCardHelpers().then(function (helpers) {
               list.forEach(function (cc) {
                 var el;
-                try { el = helpers.createCardElement(cc); } catch (e) {
+                try { el = helpers.createCardElement(cc, self.client); } catch (e) {   // (with its client: drawn once, hk-view-host configureFed)
                   el = helpers.createCardElement({ type: 'error', error: String(e && e.message || e), origConfig: cc });
                 }
                 window.hkHostClient.bridge(el, self.client);

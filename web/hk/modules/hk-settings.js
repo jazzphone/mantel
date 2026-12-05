@@ -248,7 +248,19 @@
     if (sun && sun.state === 'below_horizon') return 'dark';
     return automaticTheme;
   }
+  // THE LOOK, ONCE A TASK (2026-12-05, the Kitchen tablet: asked by every card as it is toned and drawn -- some three
+  // thousand times as a page is built, 15 us each, half of it reading the address). Kept until the task's microtasks
+  // run, and while what it is worked out from is the same; each caller gets its own copy, as before.
+  var lookMemo = null;
   function rendering() {
+    var m = lookMemo;
+    if (m && m.cur === cur && m.theme === automaticTheme && m.glass === glassPreview && m.motion === motionPreview) return Object.assign({}, m.a);
+    var a = lookFresh();
+    lookMemo = { cur: cur, theme: automaticTheme, glass: glassPreview, motion: motionPreview, a: Object.assign({}, a) };
+    try { queueMicrotask(function () { lookMemo = null; }); } catch (e) { lookMemo = null; }
+    return a;
+  }
+  function lookFresh() {
     var a = appearance(boardHere(), get('look', {}), automaticTheme);
     if (glassPreview) a.flat = glassPreview === 'flat';
     try {

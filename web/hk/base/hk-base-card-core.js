@@ -141,6 +141,10 @@
       return t;
     }
     var FLAT = { light: flatTokens(true), dark: flatTokens(false) };
+    // (each look's tokens as one declaration list: put on a card in one go -- ~80 setProperty calls a card were 74 ms
+    // for a page of sixty on the Kitchen tablet, the same as one cssText 17, 2026-12-05)
+    var FLAT_TEXT = {};
+    Object.keys(FLAT).forEach(function (k) { FLAT_TEXT[k] = Object.keys(FLAT[k]).map(function (n) { return n + ':' + FLAT[k][n]; }).join(';'); });
 
     // Shared by owned shadow roots and light-DOM overlays. No DOM traversal.
     // `keepMotion`: a card whose motion is its content -- the charts drawing
@@ -242,6 +246,10 @@
       return g && p && p.hasAttribute && p.hasAttribute('data-bare') ? g : null;
     }
     function flatTone(el) {
+      // (A CARD NOT PUT ANYWHERE YET doesn't know whether it is inside another (place, at connect): toned then, every
+      // block of a grid took Flat's ~80 tokens and gave them back as it went in -- the page's cards are made and told
+      // before they are put in. Its connectedCallback tones it, 2026-12-05.)
+      if (el.isConnected === false && el._hkNested === undefined) return;
       var a = renderingAt(el);
       var key = a.flat ? (el._hkFlatKind === 'music' ? 'dark' : bareGround(el) || a.theme) : '';
       var own = !!key && (!el._hkNested || !!el._hkFlatKind);
@@ -259,13 +267,13 @@
         el.getAnimations({ subtree: true }).forEach(function (a) { try { a.cancel(); } catch (e) { /* already ended */ } });
       }
       if (still && el._progAnim) { try { el._progAnim.cancel(); } catch (e) {} el._progAnim = null; }
+      var had = el._hkFlatTone;
       el._hkFlatTone = key;
       el._hkStill = still;
       if (key) el.setAttribute('hk-flat', key); else if (el.removeAttribute) el.removeAttribute('hk-flat');
       if (still) el.setAttribute('hk-still', ''); else if (el.removeAttribute) el.removeAttribute('hk-still');
-      Object.keys(FLAT.light).forEach(function (k) {
-        if (own) el.style.setProperty(k, FLAT[key][k]); else if (wasFlat) el.style.removeProperty(k);
-      });
+      if (own) { if (!(wasFlat && had === key)) el.style.cssText += ';' + FLAT_TEXT[key]; }
+      else if (wasFlat) Object.keys(FLAT.light).forEach(function (k) { el.style.removeProperty(k); });
     }
 
     // ARTWORK THROUGH HOME ASSISTANT. Almost every album cover
@@ -1120,7 +1128,10 @@
         // tests/render-audit's reconfig check holds every card to it.
         this._built = false;
         this._onConfig && this._onConfig();
-        this._render();
+        // (made by the view host with its client: fed in this same task, and drawn then, once -- configureFed; a card
+        // that takes its client its own way draws here as before)
+        if (this.__hkFedNext && this._receiveClient === HkBase.prototype._receiveClient) this.__hkUndrawn = true;
+        else this._render();
         if (this.isConnected) glassJoin(this, true);   // `glass: false` may have changed
       }
 
@@ -1166,6 +1177,7 @@
         this._hkClient = client;
       }
       _receiveClient() {
+        this.__hkUndrawn = false;            // (the gate below draws it: its signature is new)
         tone(this, this.client);
         track(this);
         window.hkCardState.receive(this, GEN.n, glassRendered);

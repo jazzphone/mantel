@@ -154,6 +154,16 @@ ok('the view host is defined: create, the card factory, conditions', !!V && type
 var h1 = house({ 'light.a': { entity_id: 'light.a', state: 'off', attributes: {} } });
 var c1 = window.hkHostClient.from(h1);
 
+// DRAWN ONCE, WITH ITS STATES (2026-12-05): a card that leaves its drawing to the feed (HkBase: __hkFedNext at
+// setConfig, __hkUndrawn till it is drawn) draws once, when it is fed; one the feed doesn't draw is drawn after it
+class UCard extends HTMLElement {
+  setConfig(c) { this.config = c; this.draws = this.draws || []; if (this.__hkFedNext && !c.selfish) this.__hkUndrawn = true; else this._render(); }
+  _onClient(c) { this.got = c; if (this.config.mute) return; this.__hkUndrawn = false; this._render(); }
+  _render() { this.draws.push(this.got ? 'states' : 'bare'); }
+}
+window.hkHostClient.entry(UCard);
+customElements.define('u-card', UCard);
+
 // ------------------------------------------------------------------ the card factory
 log = [];
 var card = V.createCardElement({ type: 'custom:t-card', name: 'A' }, c1);
@@ -383,6 +393,20 @@ settle().then(function () {
   return window.loadCardHelpers().then(function (helpers) {
     var el = helpers.createCardElement({ type: 'custom:t-card', n: 'helper' });
     ok('...a custom card made by it, configured', el instanceof TCard && el.config.n === 'helper');
+    // (with a client: a card that draws once is fed at once; any other is left for its container to feed once in place)
+    log = [];
+    var t = helpers.createCardElement({ type: 'custom:t-card', n: 'placed' }, c1), u = helpers.createCardElement({ type: 'custom:u-card' }, c1);
+    ok('...a card that draws once: fed by it and drawn once; any other: configured, fed by its container', u.draws.join() === 'states' &&
+       u.got === c1 && log.join() === 't-card:setConfig' && t.got === undefined, [u.draws, log]);
+  });
+}).then(function () {
+  var once = V.createCardElement({ type: 'custom:u-card' }, c1), bare = V.createCardElement({ type: 'custom:u-card' });
+  var mute = V.createCardElement({ type: 'custom:u-card', mute: true }, c1), own = V.createCardElement({ type: 'custom:u-card', selfish: true }, c1);
+  ok('a card made with its client draws once, with its states; made bare, at setConfig', once.draws.join() === 'states' && bare.draws.join() === 'bare',
+     [once.draws, bare.draws]);
+  ok('...one the feed did not draw is drawn after it; one that draws at setConfig as before', mute.draws.join() === 'states' && !mute.__hkUndrawn &&
+     own.draws.join() === 'bare,states', [mute.draws, own.draws]);
+  return window.loadCardHelpers().then(function () {
   });
 }).then(function () {
   // PAGES VISITED LONG AGO ARE LET GO (2026-10-29): Home and the last four pages are kept, the rest made again

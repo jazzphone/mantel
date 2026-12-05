@@ -200,7 +200,7 @@
           var make = function () {
             return window.loadCardHelpers().then(function (h) {
               try {
-                dress(h.createCardElement(cfg.card));
+                dress(h.createCardElement(cfg.card, self.client));   // (with its client: drawn once, hk-view-host configureFed)
               } catch (e) {
                 console.error('[hk-frame] could not create', cfg.card, e);
               }

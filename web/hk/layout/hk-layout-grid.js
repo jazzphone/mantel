@@ -355,7 +355,9 @@
           cfg.cards.forEach(function (childCfg) {
             var el;
             try {
-              el = helpers.createCardElement(childCfg);
+              // (with the client: Mantel's view host draws it once, with its states -- made bare and fed after it
+              // was put in, every block drew twice, the Home sheet's ~200 ms, 2026-12-05; Lovelace's takes the config alone)
+              el = helpers.createCardElement(childCfg, self.client);
             } catch (e) {
               console.error('[hk-grid] could not create', childCfg, e);
               return;

@@ -10,6 +10,17 @@ Object.defineProperty(Style.prototype, 'removeProperty', { enumerable: false,
   value: function (k) { delete this[k]; } });
 Object.defineProperty(Style.prototype, 'getPropertyValue', { enumerable: false,
   value: function (k) { return this[k] === undefined ? '' : this[k]; } });
+// ...and cssText as a browser has it: written, each declaration set (the rest let go); read, the declarations
+Object.defineProperty(Style.prototype, 'cssText', { enumerable: false,
+  get: function () { var self = this; return Object.keys(this).map(function (k) { return k + ':' + self[k]; }).join(';'); },
+  set: function (text) {
+    var self = this;
+    Object.keys(this).forEach(function (k) { delete self[k]; });
+    String(text || '').split(';').forEach(function (d) {
+      var i = d.indexOf(':');
+      if (i > 0) self[d.slice(0, i).trim()] = d.slice(i + 1).trim();
+    });
+  } });
 
 var _defined = {};
 globalThis.customElements = {

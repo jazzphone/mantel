@@ -222,21 +222,37 @@
   // `client` (optional): fed after setConfig. The view host makes a view's
   // cards with it, and hkCards.createCard makes a container's children with
   // it when the host has no Lovelace.
-  function createCardElement(cfg, client) {
+  // DRAWN ONCE, WITH ITS STATES (2026-12-05, the Kitchen tablet: every card of a page or a sheet drew itself at
+  // setConfig with no states, and again a moment later when it was fed -- the Home sheet's tiles twice, ~200 ms of
+  // the tap that opened it). A card made with a client is told it will be fed at once (`__hkFedNext`: HkBase's
+  // setConfig leaves its drawing to the feed); one the feed did not draw after all is drawn here.
+  // `placeFirst` (Lovelace's card helpers: a container that puts the card in its place and feeds it then): only a card
+  // that leaves its drawing to the feed is fed here; any other is fed by its container once in place, as before -- the
+  // scenes row picks its scenes by where it is, and fed before it was anywhere it kept the wrong ones.
+  function configureFed(el, cfg, client, placeFirst) {
+    var A = client && adapter();
+    if (A && A.bridge) el.__hkFedNext = true;
+    var ok = configure(el, cfg);
+    el.__hkFedNext = false;
+    if (!ok) return false;
+    if (placeFirst && !el.__hkUndrawn) return true;
+    feed(el, client);
+    if (el.__hkUndrawn) { el.__hkUndrawn = false; el._render(); }
+    return true;
+  }
+  function createCardElement(cfg, client, placeFirst) {
     define();
     var t = typeOf(cfg), el;
     if (BUILT_IN[t]) {
       el = doc().createElement(BUILT_IN[t]);
-      if (!configure(el, cfg)) return placeholder(cfg, 'error');
-      feed(el, client);
+      if (!configureFed(el, cfg, client, placeFirst)) return placeholder(cfg, 'error');
       return el;
     }
     if (t.indexOf('custom:') !== 0) return placeholder(cfg, 'type');
     var tag = t.slice(7);
     el = doc().createElement(tag);
     if (typeof el.setConfig === 'function') {
-      if (!configure(el, cfg)) return placeholder(cfg, 'error');
-      feed(el, client);
+      if (!configureFed(el, cfg, client, placeFirst)) return placeholder(cfg, 'error');
       return el;
     }
     // ITS CODE HAS NOT ARRIVED YET: configured and fed once it is defined, as
@@ -1691,7 +1707,7 @@
     // hk-frame, pop-ups, detail sheets), when the host has none: the factory.
     if (opts.helpers !== false && typeof win().loadCardHelpers !== 'function') {
       win().loadCardHelpers = function () {
-        return Promise.resolve({ createCardElement: function (cfg) { return createCardElement(cfg); } });
+        return Promise.resolve({ createCardElement: function (cfg, client) { return createCardElement(cfg, client, true); } });
       };
     }
 

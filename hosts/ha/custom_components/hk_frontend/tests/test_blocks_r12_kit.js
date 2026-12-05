@@ -327,7 +327,14 @@ H.run('KIT: CALENDAR AND DOORS & LOCKS', [
     window.hkSky = { ground: function () { return g; } };
     card.parentNode = { hasAttribute: function (k) { return k === 'data-bare' && bare; } };
     try {
+      // (A CARD NOT PUT ANYWHERE YET waits: whether it is inside another is known once placed -- connectedCallback's place())
+      card.isConnected = false;
       window.hkCards.flatSurface(card);
+      H.ok('a card not put anywhere yet: toned once it is placed', !card.getAttribute('hk-flat') && !card.style.getPropertyValue('--hk-ink'));
+      card._hkNested = false;
+      window.hkCards.flatSurface(card);
+      var D = window.hkCards.FLAT.dark;
+      H.ok('...then every token at once', Object.keys(D).every(function (k) { return card.style.getPropertyValue(k) === D[k]; }));
       H.ok('on a dark ground: Flat Dark\'s words', card.getAttribute('hk-flat') === 'dark' && card.style.getPropertyValue('--hk-ink') === window.hkCards.FLAT.dark['--hk-ink']);
       g = 'light'; window.hkCards.flatSurface(card);
       H.ok('...on a light ground: Flat Light\'s', card.getAttribute('hk-flat') === 'light');

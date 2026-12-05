@@ -1272,7 +1272,7 @@
         }
         return window.loadCardHelpers().then(function (helpers) {
           cfg.cards.forEach(function (cc) {
-            var el = helpers.createCardElement(cc);
+            var el = helpers.createCardElement(cc, self.client);   // (with its client: drawn once, hk-view-host configureFed)
             if (self.client) window.hkHostClient.bridge(el, self.client);
             self._kids.push(el);
             self._sheet.appendChild(el);
