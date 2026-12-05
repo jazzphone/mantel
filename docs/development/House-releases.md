@@ -1715,3 +1715,15 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   swipe check's wait fixed after (27824049).
 - Healthy within a minute (strict health 200); Mantel Link and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%;
   go2rtc still UDP-only (by hand). The Kitchen Tablet reloaded over DevTools onto build 18c59483.
+
+## Hotfix 0.1.171-main.9f097de1e (2026-12-05)
+
+- The owner: "Yes hotfix the house" (taps, sheets and Back). Over `0.1.171-main.278240490` (read from `docker ps`
+  first; nothing else on main since): 1f9f0b6f a state come or gone is a change only for the cards that read it;
+  86be38d1 a card made with its states draws once, Flat's tokens in one `cssText` once placed, the look kept a task;
+  14515477 nothing measured mid-build (tab bar, Home Grid put back, Weather hero, Home sheet column); 9cc41d66 the
+  registry before the states (People sheet, vacuum, TV remotes); fcccf685 hk-stats' zone offsets kept a quarter hour;
+  9f097de1 an overlay toned at once. On the Kitchen Tablet, twelve taps' long frames 8,955 -> 7,935 ms, Back after them
+  3,190 -> 2,639. `tools/ci.py full` 98/99 on 54894561 (side-pane-check, fixed in 9f097de1, then 3/3).
+- Healthy within a minute (strict health 200); Mantel Link and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%;
+  go2rtc still UDP-only (by hand). The Kitchen Tablet reloaded over DevTools onto build 3ee90730.
