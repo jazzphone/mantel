@@ -504,6 +504,21 @@ longer a whole-house look. The page's twelve taps, each page let go before it ca
 on the house, sixteen page changes brought 84 KB of snapshots against 4,301 KB, the page's time on them 184 ms against
 289. Scrolling Music, Calendar and Cameras: no frame over 50 ms in ten flicks each.
 
+**Everything left on the list (2026-12-05, evening; the owner: "Let's do all of it. Please don't stop until it's all
+completed and verified!").** The Home sheet keeps what it drew from one load to the next (under the registry's digest,
+the settings' own digest and the build, with what its cards read): its first opening after a load 1,338 KB of states and
+1,787 ms of long frames -> 27 KB and 904, drawn the same. Small, kept, each proven alone and none worse on the tablet's
+twelve taps (6,728 -> 6,646 ms, first visits 10.26 -> 9.88 s, within the noise): each card class parses only its own CSS
+(the base's and Flat's sheets shared), icons and plates copied from a template, Flat's read-back picture kept by its
+address, the zone's offset a day at a time, kept neighbor pages fed one a task. Tried and taken back: the Weather hero's
+glyph stepped by a timer (at rest 3 % before, 16-29 % stepped: today's fog moved its whole SVG, which the compositor
+drew; this morning's 40 % did not come again). A WebKit and Chromium matrix of the fictional house against the morning's
+tree (perf_matrix) found the day's state gate ~45 % worse at a warm start in Chromium: its `ownKeys` trap (removed) --
+and with the chips' walks of every state at each telling kept once a snapshot, the whole day against the morning's tree
+(2 runs each, Chromium at 4x CPU): a start's blocking time -44 % warm and -29 % cold on perf-typical, -16 % / -11 % on
+perf-busy; taps -16 % / -6 %; swipes level; WebKit's starts and taps level. HomeViews and iPads: none opened Mantel while this was measured (page health has only the Kitchen tablet since
+15:25); WebKit's numbers here are the stand-in.
+
 **WebKit, corrected.** The night survey said the HomeViews and iPhones send no page health: they do (home.js on every
 device) -- only no heap. Since the morning's hotfix the owner's iPad and iPhone app drew their first
 screen in 1.1-2.5 s on most loads, and 7.6-8.8 s over the tunnel just after the build changed (the new build's files

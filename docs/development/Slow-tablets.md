@@ -40,6 +40,9 @@ states, keep fewer layers, and never make the page wait.
 - **Read the registry before the states.** A search for a device's battery or progress sensor that read every entity's
   state first and checked its device after was a walk of the house (the People sheet's phone, 88 ms of its opening on the
   Kitchen tablet, 2026-12-05): check `device_id` and the domain on `client.entities`, then read the few states left.
+- **The states' Proxy traps `get` and `has`, nothing else.** An `ownKeys` trap (to notice a card listing every id)
+  made every `Object.keys` of the states check its whole answer: 106 ms of a start at 4x CPU, ~45 % more blocking at a
+  warm start (perf_matrix against the morning's tree, 2026-12-05). The chips list the scenes at every telling.
 - **A state come or gone is a change only for who read it** (mantel-host.js `_shapeRev`). Every page change asks for its
   page's states, and the snapshot that brought them told every card on the screen and beside it again, 300-750 ms of a
   tap that opened a page (2026-12-05). A card that read an id, or asked for one it didn't get, is told when it comes or
