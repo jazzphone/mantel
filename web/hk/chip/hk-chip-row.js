@@ -439,34 +439,55 @@
     // THE SECTIONS NOW: each item's visibility as its chip's, its reading and detail; alerts (an alarm going off, a
     // weather alert, a leak) lead, the rest in the screen's order -- never sorted by their changing readings
     var HS_URGENT = { smoke: 1, weather_alert: 1, water: 1 };
+    // EACH SECTION WORKED OUT AGAIN ONLY WHEN SOMETHING IT READ HAS CHANGED (2026-12-05, the Kitchen tablet at rest on
+    // Home: the battery's three power sensors move every few seconds, and House Status -- told, as it reads them for its
+    // Energy section -- worked out every section again, the doors, the locks, the lights, the climate: 510 ms of every two
+    // minutes for one line that moved). Each item keeps what it read and what it came to (the host's track, as a card
+    // does; MEMO, by the plan's item, so a plan made again starts over), and is taken as it was while none of those has
+    // changed (hkShell.watched: never while the page's reads are recorded, nor after a publish that may have changed
+    // anything). Not the sections that read something no state says -- the music's rooms, the Intercom's feed, a weather
+    // alert's day, the laundry's and the dishwasher's minutes (HS_FED); in Home Assistant never still, every time.
+    var HS_FED = { speakers: 1, intercom: 1, weather_alert: 1, laundry: 1, dishwasher: 1 };
+    var HS_MEMO = typeof WeakMap === 'function' ? new WeakMap() : null;
     function hsRead(plan, client) {
-      var card = hsCard(client), urgent = [], rest = [];
+      var card = hsCard(client), urgent = [], rest = [], SH = window.hkShell, gate = !!(HS_MEMO && SH && SH.watched);
       (plan && plan.items || []).forEach(function (it) {
-        var cfg = it.cfg, s = cfg.entity ? card._st(cfg.entity) : null;
-        if (it.conds && hsConds(it.conds, card) !== true) return;
-        var act = !Array.isArray(cfg.active) || !cfg.active.length ? true
-                : cfg.active.some(function (a) { return passes(card, cfg, s, a); });
-        if (cfg.quiet && !act) return;
-        var val = valueOf(card, cfg, s), label = labelFor(card, cfg, s);
-        var parts = hsParts(cfg, label);
-        var col = ruleValue(card, cfg, s, cfg.icon_color_rules, 'color');
-        var out = {
-          key: it.key, kind: it.kind, entity: cfg.entity || null,
-          name: it.name || (s && s.attributes && s.attributes.friendly_name) || cfg.entity || 'Status',
-          icon: ruleValue(card, cfg, s, cfg.icon_rules, 'icon') || pick(cfg.icon_states, val) || cfg.icon || null,
-          color: col ? colourFor({ icon_color: col }, s, val) : colourFor(cfg, s, val),
-          label: label, reading: hsReading(parts[0]), detail: null, extra: null,
-          active: act, urgent: false, attention: false, tap: it.tap, readonly: it.readonly
-        };
-        hsDetail(it.kind, cfg, card, client, label, s, out);
-        var alarm = it.kind === 'security' && S('security.alarm', null), al = alarm && card._st(alarm);
-        out.urgent = !!(HS_URGENT[it.kind] && cfg.active && act) || !!(al && al.state === 'triggered');
-        out.attention = out.urgent || (it.kind === 'timers' && act) || (it.kind === 'doors_windows' && act) ||
-                        (it.kind === 'security' && (out.reading.unit === 'Unlocked' || out.reading.unit === 'Not Reporting'));
-        (out.urgent ? urgent : rest).push(out);
+        var out, m = gate && !HS_FED[it.kind] ? HS_MEMO.get(it) : null;
+        if (m && m.still()) out = m.out;
+        else if (gate && !HS_FED[it.kind]) {
+          var w = SH.watched(function () { return hsItem(it, card, client); });
+          if (w) { out = w.out; if (w.still) HS_MEMO.set(it, w); } else out = hsItem(it, card, client);
+        } else out = hsItem(it, card, client);
+        if (out) (out.urgent ? urgent : rest).push(out);
       });
       var sections = urgent.concat(rest);
       return { sections: sections, unsupported: (plan && plan.unsupported) || [], total: sections.length };
+    }
+    // one item of the plan, as its section, or null where it isn't shown
+    /** @param {any} it @param {any} card @param {any} client */
+    function hsItem(it, card, client) {
+      var cfg = it.cfg, s = cfg.entity ? card._st(cfg.entity) : null;
+      if (it.conds && hsConds(it.conds, card) !== true) return null;
+      var act = !Array.isArray(cfg.active) || !cfg.active.length ? true
+              : cfg.active.some(function (a) { return passes(card, cfg, s, a); });
+      if (cfg.quiet && !act) return null;
+      var val = valueOf(card, cfg, s), label = labelFor(card, cfg, s);
+      var parts = hsParts(cfg, label);
+      var col = ruleValue(card, cfg, s, cfg.icon_color_rules, 'color');
+      var out = {
+        key: it.key, kind: it.kind, entity: cfg.entity || null,
+        name: it.name || (s && s.attributes && s.attributes.friendly_name) || cfg.entity || 'Status',
+        icon: ruleValue(card, cfg, s, cfg.icon_rules, 'icon') || pick(cfg.icon_states, val) || cfg.icon || null,
+        color: col ? colourFor({ icon_color: col }, s, val) : colourFor(cfg, s, val),
+        label: label, reading: hsReading(parts[0]), detail: null, extra: null,
+        active: act, urgent: false, attention: false, tap: it.tap, readonly: it.readonly
+      };
+      hsDetail(it.kind, cfg, card, client, label, s, out);
+      var alarm = it.kind === 'security' && S('security.alarm', null), al = alarm && card._st(alarm);
+      out.urgent = !!(HS_URGENT[it.kind] && cfg.active && act) || !!(al && al.state === 'triggered');
+      out.attention = out.urgent || (it.kind === 'timers' && act) || (it.kind === 'doors_windows' && act) ||
+                      (it.kind === 'security' && (out.reading.unit === 'Unlocked' || out.reading.unit === 'Not Reporting'));
+      return out;
     }
     class HkChipsCard extends HTMLElement {
       constructor() {

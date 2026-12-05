@@ -48,6 +48,19 @@ states, keep fewer layers, and never make the page wait.
   tap that opened a page (2026-12-05). A card that read an id, or asked for one it didn't get, is told when it comes or
   goes; a card that looked over the whole house (`Object.keys` of the states, a walk, `hkShell.unrecorded`) is marked
   as one (`walks` on its reads) and looks again whenever which states there are changes.
+- **What is worked out from many states is worked out again only for the part whose states changed.** At rest the
+  Kitchen tablet hears little but the battery's power sensors, every few seconds (2026-12-05: 94 updates in two minutes,
+  nearly all five sensors), and each one had House Status work out every section -- doors, locks, lights, climate --
+  for the one line that moved, and the Side Pane sync each second: 1.8 s of every two minutes between them. A piece of
+  work that reads many states runs in `hkShell.watched(fn)`, which takes down what it read and says later whether any of
+  it has changed (`still()`); House Status keeps each section by its plan item (hk-chip-row.js `hsRead`), the Side Pane
+  syncs on a tick or a push only when what it read changed, its half minute turned or a song's grace ran out
+  (hk-sidepane.js `due`). In Home Assistant `still()` is never true: the work is done each time, as before.
+- **A card drawn again with the same elements changes only what its html says differently** (hk-kit.js
+  `draw(card, html, bind, inPlace)`, against a template of the last drawing): put in whole, a kit card made every element
+  again, parsed its styles again and was styled from nothing for one reading that moved. What a bind or an element added
+  stays unless the html changed it. Only a card whose keys read what they need at the tap asks for it; one whose bind
+  keeps what it drew (Live TV's channels, the Timers' wheels) is drawn whole. `house_status_check` (Chromium) has the case.
 - **A card made with its states draws once.** Made by the view host with a client, an HkBase card leaves its drawing at
   `setConfig` to the feed that follows (`configureFed`); a container that makes cards through Lovelace's helpers passes
   its client too (`createCardElement(cfg, client)`), and one that is not an HkBase is fed by its container once it is in
@@ -63,7 +76,8 @@ states, keep fewer layers, and never make the page wait.
   every showing is a network wait on the page.
 - **A picture worked on is kept.** Flat's photo look reads back and recolors every pixel of its landscape; with one canvas,
   every swipe between two pages with their own landscapes did it again, about 100 ms of each swipe on the Kitchen tablet.
-  The last three are kept (`hk-sky-mount.js` `renderFlatImage`). A drawing that comes out the same is kept too: the Side
+  The last three are kept (`hk-sky-mount.js` `renderFlatImage`), and so is the picture's average color, which the sky's
+  look every 3 s read back from the GPU each time (`meanKept`). A drawing that comes out the same is kept too: the Side
   Pane's camera put its still's address in its markup, so a still refreshed in place made the next look a new drawing.
 
 ## Anything that moves
@@ -138,6 +152,13 @@ came from a page's nine live tiles starting, or closing, at one moment. `hk-view
 connections one at a time on Android (LIVE IN TURN: a start's turn ends when its video plays, then 0.3 s); the tablet
 draws with OpenGL (Mantel Settings, the tablet, Graphics). A page with many live tiles is checked with fast passes on
 and off it, on the tablet (60 passes, no crash, 2026-12-02); nine play in about 7 s instead of 5.
+
+**A card on a page waiting off the screen measures by its observer, not its box**: the Pages screen measured itself at
+every draw (`getBoundingClientRect`), and beside Home that laid out the page each minute and each time the house was
+looked over, 45 ms of every two minutes at rest on the Kitchen tablet (hk-pages-screen.js `_size`, 2026-12-05). (Skipping
+such a page's style and layout altogether -- content-visibility: hidden while it waits -- was tried the same day: opening
+a page got 11 % cheaper only because the page's neighbors were laid out after the frames measured; laid out at a quiet
+moment so that a swipe finds them ready, the twelve taps came out level and swipes 10 % dearer. Taken out.)
 
 **A page made ready beside another stays made** (hk-view-host.js hold): let go as soon as it was no longer a neighbor,
 Climate's two neighbors were built again at every visit to Climate (320 ms of each, the Kitchen tablet, 2026-12-05). It is

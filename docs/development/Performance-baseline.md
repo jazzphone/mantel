@@ -527,6 +527,38 @@ device) -- only no heap. Since the morning's hotfix the owner's iPad and iPhone 
 screen in 1.1-2.5 s on most loads, and 7.6-8.8 s over the tunnel just after the build changed (the new build's files
 downloaded); the 31-35 s ones loaded in waves with 13-17 s gaps between, a page Safari had put in the background.
 
+## At rest on the Kitchen tablet: what the house says (2026-12-05, night)
+
+Two minutes at rest on Home (a CPU profile over DevTools, the socket's frames counted): 94 updates, 150 states changed,
+nearly all of them five power sensors (the battery's runtime, its charge and output power, the main feed, one circuit)
+every few seconds. 5.4 s of script in the two minutes, all of it working through those updates: the Side Pane's sync each
+second 1.2 s, House Status working out every section again 0.66 s (its 224 states read for one line that moved), the
+Pages screen waiting beside Home 0.32 s (45 ms of it measuring itself), the sky's look every 3 s 0.26 s (its picture's
+color read back from the GPU each time). Fixed (Slow-tablets.md "What a card reads"):
+
+| at rest, two minutes, three rounds alternated (the house's build vs the candidate's files, FILES off) | main | candidate |
+|---|---|---|
+| script | 4,890 / 4,906 ms | 3,365 / 3,338 ms (-31 %) |
+| the Side Pane's sync | 1,139 / 1,064 | 343 / 366 |
+| House Status's sections (hsRead) | 615 / 638 | 240 / 211 |
+| the kit's drawing (draw) | 49 / 124 | 40 / 65 |
+
+What is left: the host's publish and each card's told check (~1.8 s), the Pages screen's menu model at each telling, Show
+When's conditions, the Side Pane's camera still every 10 s (by design). On the fictional house (perf_matrix, Chromium at
+4x): idle on perf-busy -20 % of the task time (-46 % script); under its steady load (50 shown states a second, at random)
+perf-typical -8 %, perf-busy +10 % with the ranges overlapping; taps level, WebKit level.
+
+**Tried and taken out: a page waiting off the screen skipped** (content-visibility: hidden while it waits beside the one
+shown). Hidden by hand on the tablet, opening a page from Home came out 11 % cheaper (6,161 -> 5,488 ms of long frames over
+the twelve taps) and Back 10 % dearer: the new page's neighbors were laid out after the frames measured, not less. Done
+properly -- the pages beside the page shown for a frame at a quiet moment, so a swipe finds them laid out -- the twelve
+taps came out level and swipes 10 % dearer in the one round that ran before the tablet's debugging pairing dropped.
+
+**Server-side card models** (the server working out what each card shows): not built. Once each part works again only when
+what it read changes, the tablet's remaining work at rest is the bookkeeping of being told, not the working out, and the
+house sends it what it reads. The one server-side knob left is the five power sensors' pace (the hub's coalescing per
+entity, `overrides`, none set on the house): the owner's call, as it slows the Energy page's live numbers too.
+
 ## Motion
 
 The numbers here are a screen's at rest, and an average: they cannot say whether a swipe is smooth. What a swipe does frame

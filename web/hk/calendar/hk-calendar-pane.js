@@ -350,7 +350,7 @@
         var bar = function (/** @type {any} */ e) { return '<span style="display:block;width:4px;height:40px;border-radius:calc(4px / 2);background:' + rgba(evRgb(e, h), 1) + '"></span>'; };
         var none = function (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ ww) { return K.tx(x, y, ww, 'kb', has ? 'Nothing scheduled' : 'No calendars'); };
         var done = function (/** @type {string} */ html, /** @type {string} */ name) {
-          return K.draw(self, K.plate(k, html, { label: name }), function (/** @type {any} */ root) { self._bindKit(root); });
+          return K.draw(self, K.plate(k, html, { label: name }), function (/** @type {any} */ root) { self._bindKit(root); }, true);
         };
         var cfg = this._config, view = this._view(), where = function (/** @type {any} */ e) { return cfg.location && e.loc ? ' · ' + e.loc : ''; };
         // WEEK (Tall and up): the calendar week, a row a day

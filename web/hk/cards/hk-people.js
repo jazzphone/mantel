@@ -427,7 +427,7 @@
           img.onerror = function () { img.onerror = null; if (img.parentNode) img.parentNode.textContent = img.parentNode.getAttribute('data-ini'); };
           if (img.complete && !img.naturalWidth) img.onerror(/** @type {any} */ (null));
         });
-      });
+      }, true);
     }
     _render() {
       var h = this.client;

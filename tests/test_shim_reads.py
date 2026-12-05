@@ -174,6 +174,7 @@ def test_a_card_is_told_only_when_something_it_read_has_changed(observed):
     assert g["reads"] == [["light.a", "light.none"], ["light.a", "light.none"]]      # its own, and the grid's around it
     assert g["same"] is True and g["other"] is True                    # nothing since; another's state
     assert g["own"] is False and g["told"] is True                     # its own changed: told, and quiet from there
+    assert g["revNow"] is True                                         # the newest publish, as a reader in no card keeps it
     assert g["later"] is True                                          # two publishes on
     assert g["recording"] is False                                     # a narrowing pass: every card looks
     assert g["added"] is False                                         # a state come: the card that asked for it

@@ -106,10 +106,22 @@
         return [r / 64, g / 64, b / 64];
       } catch (e) { return null; }
     }
+    // THE PICTURE'S COLOR, KEPT BY WHAT IT WAS DRAWN FROM (2026-12-05, the Kitchen tablet at rest: the sky's look every 3 s
+    // drew the picture small and read it back each time -- a read from the GPU, 82 ms of every two minutes -- for the same
+    // picture). A treated picture by its canvas's request (what it was drawn from, and how); a photo by its address.
+    var MEANS = typeof WeakMap === 'function' ? new WeakMap() : null;
+    function meanKept(src, key) {
+      var m = key && MEANS ? MEANS.get(src) : null;
+      if (m && m.key === key) return m.mean;
+      var mean = meanOf(src);
+      if (key && MEANS && mean) MEANS.set(src, { key: key, mean: mean });
+      return mean;
+    }
     // the ground under Flat's blocks: its color, or its picture under the Fade (and the theme's ground till the picture is in)
     function groundOf(layer, ground, scrimCss) {
       var pic = layer.firstChild, cv = layer._hkImageCanvas, src = cv && cv.style.display === 'block' ? cv : pic && pic.style.display === 'block' && pic.complete && pic.naturalWidth ? pic : null;
-      var base = (src && meanOf(src)) || cssRgba(ground) || [128, 128, 128], f = cssRgba(scrimCss);
+      var rq = layer._hkImageRequest, key = !src ? null : src === cv ? (rq && rq.painted ? rq.key : null) : (pic.currentSrc || pic.src || '') + '|' + pic.naturalWidth;
+      var base = (src && meanKept(src, key)) || cssRgba(ground) || [128, 128, 128], f = cssRgba(scrimCss);
       if (src && f && f[3]) base = [0, 1, 2].map(function (i) { return base[i] * (1 - f[3]) + f[i] * f[3]; });
       // (white words on dark: below ~0.18 relative luminance dark words lose more contrast than white ones gain)
       setGround(luma(base[0], base[1], base[2]) > 0.18 ? 'light' : 'dark');

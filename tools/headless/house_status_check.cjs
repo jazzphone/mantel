@@ -108,6 +108,27 @@ function sheetState() {
             check(label + ': it scrolls where its rows do not fit, to the last row', () => assert(b.sc.lastIn, JSON.stringify(b.sc)));
           }
         }
+        if (screen === 'hs-six' && engine === 'chromium') {
+          // A NEW READING CHANGES THE DRAWING IN PLACE (2026-12-05, hk-kit.js draw's inPlace): the battery's power every few
+          // seconds made the whole card again on the Kitchen tablet; now the reading's words change and its elements stay,
+          // and the labels written after the draw are said, never the marks they replace
+          const moved = await page.evaluate(async () => {
+            const isPower = (r) => /^Power/.test(r.getAttribute('aria-label') || '');
+            const card = deep(document, 'hk-house-status-card').find((c) => [...c.shadowRoot.querySelectorAll('.row')].some(isPower));
+            if (!card) return { none: true };
+            const sr = card.shadowRoot, plate = sr.querySelector('hk-plate'), row = [...sr.querySelectorAll('.row')].find(isPower);
+            // (a row is a key over the words beside it: its label says its reading)
+            const H = window.__mantel, cur = H.hass.states['sensor.home_power'], said = () => row.getAttribute('aria-label'), before = said();
+            H.applyDiff({ changes: { 'sensor.home_power': { '+': { s: String(Math.round(Number(cur.state) + 1234)), lu: Date.now() / 1000 } } } });
+            H.flushDiffs();
+            for (let i = 0; i < 120 && said() === before; i++) await new Promise((r) => requestAnimationFrame(r));
+            const row2 = [...sr.querySelectorAll('.row')].find(isPower);
+            return { kept: sr.querySelector('hk-plate') === plate && row2 === row, moved: said() !== before,
+                     marks: /@@/.test(plate.getAttribute('aria-label') + [...sr.querySelectorAll('.row')].map((r) => r.getAttribute('aria-label')).join()) };
+          });
+          check(`${engine} ${screen}: a new reading changes its words in place, the elements kept, the labels said`,
+            () => assert.deepEqual(moved, { kept: true, moved: true, marks: false }, JSON.stringify(moved)));
+        }
         if (screen === 'hs-six') {
           // TAPS: a section goes to its chip's page, once; "+N more" and Small open the sheet; a row of the sheet
           // goes to its page and takes the sheet down; the keyboard's Escape gives the focus back to what opened it

@@ -386,7 +386,11 @@
         if (!this._ro && typeof ResizeObserver !== 'undefined') {
           // (a new size draws on the next frame, never inside the observer's
           // own delivery: the draw lays the page out again)
-          this._ro = new ResizeObserver(function () { self._sizeSoon(); });
+          this._ro = new ResizeObserver(function (es) {
+            var e = es && es[es.length - 1], b = e && e.borderBoxSize && e.borderBoxSize[0];
+            if (e) self._roSize = b ? { W: Math.round(b.inlineSize), H: Math.round(b.blockSize) } : { W: Math.round(e.contentRect.width), H: Math.round(e.contentRect.height) };
+            self._sizeSoon();
+          });
         }
         if (this._ro) this._ro.observe(this);
         this._tick();
@@ -458,7 +462,12 @@
       // its own, every icon jumping (the owner, 2026-10-30: "just have the
       // page load in at the right size... so it doesn't jump at all"); the
       // ResizeObserver draws it once it is laid out
+      // ITS SIZE AS ITS OBSERVER LAST SAID (2026-12-05, the Kitchen tablet at rest: measured at every draw, the screen waiting
+      // beside Home laid out the page each minute and each time the house was looked over -- 45 ms of two minutes, and a page
+      // skipped while it waits, hk-pageswipe.js hk-rest, laid out whole to answer); the box itself only before it has said
       _size() {
+        var k = this._roSize;
+        if (k && k.W > 0 && k.H > 0) return k;
         var r = this.getBoundingClientRect ? this.getBoundingClientRect() : null;
         if (!(r && r.width > 0 && r.height > 0)) return typeof ResizeObserver === 'undefined' ? { W: window.innerWidth || 1180, H: window.innerHeight || 820 } : null;
         return { W: Math.round(r.width), H: Math.round(r.height) };

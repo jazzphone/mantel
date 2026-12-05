@@ -272,6 +272,18 @@
       h.building = true; h.recording = false;
       try { return fn(); } finally { h.building = building; h.recording = recording; }
     },
+    // WHAT A PIECE OF WORK READ, AND WHETHER ANY OF IT HAS CHANGED SINCE (2026-12-05): watched(fn) runs fn with its reads of
+    // the states taken down, as a card's are (the host's track; `outside`: no card's, so kept as the page's own), and
+    // answers what it came to and still() -- true while none of them has changed since, never after a publish that may
+    // have changed anything nor while the page's reads are recorded (quiet). House Status's sections and the Side Pane's
+    // tick work again only when still() is false.
+    watched: (fn, outside) => {
+      const h = global.__mantel;
+      if (!h || typeof h.track !== 'function' || typeof h.revNow !== 'function') return { out: fn(), still: () => false };
+      const reads = new Set(), rev = h.revNow();
+      const out = h.track(reads, fn, !!outside);
+      return { out, still: () => h.quiet(reads, rev) };
+    },
     // the whole house's states, for what decides what to draw from them (the Home sheet): the page's subscription
     // widened, and narrowed again to what is then on the screen (web/home.js)
     wholeHouse: (ids) => (typeof global.__mantelWholeHouse === 'function' ? global.__mantelWholeHouse(ids) : true),

@@ -56,6 +56,29 @@ ok('...Always shows whatever it has; a kind it doesn\'t know is left out', eq(X.
 ok('...a pane whose sections are all quiet steps aside', X.shown([{ kind: 'now_playing', when: 'active' }], function () { return false; }).length === 0);
 ok('...never more than eight', X.shown(eight.concat(eight), function () { return true; }).length === 8);
 
+// ------------------------------------------------------------ its tick, when it has something new (2026-12-05)
+// (the Kitchen tablet at rest: the pane synced each second, 1.2 s of every two minutes, for a drawing that changes when a
+// state it reads changes or its half minute turns. Mantel's host takes down what it reads; the tick asks it.)
+(function () {
+  var rev = 3, revOf = {}, shellWas = window.hkShell;
+  ok('before it has synced with a shell that says what it read, every tick syncs, as before', X.due() === true);
+  // (the shell as Mantel has it: what it read as it synced -- one state here -- and whether any of it changed since)
+  window.hkShell = Object.assign(Object.create(shellWas || null), { watched: function (fn) {
+    var at = rev, out = fn();
+    return { out: out, still: function () { return !((revOf['sensor.porch'] || 0) > at); } };
+  } });
+  X.sync();
+  var half = Math.floor(Date.now() / 30000) === Math.floor((Date.now() + 50) / 30000);
+  ok('with it: synced a moment ago, nothing it read has changed -- the tick waits', !half || X.due() === false);
+  revOf['sensor.battery_power'] = ++rev;
+  ok('...a state it never read moved: still waits', !half || X.due() === false);
+  revOf['sensor.porch'] = ++rev;
+  ok('...one it read moved: it syncs', X.due() === true);
+  window.hkShell = shellWas;
+  X.sync();
+  ok('...and synced where the host says nothing of it (Home Assistant): every time', X.due() === true);
+})();
+
 // the house, for has() and the sections
 var NOW = Date.now();
 var states = {

@@ -258,6 +258,7 @@ out.misses = misses;
   g.own = host.quiet(card, r0);                                         // its own: told
   const r1 = host.revOf(host.hass);
   g.told = host.quiet(card, r1);
+  g.revNow = host.revNow() === r1;                                      // (the newest publish, for a reader in no card: hkShell.watched)
   host.applyDiff({ changes: { 'sensor.p': { '+': { s: '3' } } } }); host.flushDiffs();
   host.applyDiff({ changes: { 'sensor.p': { '+': { s: '4' } } } }); host.flushDiffs();
   g.later = host.quiet(card, r1);                                       // two publishes on, still nothing of its own

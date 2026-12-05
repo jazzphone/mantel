@@ -1142,7 +1142,7 @@ class HkControlCard extends HTMLElement {
     }
     const css = ":host{display:block;width:100%;box-sizing:border-box}:host([size]){height:100%}hk-plate{display:block}";
     const html = `<style>${css}</style>` + K.plate(k, o, { lit: lit, label: label, cls: "tstat" });
-    const ok = K.draw(this, html, root => this._bindKit(root));
+    const ok = K.draw(this, html, root => this._bindKit(root), true);
     if (window.hkGlass) window.hkGlass.rendered(this);
     return ok;
   }
@@ -1197,8 +1197,9 @@ class HkControlCard extends HTMLElement {
     return o;
   }
   _bindKit(root) {
-    const id = this._entityId(),
-      call = (dom, svc, data = {}) => Promise.resolve(this._svc(dom, svc, { entity_id: id, ...data })).catch(err => { console.error("hk-control-card: " + dom + "." + svc + " failed", data, err); });
+    // (the entity read at the tap: a drawing changed in place keeps these listeners -- hk-kit.js SAME SHAPE)
+    const call = (dom, svc, data = {}) => Promise.resolve(this._svc(dom, svc, { entity_id: this._entityId(), ...data })).catch(
+      err => { console.error("hk-control-card: " + dom + "." + svc + " failed", data, err); });
     root.querySelectorAll("[data-big-step]").forEach(b => b.onclick = e => { e.stopPropagation(); this._bigNudge(Number(b.dataset.bigStep), call); });
     root.querySelectorAll("[data-big-pick]").forEach(b => b.onclick = e => { e.stopPropagation(); this._bigPick = b.dataset.bigPick; this._render(); });
     root.querySelectorAll("[data-big-mode]").forEach(b => b.onclick = e => { e.stopPropagation(); call("climate", "set_hvac_mode", { hvac_mode: b.dataset.bigMode }); });

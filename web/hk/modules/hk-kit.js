@@ -22,7 +22,8 @@
 //           anything on or needing you keeps its color
 //
 //   hkKit.on(card)               whether this card's screen draws New
-//   hkKit.draw(card, html, bind) puts a New card's html in the card's root (its styles first) and runs bind(root)
+//   hkKit.draw(card, html, bind, inPlace) puts a New card's html in the card's root (its styles first) and runs bind(root);
+//                                inPlace: a drawing of the same shape changes only what differs (SAME SHAPE, below)
 //   hkKit.ctx(card)              { w, h, E, X, R, r, sq, light, white } for the block
 //   hkKit.plate / head / key / keyRow / keyGrid / stack / row / rows / tx / glyph / svg / hero / headY / FY
 // @ts-check
@@ -250,21 +251,80 @@
 
   // ---------------------------------------------------------------- drawing a card
   // the card's root gets the kit's styles once and the html; the card's own Current html is forgotten, so going back draws it
-  /** @param {any} card @param {string} html @param {(root: any) => void} [bind] */
-  function draw(card, html, bind) {
+  /** @param {any} card @param {string} html @param {(root: any) => void} [bind] @param {boolean} [inPlace] */
+  function draw(card, html, bind, inPlace) {
     var root = card && card._root;
     if (!root) return false;
     card._html = null;
     if (card._kitHtml === html && root.querySelector('hk-plate.kit')) return true;
+    var was = card._kitTpl;
     card._kitHtml = html;
-    root.innerHTML = '<style>' + CSS + '</style>' + html;
+    card._kitTpl = null;
+    var next = inPlace ? parse(html) : null;
+    if (next && was && same(root, was, next)) { card._kitTpl = next; return true; }
+    if (next) {
+      root.innerHTML = '<style>' + CSS + '</style>';
+      root.appendChild(document.importNode(next, true));
+      card._kitTpl = next;
+    } else root.innerHTML = '<style>' + CSS + '</style>' + html;
     if (bind) { try { bind(root); } catch (e) { console.error('[hk-kit] bind', e); } }
     // what isn't a key or a row opens the card's own sheet, as Current's plate does; a key says data-notap
     root.querySelectorAll('[data-notap]').forEach(function (el) { el.addEventListener('click', function (e) { e.stopPropagation(); }); });
     return true;
   }
+  // SAME SHAPE, NEW VALUES (2026-12-05, the Kitchen tablet at rest: the battery's power every few seconds made House Status
+  // again whole -- every element made again, its styles parsed again, the card styled from nothing -- for one reading). A
+  // drawing whose elements are the last drawing's, a number or a word or a style changed, changes just what the new html
+  // says differently from the last (a template of each, `_kitTpl`): what a bind or an element added to the drawing --
+  // House Status's labels, a picture's `on` -- stays unless the html itself changed it. Its keys keep their listeners, so
+  // only a card whose keys read what they need at the tap asks for it (inPlace). Anything added, taken away or of another
+  // kind, and it is drawn whole and bound again.
+  /** @param {string} html */
+  function parse(html) {
+    if (typeof document === 'undefined' || !document.createElement || typeof document.importNode !== 'function') return null;
+    var t = document.createElement('template');
+    t.innerHTML = html;
+    return t.content && t.content.childNodes ? t.content : null;
+  }
+  /** @param {any} root @param {any} a @param {any} b */
+  function same(root, a, b) {
+    var st = root.firstChild;
+    if (!st || st.nodeName !== 'STYLE' || st.textContent !== CSS) return false;
+    var live = Array.prototype.slice.call(root.childNodes, 1), x = a.childNodes, y = b.childNodes;
+    if (live.length !== x.length || x.length !== y.length) return false;
+    for (var i = 0; i < x.length; i++) if (!shaped(x[i], y[i]) || !under(live[i], x[i])) return false;
+    for (var j = 0; j < x.length; j++) patch(live[j], x[j], y[j]);
+    return true;
+  }
+  // the two drawings' shapes: every node the same kind, in the same place
+  /** @param {any} a @param {any} b @returns {boolean} */
+  function shaped(a, b) {
+    if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) return false;
+    if (a.nodeType !== 1) return true;
+    var x = a.childNodes, y = b.childNodes;
+    if (x.length !== y.length) return false;
+    for (var i = 0; i < x.length; i++) if (!shaped(x[i], y[i])) return false;
+    return true;
+  }
+  // ...and the card's elements still where the last drawing put them (what an element put in after its own is its own)
+  /** @param {any} n @param {any} a @returns {boolean} */
+  function under(n, a) {
+    if (!n || n.nodeType !== a.nodeType || n.nodeName !== a.nodeName) return false;
+    var x = a.childNodes;
+    for (var i = 0; i < x.length; i++) if (!under(n.childNodes[i], x[i])) return false;
+    return true;
+  }
+  // what the new drawing says differently from the last, said on the card's element
+  /** @param {any} n @param {any} a @param {any} b */
+  function patch(n, a, b) {
+    if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) n.nodeValue = b.nodeValue; return; }
+    var i, t;
+    for (i = 0; i < a.attributes.length; i++) { t = a.attributes[i].name; if (!b.hasAttribute(t)) n.removeAttribute(t); }
+    for (i = 0; i < b.attributes.length; i++) { t = b.attributes[i]; if (a.getAttribute(t.name) !== t.value) n.setAttribute(t.name, t.value); }
+    for (i = 0; i < a.childNodes.length; i++) patch(n.childNodes[i], a.childNodes[i], b.childNodes[i]);
+  }
   // a card that drew New and now draws Current again starts from nothing
-  function forget(card) { if (card && card._kitHtml) { card._kitHtml = null; card._html = null; } }
+  function forget(card) { if (card && card._kitHtml) { card._kitHtml = null; card._kitTpl = null; card._html = null; } }
 
 
   // ---------------------------------------------------------------- THE WALLPAPER (round 13, 2026-11-23; Home and Room from Wide up)

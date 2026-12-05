@@ -291,6 +291,8 @@
       if (m && m.playing) { musicKey = m.key; musicMembers = m.members; musicAt = Date.now(); return true; }
       return !!m && Date.now() - musicAt < graceMs();
     }
+    // (when the grace a stopped song is held for ends: the pane's tick looks again then -- hk-sidepane.js due)
+    function graceEnd() { return musicAt ? musicAt + graceMs() : 0; }
     var QUICK_MEMO = typeof WeakMap === 'function' ? new WeakMap() : null;
     function timersOf(c) {
       var all = states(c), list = attr(all['sensor.running_quick_timers'], 'running');
@@ -544,7 +546,7 @@
     K.LOST = LOST; K.MAX = MAX; K.met = met; K.musicNow = musicNow; K.musicOf = musicOf; K.musicLast = musicLast; K.nameOf = nameOf;
     K.NOTES = NOTES; K.notesOf = notesOf; K.nowTemp = nowTemp; K.num = num; K.openOf = openOf; K.ORDER = ORDER;
     K.pic = pic; K.place = place; K.saverList = saverList; K.setting = setting; K.shieldOf = shieldOf;
-    K.shown = shown; K.swapped = swapped; K.tvSet = tvSet; K.SIZES = SIZES; K.states = states; K.statusOf = statusOf; K.timersOf = timersOf; K.TODO = TODO;
+    K.graceEnd = graceEnd; K.shown = shown; K.swapped = swapped; K.tvSet = tvSet; K.SIZES = SIZES; K.states = states; K.statusOf = statusOf; K.timersOf = timersOf; K.TODO = TODO;
     K.todoAdd = todoAdd; K.todoCheck = todoCheck; K.todoOf = todoOf; K.wants = wants; K.WIDTHS = WIDTHS;
     K.wxGlyph = wxGlyph; K.wxIcon = wxIcon;
   };

@@ -263,4 +263,31 @@ ok('the fade: more below at the top', sc.cls.more === true);
 sc.scrollTop = 240; sc.listeners.scroll();
 ok('...gone at the foot', sc.cls.more === false);
 
+print('\n=== each section worked out again only when something it read has changed (Mantel\'s host) ===');
+(function () {
+  // (the shell as Mantel has it, its part here: what is read while a piece of work runs is taken down, and still() says
+  // whether none of it has changed since -- 2026-12-05, the Kitchen tablet: the battery's power every few seconds had
+  // every section worked out again)
+  var rev = 1, revOf = {}, readers = [], c = client(), base = STATES, shellWas = window.hkShell;
+  c.states = new Proxy(base, { get: function (t, k) { if (typeof k === 'string') readers.forEach(function (r) { r.add(k); }); return t[k]; } });
+  window.hkShell = Object.assign(Object.create(shellWas || null), { watched: function (fn) {
+    var reads = new Set(), at = rev, out;
+    readers.push(reads); try { out = fn(); } finally { readers.pop(); }
+    return { out: out, still: function () { var q = true; reads.forEach(function (id) { if ((revOf[id] || 0) > at) q = false; }); return q; } };
+  } });
+  var plan = HS.plan(SIX, c), a = HS.read(plan, c), b = HS.read(plan, c);
+  ok('nothing changed: every section as it was', a.sections.length === 6 && a.sections.every(function (x, i) { return b.sections[i] === x; }));
+  base['sensor.power'] = S('5200', { unit_of_measurement: 'W' }); revOf['sensor.power'] = ++rev;
+  var d = HS.read(plan, c);
+  ok('the power moved: Power worked out again, the others as they were', sec(d, 'Power') !== sec(b, 'Power') &&
+     sec(d, 'Lights') === sec(b, 'Lights') && sec(d, 'Security') === sec(b, 'Security') && sec(d, 'Climate') === sec(b, 'Climate'));
+  eq('...reading the new power', sec(d, 'Power').reading, { num: '5.2', unit: 'kW' });
+  base['light.c'] = S('on', { friendly_name: 'Den Lamp' }); revOf['light.c'] = ++rev;
+  eq('a light came on: Lights again, 3 On', sec(HS.read(plan, c), 'Lights').reading, { num: '3', unit: 'On' });
+  window.hkShell = shellWas;
+  var e = HS.read(plan, client());
+  ok('...where the host says nothing of it (Home Assistant): every section each time, as before', e.sections.length === 6);
+  STATES = house();
+})();
+
 print('\n' + (fail ? 'FAILURES: ' + fail : 'ALL ' + pass + ' HOUSE STATUS TESTS PASS'));

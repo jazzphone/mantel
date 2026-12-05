@@ -110,7 +110,7 @@
     });
   }
   // ------------------------------------------------------------ end of the parts loader
-  var C, CAL, calLoad, clientNow, DRAWN_W, fit, has, headsOn, HkSidePane, KINDS, LOST, MAX, met, musicFlag, musicOf, NOTES, ORDER,
+  var C, CAL, calLoad, clientNow, DRAWN_W, fit, graceEnd, has, headsOn, HkSidePane, KINDS, LOST, MAX, met, musicFlag, musicOf, NOTES, ORDER,
       place, saverList, SEC, setting, shown, SIZES, swapped, TODO, todoAdd, todoCheck, todoOf, wants, WIDTHS;
   // what each slot is now (a Switch To whose rule holds), for shown()
   function swapper(c) { return function (s) { return swapped(s, c, has); }; }
@@ -444,7 +444,30 @@
   }
 
   var dash = null;
+  // THE PANE LOOKS AGAIN WHEN IT HAS SOMETHING NEW (2026-12-05, the Kitchen tablet at rest on Home: its sync each second --
+  // what it shows, where, whether anything plays -- was 1.2 s of every two minutes, for a drawing that changes when a state
+  // it reads changes or its half minute turns). What it read as it synced is kept, as a card's is (hkShell.watched); a
+  // state push or the second's tick syncs it only when one of those has changed since, its half minute has turned, 15 s
+  // have passed, or a stopped song's grace has run out. What it hears of (a page, the look, the settings, the
+  // screensaver) syncs it as before; in Home Assistant, every time.
+  var STILL = null, syncedAt = 0;
+  function due() {
+    var now = Date.now();
+    if (!STILL) return true;
+    if (Math.floor(now / 30000) !== Math.floor(syncedAt / 30000) || now - syncedAt >= 15000) return true;
+    var ge = graceEnd ? graceEnd() : 0;
+    if (ge > syncedAt && ge <= now) return true;
+    return !STILL();
+  }
   function sync() {
+    var SH = window.hkShell;
+    syncedAt = Date.now();
+    STILL = null;
+    if (!SH || !SH.watched) { syncNow(); return; }
+    var w = SH.watched(syncNow, true);
+    if (w && w.still) STILL = w.still; else syncNow();
+  }
+  function syncNow() {
     var sp = paneOf(), c = clientNow();
     var W = IW() || 0, H = IH() || 0;
     var g = sp && sp.dashboard, on = !!(sp && g && wants(g.show, isHome()));
@@ -564,6 +587,7 @@
   function pushed() {
     var now = Date.now(), wait = (darkNow() ? DARK_MS : 1000) - (now - lastPush);
     if (wait > 0) { if (!pushLate) pushLate = setTimeout(function () { pushLate = 0; pushed(); }, wait); return; }
+    if (!due()) return;
     lastPush = now; soon();
   }
   function wire() {
@@ -606,7 +630,7 @@
   function runParts() {
     var K = kit();
     PARTS.forEach(function (file) { window.hkSidePaneParts[partKey(file)](K); });
-    C = K.C; CAL = K.CAL; calLoad = K.calLoad; clientNow = K.clientNow; DRAWN_W = K.DRAWN_W; fit = K.fit; has = K.has;
+    C = K.C; CAL = K.CAL; calLoad = K.calLoad; clientNow = K.clientNow; DRAWN_W = K.DRAWN_W; fit = K.fit; graceEnd = K.graceEnd; has = K.has;
     headsOn = K.headsOn; HkSidePane = K.HkSidePane; KINDS = K.KINDS; LOST = K.LOST; MAX = K.MAX; met = K.met; musicFlag = K.musicFlag; musicOf = K.musicOf;
     NOTES = K.NOTES; ORDER = K.ORDER; place = K.place; saverList = K.saverList; SEC = K.SEC; setting = K.setting;
     shown = K.shown; SIZES = K.SIZES; swapped = K.swapped; TODO = K.TODO; todoAdd = K.todoAdd; todoCheck = K.todoCheck; todoOf = K.todoOf;
@@ -661,7 +685,8 @@
       previewHouse: function (on) { if (HOUSE === !!on) return; HOUSE = !!on; sync(); },
       // tests
       _: { shown: shown, swapped: swapped, fit: fit, place: place, wants: wants, saverList: saverList, has: has, ringing: ringing, SEC: SEC, met: met, headsOn: headsOn,
-           publish: publish, musicFlag: musicFlag, musicOf: musicOf, NOTES: NOTES, TODO: TODO, CAL: CAL, calLoad: calLoad, todoOf: todoOf, LOST: LOST }
+           publish: publish, musicFlag: musicFlag, musicOf: musicOf, NOTES: NOTES, TODO: TODO, CAL: CAL, calLoad: calLoad, todoOf: todoOf, LOST: LOST,
+           due: due, sync: sync }
     };
   });
 })();

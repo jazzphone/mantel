@@ -87,6 +87,8 @@ interface HkShellMethods {
   kioskAppName(id: string): string | null;
   /** Runs `fn`; its reads of the client's states (a whole-house discovery scan) are no screen's need. */
   unrecorded<T>(fn: () => T, kept?: boolean): T;
+  /** Runs `fn` with its reads of the states taken down: what it came to, and whether none of them has changed since. */
+  watched<T>(fn: () => T, outside?: boolean): { out: T; still: () => boolean };
   /** The whole house's states are here (true), or will be (a promise): a host that keeps only what a screen reads
    *  fetches the rest. `ids`: what the asker drew the last time it had the whole house -- enough to bring those. */
   wholeHouse(ids?: string[]): true | Promise<boolean>;
@@ -137,7 +139,7 @@ type HkShellHaOnly =
 type HkShellMantelOnly =
   'haNav' | 'haNavigate' | 'openHaMenu' | 'hostMenu' | 'hostPage' | 'settingsHost' | 'serviceUrl' | 'photoSource' | 'listPhotos' |
   'artSized' | 'productName' | 'settingsName' | 'haPlace' | 'haName' | 'docsUrl' | 'notHouseCameraPlatforms' | 'kioskAppName' | 'unrecorded' |
-  'wholeHouse';
+  'watched' | 'wholeHouse';
 // Neither: only the facade's default (settingsName() → path) answers.
 type HkShellNeither = 'settingsPlace' | 'screensaverEditor' | 'settingsLink';
 

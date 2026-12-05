@@ -540,7 +540,7 @@
         root.querySelectorAll('[data-i]').forEach(function (/** @type {any} */ b) {
           b.addEventListener('click', function () { var s2 = (self._shown || [])[Number(b.getAttribute('data-i'))]; if (s2) go(self, s2, false); });
         });
-      });
+      }, true);   // (in place: its labels are set again below, its countdowns follow their attributes, its keys read _shown at the tap)
       if (ok) {
         var root = this._root, pl = root.querySelector('hk-plate.kit'), hit = root.querySelector('.hit');
         if (pl) pl.setAttribute('aria-label', labs.plate);

@@ -495,7 +495,7 @@
         }
       }
       var label = list.map(function (m3) { return m3.name + ', ' + m3.title + (m3.sub ? ', ' + m3.sub : ''); }).join('; ') || L.TITLE || 'Laundry';
-      return K.draw(this, K.plate(k, o + more, { label: label, cls: 'la' }), function (/** @type {any} */ root) { self._bindKit(root); });
+      return K.draw(this, K.plate(k, o + more, { label: label, cls: 'la' }), function (/** @type {any} */ root) { self._bindKit(root); }, true);
     }
     /** @param {any} root */
     _bindKit(root) {

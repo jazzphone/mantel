@@ -287,7 +287,7 @@
         }
       }
       var label = set.name + ', ' + title + (what ? ', ' + what : '');
-      return K.draw(this, K.plate(k, o, { lit: !!lk.on, label: label, cls: 'tv' }), function (/** @type {any} */ root) { self._bindKit(root); });
+      return K.draw(this, K.plate(k, o, { lit: !!lk.on, label: label, cls: 'tv' }), function (/** @type {any} */ root) { self._bindKit(root); }, true);
     }
     /** @param {any} root */
     _bindKit(root) {

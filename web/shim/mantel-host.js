@@ -491,6 +491,8 @@ export class Host {
     for (const id of set) { const r = at.get(id); if (r !== undefined && r > since) return false; }
     return true;
   }
+  // the newest publish's number: what a reader outside any card keeps, to ask quiet() later (the Side Pane's tick)
+  revNow() { return this._rev; }
   // a publish that may have changed anything: every card looks again
   _full() { this._allRev = this._rev; this._fullAt = Date.now(); }
   // the cards at work looked over the whole house: what states there are is something they read

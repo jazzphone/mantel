@@ -598,7 +598,7 @@
       };
       // (the block's own `.kt` is the morning summary's tiles; the kit's title there is a plain box)
       var fix = '<style>.kit .kt{display:block;flex:none;gap:0}</style>';
-      var finish = function (/** @type {string} */ o) { return K.draw(self, K.plate(k, fix + o, { label: 'Recent' }), bind); };
+      var finish = function (/** @type {string} */ o) { return K.draw(self, K.plate(k, fix + o, { label: 'Recent' }), bind, true); };
       var big = function (/** @type {string} */ ic, /** @type {string} */ color, /** @type {boolean} */ on) { return K.glyph(ic, sq ? 66 : 50, K.tone(k, inkOf(color), on), on); };
       // nothing to list: the header and a line under it (Small: the tile)
       var calm = function (/** @type {string} */ sub, /** @type {string} */ line) {
