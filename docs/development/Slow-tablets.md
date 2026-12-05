@@ -97,6 +97,9 @@ The hitch people feel in a swipe is the task that ends it, not the drag ([Motion
   read the root's computed style for a value someone writes inline there. A custom property costs that whether or not
   anything reads it: the Side Pane's band height on `<html>` was 40-45 ms of every landing on Home on the Kitchen tablet
   (2026-12-04); it is `hkSidePane.published()` now, written into the one rule that reads it.
+- **A list kept by a key is keyed by what it shows.** The tab bar's key named the page (for an Edit Page row that is the
+  same on every page), so every landing built the bar again and read a new tab's box: 30 ms of each landing on the
+  Kitchen tablet (2026-12-04).
 - **Blocking touches is not free.** `pointer-events: none` on a page was a layout of its own, `inert` 12 ms;
   `hk-pageswipe.js` `untouched()` says when neither is set.
 - **Under a finger nothing is mounted, built or measured** (Motion's rule 1), and the hub's updates are held until the

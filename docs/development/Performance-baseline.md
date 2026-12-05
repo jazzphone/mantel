@@ -439,6 +439,22 @@ at the screen, TouchBoost.kt; the clock's floor up ~0.1 s after a touch, down 3 
 `--hk-pane-*` on `<html>`, read by the pop-ups, the Home Grid and the screensaver: every element styled again as it
 comes and goes), and a page beside the one shown made again from nothing each time it comes back beside it.
 
+**The rest of the landing (2026-12-04, evening; the owner: "don't a few marginal changes add up to large gains
+collectively?").** Same tablet, touch boost on, swipes between Home and the Pages screen, three changes measured
+alternating against the build before them (16 swipes a round, the first two of each left out). The Side Pane's band
+height was a custom property on `<html>`: any such change styled all ~1,640 elements again, 40-45 ms (timed alone:
+an unused property on `<html>` or `<body>` cost the same). It is `hkSidePane.published()` now. The Weather page beyond
+the Pages screen left the document each time Home was shown and came back with every card attached again (40-55 ms,
+then its layout); it is parked now, a page two away kept in the slot unfed (`hk-pageswipe.js` `stow`). Long frames a
+swipe: 147 / 200 / 206 ms before, 89 / 75 / 80 after. The tab bar then built its whole list again at every landing:
+its key named the page, for an Edit Page row that is the same on every page; its tabs were new elements, and the
+highlight's box was read from one, a layout of the page (8 ms of building, 22-26 ms of layout). Keyed by whether the
+row shows: 118 / 81 ms before, 36 / 12 after -- most swipes now have no frame over 50 ms. What is left, under 50 ms a
+frame: the finger's lift (~20 ms; the highlight's slide reads a style to start from), the landing on the Pages screen
+(~25 ms: the address 6, the page on stage 5, its measure 3.5) and back on Home (Home fed the newest states, up to 28 ms;
+on stage 12; the highlight 7). The Weather page parked off the screen pauses its own animated icon (its
+IntersectionObserver): on Home at rest the page was 4 % of the main thread, as before.
+
 **WebKit, corrected.** The night survey said the HomeViews and iPhones send no page health: they do (home.js on every
 device) -- only no heap. Since the morning's hotfix the owner's iPad and iPhone app drew their first
 screen in 1.1-2.5 s on most loads, and 7.6-8.8 s over the tunnel just after the build changed (the new build's files
