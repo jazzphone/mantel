@@ -127,6 +127,20 @@ function sheetState() {
     }, [sel, text]);
     const settle = (page) => page.waitForTimeout(700);
     const st = (page) => page.evaluate(sheetState);
+    // THE WHOLE SHEET, scrolled through: it makes only what is near the screen (2026-12-05), so what is further down comes
+    // as it is scrolled to -- to the foot until nothing is left to make, a frame at a time, then back to the top
+    const fillSheet = async (page) => {
+      const step = () => page.evaluate(() => new Promise((done) => {
+        const deep = (r, q) => [...r.querySelectorAll('*')].flatMap((e) => [...(e.matches(q) ? [e] : []), ...(e.shadowRoot ? deep(e.shadowRoot, q) : [])]);
+        const p = deep(document, 'hk-detail-home')[0], b = p && p.parentNode;
+        if (!p || !b || !p.shadowRoot.querySelector('.more')) { if (b) b.scrollTop = 0; done(false); return; }
+        b.scrollTop = b.scrollHeight;
+        requestAnimationFrame(() => requestAnimationFrame(() => done(true)));
+      }));
+      for (let i = 0; i < 80 && await step(); i++);
+    };
+    // ITS HEIGHT, THE SCREEN'S: the window less the margin at its sides, never under the one height (hk-home-block.js hkHeightKind)
+    const sheetH = (W, H) => { const w = Math.min(1070, W - 32), m = Math.max(16, (W - w) / 2); return Math.min(H - 32, Math.max(680, Math.round(H - 2 * m))); };
     const went = (page) => page.evaluate(() => window.__went.slice());
 
     if (want('blocks')) {
@@ -225,7 +239,11 @@ function sheetState() {
         });
         // FIVE PILLS ACROSS where the window holds them, at the one sheet height (2026-11-12); fewer, whole, where it does not
         const across = { 1280: 5, 1180: 5, 1024: 4, 820: 3, 390: 2 }[w];
-        if (w >= 1180) check(`${engine} ${sz}: five pills wide, 1070 x 680`, () => assert(Math.abs(s.sheet.w - 1070) <= 2 && Math.abs(s.sheet.h - 680) <= 2, JSON.stringify(s.sheet)));
+        if (w >= 1180) check(`${engine} ${sz}: five pills wide`, () => assert(Math.abs(s.sheet.w - 1070) <= 2, JSON.stringify(s.sheet)));
+        if (w > 640) check(`${engine} ${sz}: as tall as the screen less its side margin, at least the one height (${sheetH(w, h)})`,
+          () => assert(Math.abs(s.sheet.h - sheetH(w, h)) <= 2, JSON.stringify(s.sheet)));
+        await fillSheet(page);
+        s = await st(page);
         check(`${engine} ${sz}: the first chip whole, on the column's edge`, () => assert(s.chip0 && Math.abs(s.chip0.l - s.colL) <= 1 &&
           s.chip0.l >= s.body.l - 0.5, JSON.stringify([s.chip0, s.colL, s.body])));
         check(`${engine} ${sz}: ${across} pills across, whole`, () => assert.equal(s.across, across, JSON.stringify(s.pills)));
