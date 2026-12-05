@@ -80,6 +80,9 @@ const PROBE = () => {
       return { path: location.pathname, left: Math.round(v.getBoundingClientRect().left), lingers,
         stray: /(^|;\s*)(transform|position|will-change|opacity|overflow|max-height|pointer-events|transition)\s*:/.test(st),
                inert: v.hasAttribute('inert'), offstage: v.hasAttribute('data-hk-offstage'), busy: !!(s.G || s.A || s.L), pages: kids.length,
+               // (a page two away, parked where it waited: hk-pageswipe.js stow -- in the slot, out of sight, no layer of its own)
+               parked: ((s.ST && s.ST.spare) || []).filter(o => o.stowed && kids.indexOf(o.el) >= 0).length,
+               parkedLayer: ((s.ST && s.ST.spare) || []).some(o => o.stowed && /will-change\s*:\s*transform/.test(o.el.getAttribute('style') || '')),
                  ghosts: kids.filter(k => k.classList.contains('hk-swipe-ghost')).length,
                others: kids.filter(k => k !== v).every(k => {const r=k.getBoundingClientRect();return k.hasAttribute('inert') && (r.right<=.5 || r.left>=innerWidth-.5);}),
                level: kids.filter(k => k !== v).every(k => Math.abs(k.getBoundingClientRect().top - (v.getBoundingClientRect().top + (document.scrollingElement.scrollTop || 0))) <= 2),
@@ -214,7 +217,7 @@ function isClean(r, name) {
   assert(r.hit, name + ': the page takes the next touch ' + JSON.stringify(r));
   assert(r.others, name + ': what waits beside it is out of sight and inert ' + JSON.stringify(r));
   assert(r.level, name + ': what waits beside it is level with it ' + JSON.stringify(r));
-  assert(r.pages <= 3, name + ': the page and at most its two neighbors in the slot ' + JSON.stringify(r));
+  assert(r.pages - r.parked <= 3 && r.parked <= 2 && !r.parkedLayer, name + ': the page, at most its two neighbors and the pages two away parked (no layer) in the slot ' + JSON.stringify(r));
 }
 // HOW MUCH THE PIXELS SHOW in a part of a screenshot: edges, not colors (the sky alone is smooth; a title on it is a few)
 async function inkIn(t, png, rect) {
