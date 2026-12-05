@@ -401,10 +401,11 @@
                 if (el) { col.appendChild(el); self._kids.push(el); }
               }
             };
+            // (the column's width is the sheet's, not what is in it: worked out below and by the ResizeObserver --
+            // read again for each few cards put in, the sheet was laid out each time, 93 ms of the opening, 2026-12-05)
             var more = function () {
               if (self._turn !== turn || !self.isConnected) return;
               add(FILL);
-              self._fit();
               if (at0 < cards.length) setTimeout(more, 0);
             };
             add(FIRST);

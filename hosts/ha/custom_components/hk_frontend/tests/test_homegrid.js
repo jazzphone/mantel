@@ -145,6 +145,28 @@ window.addEventListener('hk-view-ready', function (e) { ready.push(e.detail.view
 ok('the page and the editor read one cell table (hkCards.HOME_GRID.square, the catalog\'s CELLS)',
    JSON.stringify(window.hkCards.HOME_GRID.square) === JSON.stringify(G.CELLS.square) &&
    G.CELLS.tile.w === window.hkCards.TILE.w && G.CELLS.tile.h === window.hkCards.TILE.tall && G.CELLS.tile.gap === window.hkCards.HOME_GRID.gap);
+// PUT BACK (2026-12-05, Back to Home on the Kitchen tablet: measured as it was put back, the page it had just been put into
+// was laid out, 112 ms): measured before, a view put back leaves it to its observer's first word, after the frame's layout
+(function () {
+  var RO = globalThis.ResizeObserver, made = [];
+  globalThis.ResizeObserver = function (fn) { this.fn = fn; made.push(this); };
+  globalThis.ResizeObserver.prototype.observe = function () {};
+  globalThis.ResizeObserver.prototype.disconnect = function () {};
+  try {
+    var v = new View(), n = 0;
+    v.setConfig({ grid: { cols: 3, rows: 3, band: false }, cards: [] });
+    var m = v._measure;
+    v._measure = function () { n += 1; return m.apply(this, arguments); };
+    v.isConnected = true; v.connectedCallback();
+    var first = n;
+    v._gridScale = 0.8;                    // (as its measure leaves it)
+    v.isConnected = false; v.disconnectedCallback();
+    v.isConnected = true; v.connectedCallback();
+    var back = n;
+    made[made.length - 1].fn([]);
+    ok('a Home Grid put back is measured by its observer, not as it goes in; the first time, at once', first === 1 && back === 1 && n === 2, [first, back, n]);
+  } finally { globalThis.ResizeObserver = RO; }
+})();
 function measured(v, w, h) {
   var gcs = globalThis.getComputedStyle;
   globalThis.getComputedStyle = function () { return { paddingLeft: '0px', paddingRight: '0px' }; };

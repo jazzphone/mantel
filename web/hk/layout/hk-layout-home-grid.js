@@ -402,7 +402,10 @@
           this._ro = new ResizeObserver(function () { me._measure(); });
         }
         if (this._ro) this._ro.observe(this);
-        this._measure();
+        // (PUT BACK, measured before: its observer's first word, once the frame has laid it out, measures it -- the
+        // canvas keeps the size it had till then. Measured here, it laid out the whole page it had just been put back
+        // into: 112 ms of Back to Home on the Kitchen tablet, 2026-12-05.)
+        if (!(this._ro && this._gridScale)) this._measure();
         this._announce();
         this._nightCheck();
         var self = this;

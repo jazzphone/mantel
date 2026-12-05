@@ -1818,7 +1818,10 @@
       if (navFrame) return;
       navFrame = requestAnimationFrame(function () { navFrame = 0; sync(); });
     }
-    window.addEventListener('hk-view-ready', function () { sync(); });
+    // (the page says it is in from its connectedCallback, while it is being built: worked out then, the highlight's
+    // reads laid the half-made page out -- 107 ms of a tap that opened Climate on the Kitchen tablet, 2026-12-05 --
+    // and the page was laid out again once its cards were in. At the next frame, with everything in.)
+    window.addEventListener('hk-view-ready', syncSoon);
     window.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && S.sheet) { e.stopPropagation(); closeSheet(); }
     });

@@ -885,7 +885,10 @@
           // measured again once SF Pro is in (the first draw can be in a fallback face)
           var self0 = this;
           this._heroKey = null;
-          if (document.fonts && document.fonts.ready) {
+          // (the face in already: nothing to wait for -- asked for again, `ready` worked out the whole page's styles as
+          // the page was put back, 94 ms of Back to Home on the Kitchen tablet, 2026-12-05. Balanced at the next frame.)
+          if (PAGE_METHODS._fontsIn && typeof requestAnimationFrame === 'function') requestAnimationFrame(function () { self0._balanceHero(); });
+          else if (document.fonts && document.fonts.ready) {
             document.fonts.ready.then(function () { PAGE_METHODS._fontsIn = true; self0._heroKey = null; self0._balanceHero(); });
           } else this._balanceHero();
         }
