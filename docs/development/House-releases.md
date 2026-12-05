@@ -1738,3 +1738,17 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   `tools/ci.py quick` passed; `full` last on 54894561 (98/99, the side-pane check fixed in 9f097de1).
 - Healthy within a minute (strict health 200); Mantel Link and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%;
   go2rtc still UDP-only (by hand). The Kitchen Tablet reloaded over DevTools onto build 5e4fc355.
+
+## Hotfix 0.1.171-main.637a14fb8 and Mantel for Android 0.1.28 (2026-12-05)
+
+- The owner: "Yes that would be great!" (publish the app and hotfix the page side). Over `0.1.171-main.aeeaebac1` (read
+  from `docker ps` first; nothing else on main since): 637a14fb the page asks Mantel for Android to hold the processor
+  at full speed when someone is about to be at the screen -- HK's black lifting, the screensaver ending, a pop-up
+  opening, a notification coming up (`mantelNative.boost`). `tools/ci.py quick` and tests/test_native_boost.py passed.
+- Mantel for Android 0.1.28 (1056; mantel-android 8aa4fb1 on rotation-holds): the touch boost also comes on with the
+  display (a walk-in), its curtain lifting and the page's word, and holds 15 s after the last instead of 3. Published to
+  the house's latest.json; the Kitchen Tablet had it by adb. On the Kitchen Tablet: the display on -> the big cores'
+  floor 2.2 GHz within 2 s, back to 408 MHz 19 s later untouched; a notification on the house's build -> "ready: page",
+  2.2 GHz. The app's GraphicsTest restart case fails on 0.1.27's commit too (not this change).
+- Healthy within a minute (strict health 200); Mantel Link and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%;
+  go2rtc still UDP-only (by hand). The Kitchen Tablet reloaded over DevTools onto build ce454a3f.
