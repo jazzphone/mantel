@@ -155,13 +155,21 @@
     // scene blocks, the rooms' scene rows and Suggested Scene read this list.
     // Before the host has answered (or from one too old to know the kind), the
     // shown scenes.
+    // (ONCE A SNAPSHOT: states and registries are new objects whenever they change, so the walk of every state for the
+    // scenes is kept with the states it was made from -- asked by the chips at each telling, it was ~110 ms of a start at
+    // 4x CPU, 2026-12-05; Slow tablets, "A walk that has to happen happens once a snapshot". Each caller gets its own copy.)
+    var SCENES = typeof WeakMap === 'function' ? new WeakMap() : null;
     if (window.hkCards) window.hkCards.sceneIds = function (client) {
       var S = window.hkSettings, k = S && S.get ? S.get('kinds', null) : null;
       var st = (client && client.states) || {}, ents = (client && client.entities) || {};
       if (k && Array.isArray(k.scenes)) return k.scenes.filter(function (id) { return !!st[id]; });
-      return Object.keys(st).filter(function (id) {
+      var kept = SCENES && client && client.states ? SCENES.get(client.states) : null;
+      if (kept && kept.ents === ents) return kept.ids.slice();
+      var ids = Object.keys(st).filter(function (id) {
         return id.split('.')[0] === 'scene' && !(ents[id] && (ents[id].hidden || ents[id].entity_category));
       }).sort();
+      if (SCENES && client && client.states) SCENES.set(client.states, { ents: ents, ids: ids });
+      return ids.slice();
     };
     // Lovelace's entry for the two cards that are not an HkBase: the host adapter
     // turns each object it hands them into a client for `_onClient`.

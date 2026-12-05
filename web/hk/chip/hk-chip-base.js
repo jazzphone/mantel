@@ -591,15 +591,28 @@
       var k = S('kinds', null);
       return !!(k && typeof k === 'object' && Object.keys(k).length);
     }
+    // (ONCE A SNAPSHOT AND KIND: kept with the states it was made from -- a new object whenever any changes -- and the
+    // registry; every chip asked again at each telling, a walk of every state each time, 2026-12-05)
+    var FOUND = typeof WeakMap === 'function' ? new WeakMap() : null;
     function found(kind, client) {
       if (kindsLive()) { var k = S('kinds.' + kind, []); return Array.isArray(k) ? k : []; }
       var f = FIND[kind], states = (client && client.states) || {}, ents = (client && client.entities) || {};
       if (!f) return [];
-      // (a scan of every entity is no screen's need: read in the page's pass, every binary sensor's device class kept the
-      // whole house's sensors on a generated screen -- 590 of them, 2026-11-13. The chips read what it finds again, and
-      // that is kept: hkShell.unrecorded, as Laundry's scan)
-      var shell = window.hkShell;
-      return shell && typeof shell.unrecorded === 'function' ? shell.unrecorded(scan) || [] : scan();
+      var byKind = FOUND && client && client.states ? FOUND.get(client.states) : null, kept = byKind && byKind[kind];
+      if (kept && kept.ents === ents) return kept.ids.slice();
+      var ids = foundNow();
+      if (FOUND && client && client.states) {
+        if (!byKind) FOUND.set(client.states, byKind = {});
+        byKind[kind] = { ents: ents, ids: ids };
+      }
+      return ids.slice();
+      function foundNow() {
+        // (a scan of every entity is no screen's need: read in the page's pass, every binary sensor's device class kept the
+        // whole house's sensors on a generated screen -- 590 of them, 2026-11-13. The chips read what it finds again, and
+        // that is kept: hkShell.unrecorded, as Laundry's scan)
+        var shell = window.hkShell;
+        return shell && typeof shell.unrecorded === 'function' ? shell.unrecorded(scan) || [] : scan();
+      }
       function scan() { return Object.keys(states).filter(function (id) {
         if (f[0].indexOf(id.split('.')[0]) < 0) return false;
         var e = ents[id] || {}, a = states[id].attributes || {};
