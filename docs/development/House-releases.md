@@ -1767,6 +1767,23 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Healthy within a minute (strict health 200); Mantel Link and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%;
   go2rtc still UDP-only (by hand). The Kitchen Tablet reloaded over DevTools onto build b3962895.
 
+## Hotfix 0.1.171-main.c31832f79 (2026-12-05, night)
+
+- The owner: "Yes, go ahead and hot fix the house". Over `0.1.171-main.e2485f528` (read from `docker ps` first; on main
+  since, only c31832f7 and three docs commits): at rest each part works again only when what it read has changed --
+  hkShell.watched, House Status's sections, the Side Pane's tick, the kit's in-place drawing, the Pages screen's size
+  from its observer, the sky's picture color kept. The Kitchen tablet at rest, two minutes, alternated: script 4,890 /
+  4,906 -> 3,365 / 3,338 ms (-31 %). `tools/ci.py full` 94 passed + 5 unchanged on the tree (the pre-push quick on
+  c31832f7).
+- Healthy within a minute; Mantel Link and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%; go2rtc still
+  UDP-only (by hand). mantel-announce healthy (it logs a read-only /data warning every 39 s, as it did before: its mount
+  is read-only).
+- The Kitchen tablet's adb pairing had dropped (TLS CERTIFICATE_UNKNOWN), so no reload over DevTools: the scheduled
+  restart was set to 19:01 as well (house settings v303), fired (cache cleared, the app restarted: first screen 3.0 s,
+  then 2.2 s, the new build's files), and set back to 00:00 (v304). Its page came back on its last address, a test's
+  `?hk_saver=off`: no HK screensaver or black there until the next navigation. Left on the tablet until it is paired again:
+  the app's own files off (pages from the server) and DevTools on.
+
 ## Hotfix 0.1.171-main.e2485f528 (2026-12-05)
 
 - The owner: "Let's do all of it" and "You can reinstall and hotfix the house if it needs it." Over
