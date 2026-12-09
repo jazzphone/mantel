@@ -326,6 +326,39 @@
       try { fn(cur); } catch (e) { console.error('[hk-settings] listener', e); }
     });
   }
+  // THE SCREENSAVER'S PHOTO AS THE BACKGROUND (2026-12-09, the owner: "use whatever photo the screensaver was on"; a
+  // photo address "saver", hk_core SKY_PHOTO): the photo this screen's screensaver was showing when it ended
+  // (hkSaver.photoOn()), so it fades out onto the same picture under the cards. Until it has shown one since the page
+  // loaded: the last it showed in this browser (a host album's, kept by hk-saver: a Home Assistant media address is
+  // signed for a while only), else none -- Black, as a Photo not chosen yet. A photo of the host's own albums is loaded
+  // by the address the host gives it (hkShell.photoUrl: under the page's prefix); the screensaver's already is one.
+  var SAVER_PHOTO_KEY = 'hk-saver-photo', saverPhotoWas = null;
+  function saverPhoto() {
+    var S = typeof window !== 'undefined' ? window.hkSaver : null, u = null;
+    try { u = S && typeof S.photoOn === 'function' ? S.photoOn() : null; } catch (e) { u = null; }
+    if (u) return u;
+    try { return window.localStorage.getItem(SAVER_PHOTO_KEY) || null; } catch (e) { return null; }
+  }
+  function photoAddr(a) {
+    if (a === 'saver') return saverPhoto();
+    if (!a) return null;
+    var SH = typeof window !== 'undefined' ? window.hkShell : null, u = null;
+    try { u = SH && typeof SH.photoUrl === 'function' ? SH.photoUrl(a) : null; } catch (e) { u = null; }
+    return u || a;
+  }
+  // ...drawn again as the screensaver ends -- under it, before its fade -- when a background here follows it
+  function saverWoke() {
+    var u = saverPhoto();
+    if (u === saverPhotoWas) return;
+    saverPhotoWas = u;
+    var b = boardHere(), maps = [(b && b.sky_page_photos) || {}, get('sky.page_photos', {}) || {}], uses = false;
+    if ((b && b.sky_photo) === 'saver' || get('sky.photo', null) === 'saver') uses = true;
+    maps.forEach(function (m) { Object.keys(m).forEach(function (k) { if (m[k] === 'saver') uses = true; }); });
+    if (!uses) return;
+    listeners.slice().forEach(function (fn) {
+      try { fn(cur); } catch (e) { console.error('[hk-settings] listener', e); }
+    });
+  }
   // WHICH ONE NOW: Stay the Same -- the file picked; on a schedule -- the
   // local time's number of intervals (every:1440 changes at midnight); each
   // wake -- the wakes counted. Stepped 17 along the list each time, so the
@@ -675,7 +708,7 @@
   function kit() {
     return {
       boardHere: boardHere, DEFAULTS: DEFAULTS, get: get, glass: glass, keysOf: keysOf, landscapeFile: landscapeFile,
-      landscapeList: landscapeList, rendering: rendering
+      landscapeList: landscapeList, photoAddr: photoAddr, rendering: rendering
     };
   }
   function runParts() {
@@ -718,7 +751,7 @@
       if (mm) motionPreview = mm[1] === 'on';
     } catch (e) { /* no location (a test harness) */ }
     if (typeof window !== 'undefined' && window.addEventListener) {
-      window.addEventListener('hk-saver', function (e) { if (e && e.detail && e.detail.on) landscapeSleep(); });
+      window.addEventListener('hk-saver', function (e) { if (e && e.detail && e.detail.on) landscapeSleep(); else saverWoke(); });
       window.addEventListener('hk-black', function (e) { if (e && e.detail && e.detail.on) landscapeSleep(); });
     }
     if (typeof document !== 'undefined' && document.addEventListener) {
@@ -836,6 +869,8 @@
       flatColors: flatColors, resolveFlatColors: resolveFlatColors, pageColor: pageColor, viewKeys: function () { return viewKeys().keys; },
       pageBackdrop: pageBackdrop,
       pagePhoto: pagePhoto,
+      // a stored photo address as a page shows it ("saver": the screensaver's; the host's own photo by its address)
+      photoAddr: photoAddr,
       photoLook: photoLook,
       pageLook: pageLook,
       pageLandscape: pageLandscape,

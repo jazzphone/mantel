@@ -583,6 +583,9 @@
         rkeys.some(function (k) { photo = photos[k] || housePhotos[k]; return !!photo; });
         var mode = pageMode && pageMode !== 'auto' ? pageMode : o.mode;
         var src = mode === 'photo' ? photo || (b && b.sky_photo) || sky.photo : null;
+        // ("saver" and an album's photo: the address a page draws -- hk-settings.js photoAddr)
+        var HSa = window.hkSettings;
+        if (src && HSa && typeof HSa.photoAddr === 'function') src = HSa.photoAddr(src);
         var example = mode !== 'landscapes' && !src;
         if (!src && landscape) src = '/hk/landscapes/' + landscape;
         var image = new Image(), paints = [], preview = null;

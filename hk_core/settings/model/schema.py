@@ -303,8 +303,12 @@ SKY_PAGE_MODES = ("own",) + SKY_BACKDROP_IDS + ("photo", "landscapes", "wallpape
 
 # A PHOTO'S ADDRESS: one uploaded to Home Assistant (image_upload, served
 # without sign-in from this origin, so the sky can measure it), or a file in
-# www (/local/...) or HK's own files folder (/hk/...)
-SKY_PHOTO = re.compile(r"^/(api/image/serve/[0-9a-f]{32}/original|(local|hk)/[^\s\"'<>()\\]{1,200})$")
+# www (/local/...) or HK's own files folder (/hk/...). On Mantel, since
+# 2026-12-09 (the owner: "use whatever photo the screensaver was on? Or ...
+# a photo album that is already in mantel"): a photo of one of Mantel's
+# albums (/api/photos/<id>/screen, Mantel Photos), or "saver" -- the photo the
+# screen's screensaver was showing when the screen last woke.
+SKY_PHOTO = re.compile(r"^(saver|/(api/image/serve/[0-9a-f]{32}/original|api/photos/[0-9a-f]{32}/screen|(local|hk)/[^\s\"'<>()\\]{1,200}))$")
 
 # WHICH LANDSCAPE, AND WHEN IT CHANGES (the owner's three): "wake" -- a new
 # one each time the screen wakes (the screensaver or the black starts, or

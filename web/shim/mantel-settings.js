@@ -194,6 +194,8 @@ export const host = {
     if (where === 'tablets' && me && can('devices')) drawTabletsMantel(c);
     if (where === 'screen' && me && ctx && ctx.screen) { drawWhere(c, ctx); if (!ctx.where || ctx.where.where !== 'ha') drawHaDashboard(c, ctx); }
     if ((where === 'saver' || where === 'house-saver') && me && can('photos')) photos.extend(where, c, ctx || {}, photoTools);
+    // a background's Photo: one of Mantel's albums' photos, or the screensaver's (mantel-photos.js bgPhoto)
+    if (where === 'bg-photo' && me && can('photos')) photos.bgPhoto(ctx || {}, photoTools);
     // phase 31: notifications on the Apple TVs, on HK's Notifications page and each notification's (settings/appletv.js)
     if (where === 'notify' && manages()) drawNotifyTv(c, ctx || {});
     // phase 32: Mantel's direct cameras on HK's Cameras page (one Cameras in the sidebar)

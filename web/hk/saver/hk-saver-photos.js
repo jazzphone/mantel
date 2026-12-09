@@ -28,6 +28,7 @@
     ST.shown = 0;
     ST.lastPhoto = null;
     ST.lastPh = null;
+    ST.photoUrl = null;      // the photo on screen now (lastPhotoIs)
     ST.moState = null;
     ST.tbT = null;
     ST.lastSlide = '';
@@ -37,7 +38,8 @@
     // WHAT THE OTHERS ASK OF IT (phase 25, A): the only way another file changes the photos' state. Each is the
     // assignment it was, by name. A photo or a mosaic up counts toward the next slide; a slide up counts from 0.
     function countPhoto() { ST.shown++; ST.sinceFc++; }
-    function lastPhotoIs(title) { ST.lastPhoto = title; }
+    // (and its address: the one it ends on is a background's that follows the screensaver, hk-saver-start.js endedOn)
+    function lastPhotoIs(title, url) { ST.lastPhoto = title; if (url) ST.photoUrl = url; }
     function slideShown(kind) { ST.sinceFc = 0; ST.lastSlide = kind; }
     function slideGone() { ST.lastSlide = ''; }
     function sinceSlide(n) { ST.sinceFc = n; }
@@ -151,6 +153,7 @@
       ST.moState = { n: m.mosaic.length, idx: plan.idx, layer: next, left: m.mosaic.length * 2, lastCell: -1 };
       if (first && ST.entrance) ST.entrance();
       ST.shown++; ST.sinceFc++; ST.lastPhoto = (m.mosaic[0].item && (m.mosaic[0].item.title || m.mosaic[0].item.id)) || ST.lastPhoto;
+      ST.photoUrl = m.mosaic[0].url || ST.photoUrl;
     }
     // ONE PHOTO'S LAYOUT on its layer: whole or filled, the focus, the zoom,
     // the copy's dim (paint; and relayout, the preview's in-place change)

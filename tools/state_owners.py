@@ -45,12 +45,12 @@ OBJECT = "ST"
 OWNERS: dict[str, tuple[str, str]] = {}     # name -> (owner part, why); filled from FEATURES
 FEATURES: list[tuple[str, str, tuple[str, ...]]] = [
     ("hk-saver-start", "the run: started and stopped, the photo pace, the dashboard covered", (
-        "builtFor", "busy", "coveredPage", "coveredView", "coverT", "drawnAs", "entrance", "fadeDone", "failed",
+        "builtFor", "busy", "coveredPage", "coveredView", "coverT", "drawnAs", "endedOn", "entrance", "fadeDone", "failed",
         "listAt", "listing", "listKey", "litWait", "moTap", "noteRun", "on", "pageVisibility", "photoRun",
         "queued", "shownAt", "slideBefore", "slideHeld", "slideT", "startedBy")),
     ("hk-saver-photos", "the photos on screen: the deck, the layers, the count since a slide", (
         "deck", "displayLayer", "lastPh", "lastPhoto", "lastSlide", "layer", "lyPhoto", "lyPhotoLum", "moRand",
-        "moState", "shown", "sinceFc", "tbT")),
+        "moState", "photoUrl", "shown", "sinceFc", "tbT")),
     ("hk-saver-draw", "the modes: the clock, the corner, Big, the forecast, night", (
         "bigCtl", "bigFor", "bigRun", "ckArgs", "ckCtl", "ckLoad", "ckRun", "cornerAsked", "cornerAt", "fband",
         "fcShowing", "fscene", "fSig", "fSky", "fTick", "mode", "nightT", "scn")),

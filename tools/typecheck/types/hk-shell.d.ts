@@ -73,6 +73,7 @@ interface HkShellMethods {
   hostToast(): boolean;
   dialogRoot(): HkMount;
   serviceUrl(name: string): string | null;
+  photoUrl(path: string): string | null;
   photoSource(source?: string): string | null;
   listPhotos(source?: string): Promise<HkHostPhoto[]> | null;
   artSized(url: string, size?: number): string;
@@ -137,7 +138,7 @@ type HkShellHaOnly =
   'toolbar' | 'defined' | 'keepAwake' | 'dialogRoot';
 // Mantel only (Home Assistant is the product these answers are about, or needs none).
 type HkShellMantelOnly =
-  'haNav' | 'haNavigate' | 'openHaMenu' | 'hostMenu' | 'hostPage' | 'settingsHost' | 'serviceUrl' | 'photoSource' | 'listPhotos' |
+  'haNav' | 'haNavigate' | 'openHaMenu' | 'hostMenu' | 'hostPage' | 'settingsHost' | 'serviceUrl' | 'photoUrl' | 'photoSource' | 'listPhotos' |
   'artSized' | 'productName' | 'settingsName' | 'haPlace' | 'haName' | 'docsUrl' | 'notHouseCameraPlatforms' | 'kioskAppName' | 'unrecorded' |
   'watched' | 'wholeHouse';
 // Neither: only the facade's default (settingsName() → path) answers.

@@ -1222,6 +1222,9 @@
       setTimeout(function () { wait(n + 1); }, n < 60 ? 1000 : 5000);
     })(0);
     window.hkSaver = {
+      // THE PHOTO IT ENDED ON (2026-12-09): a background that follows the screensaver shows it (hk-settings.js
+      // saverPhoto); null until it has ended on one since the page loaded
+      photoOn: function () { return ST.endedOn || null; },
       // THE PLAN IT DREW (2026-11-01, the Screensaver editor's overlay: the zones as the screen places them, never as
       // the editor guesses): the room, the plan's boxes and the zones, in this page's px; null without a layout
       // THE EDITOR'S SEE A SLIDE AND DAY / NIGHT (phase 13): in the preview only -- a slide shown now, with its slide

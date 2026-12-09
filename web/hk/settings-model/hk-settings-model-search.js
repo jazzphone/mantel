@@ -142,7 +142,7 @@
       ['Background', 'house/appearance/sky', 'sky.background',
         'background live sky color solid gradient photo picture wallpaper image upload still no stars plain black motion moving animated theme aurora blobs waves dots beams meteors'],
       ['Landscapes', 'house/appearance/sky', 'sky.background', 'landscapes landscape photos mountains lakes coasts forests nature scenery background scenic wake interval change'],
-      ['Background Photo', 'house/appearance/sky', 'sky.photo', 'photo picture wallpaper image upload background blur dim darken saturation tint color cast'],
+      ['Background Photo', 'house/appearance/sky', 'sky.photo', 'photo picture wallpaper image upload album screensaver follow background blur dim darken saturation tint color cast'],
       ['Colors', 'house/appearance/sky/backdrop', 'sky.gradient', 'sky colors backdrop palette gradient live sky tint dusk midnight fjord dune graphite plum ember mist black custom'],
       ['Adjust Photo', 'house/appearance/sky/photo', 'sky.image_look',
         'photo landscape image look starting point original soft balanced rich washed custom strength depth brightness fade blur dim saturation tint'],

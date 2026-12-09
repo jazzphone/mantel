@@ -55,6 +55,10 @@
       }, () => { photoScreens = photoScreens || {}; })
       .then(() => { screensReading = null; });
   }
+  // A BACKGROUND FROM AN ALBUM (2026-12-09, hk_core SKY_PHOTO): a photo's screen-sized address, under the page's prefix
+  function photoUrl(path) {
+    return typeof path === 'string' && /^\/api\/photos\/[0-9a-f]{32}\/screen$/.test(path) ? mantelUrl(path) : null;
+  }
   function photoSource() {
     if (photoScreens === null || Date.now() - screensAt > SCREENS_TTL) readScreens();
     const album = photoScreens && photoScreens[screenNow()];
@@ -244,6 +248,7 @@
     openHostDetail: () => false,
     hostToast: () => false,
     serviceUrl,
+    photoUrl,
     photoSource,
     listPhotos,
     artSized,

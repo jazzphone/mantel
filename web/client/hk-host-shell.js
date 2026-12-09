@@ -128,6 +128,10 @@
     // null when the host does not (HK then uses the service's own address,
     // as in Home Assistant, where Music Assistant keeps its own port).
     serviceUrl: nil,
+    // A PHOTO THE HOST SERVES ITSELF (2026-12-09): photoUrl(path) is the address a page loads one of its photos by
+    // (a background chosen from the host's own albums: under the page's prefix), or null for a path it does not serve
+    // -- HK then loads the path as it is.
+    photoUrl: nil,
     // THE HOST'S OWN PHOTOS for the screensaver (hk-saver.js). photoSource(
     // source): the source this page's screensaver shows instead of the
     // house's `source` (a host may give a screen a photo album of its own),
@@ -259,7 +263,7 @@
    'dashboardRoot', 'viewContainer', 'viewSlot', 'view', 'viewBackground', 'toolbar', 'dashboardConfig', 'onDashboard', 'isDashboard',
    'defined', 'showNotifications', 'keepAwake', 'sidebarData', 'haNav', 'haNavigate', 'openHaMenu', 'hostMenu', 'hostPage', 'settingsHost', 'screensaverEditor', 'settingsLink', 'holdWrites',
      'menuButton',
-   'hostDetail', 'openHostDetail', 'hostToast', 'dialogRoot', 'serviceUrl', 'photoSource', 'listPhotos', 'artSized', 'productName', 'settingsName', 'settingsPlace', 'haPlace',
+   'hostDetail', 'openHostDetail', 'hostToast', 'dialogRoot', 'serviceUrl', 'photoUrl', 'photoSource', 'listPhotos', 'artSized', 'productName', 'settingsName', 'settingsPlace', 'haPlace',
    'haName', 'docsUrl', 'notHouseCameraPlatforms', 'kioskAppName', 'unrecorded', 'watched', 'wholeHouse', 'tabletRoom', 'atTablet', 'skyPlayer'].forEach(function (name) {
     shell[name] = function () {
       try { return get(name).apply(shell, arguments); } catch (e) {

@@ -9,7 +9,7 @@
   'use strict';
   (window.hkSettingsModuleParts = window.hkSettingsModuleParts || {})['hk-settings-module-pages'] = function (K) {
     var boardHere = K.boardHere, get = K.get, glass = K.glass, keysOf = K.keysOf, landscapeFile = K.landscapeFile,
-        landscapeList = K.landscapeList, LOOK_VARS = K.LOOK_VARS, LOOKS = K.LOOKS, rendering = K.rendering;
+        landscapeList = K.landscapeList, LOOK_VARS = K.LOOK_VARS, LOOKS = K.LOOKS, photoAddr = K.photoAddr, rendering = K.rendering;
 
     // The sky's backdrops (Sky / Background): a fixed all-day gradient
     // instead of the live sky. This is the pre-answer mirror of settings.py
@@ -212,7 +212,7 @@
       if (mode !== 'color' && mode !== 'photo') return { mode: 'live', stops: null, photo: null };
       var color = (b && b.sky_color) || get('sky.color', 'midnight') || 'midnight';
       var custom = b && b.sky_custom ? b.sky_custom : get('sky.gradient_custom', null);
-      var photo = (b && b.sky_photo) || get('sky.photo', null) || null;
+      var photo = photoAddr((b && b.sky_photo) || get('sky.photo', null) || null);
       if (mode === 'photo') return { mode: 'photo', stops: BLACK, photo: photo, look: photoLook(b) };
       return { mode: 'color', stops: backdropStops(color, custom) || BLACK, photo: null };
     }
@@ -280,7 +280,7 @@
     // All Screens', else the screen's Background photo
     function pagePhoto(key) {
       var b = boardHere();
-      return pageFind(keysOf(key), 'sky_page_photos', 'sky.page_photos') || (b && b.sky_photo) || get('sky.photo', null) || null;
+      return photoAddr(pageFind(keysOf(key), 'sky_page_photos', 'sky.page_photos') || (b && b.sky_photo) || get('sky.photo', null) || null);
     }
     // a page's photo look: its own (the room's, then Room Pages'), else the
     // screen's (photoLook)
@@ -331,7 +331,7 @@
       }
       var photo = null;
       if (mode === 'photo') photo = pagePhoto(keys);
-      else if (mode === 'screen-photo') photo = (b && b.sky_photo) || get('sky.photo', null) || null;
+      else if (mode === 'screen-photo') photo = photoAddr((b && b.sky_photo) || get('sky.photo', null) || null);
       else if (mode === 'landscapes') {
         var lf = landscapeFile(landscapeChoice(b), landscapeList());
         photo = lf ? LANDSCAPES + lf : null;

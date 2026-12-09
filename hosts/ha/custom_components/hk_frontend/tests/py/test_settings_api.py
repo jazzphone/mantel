@@ -701,6 +701,14 @@ def test_the_background_live_color_or_photo():
     assert same == new and err == {"sky.background": "choice", "sky.color": "choice", "sky.photo": "photo", "sky.page_photos": "photo"}
     for bad in ("/api/image/serve/xyz/original", "/local/a b.jpg", '/hk/a".jpg', "/local/", "//evil/x.jpg"):
         assert S.sky_photo(bad) is None, bad
+    # on Mantel (2026-12-09): a photo of one of its albums, and "saver" -- the screensaver's photo, a new one each wake
+    album = "/api/photos/" + "b" * 32 + "/screen"
+    for good in (album, "saver"):
+        assert S.sky_photo(good) == good, good
+    for bad in ("/api/photos/" + "b" * 32 + "/original", "/api/photos/xyz/screen", "Saver", "saver/x", "/saver"):
+        assert S.sky_photo(bad) is None, bad
+    mantel, err = apply_house(new, {"sky.photo": "saver", "sky.page_photos": {"lights": album}})
+    assert err == {} and S.merged(mantel)["sky"]["photo"] == "saver" and S.merged(mantel)["sky"]["page_photos"] == {"lights": album}
     # "" or None: no photo
     cleared, err = apply_house(new, {"sky.photo": "", "sky.page_photos": {"lights": None}})
     assert err == {} and S.merged(cleared)["sky"]["photo"] is None and S.merged(cleared)["sky"]["page_photos"] == {}

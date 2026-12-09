@@ -1177,8 +1177,12 @@
       //         (rows after: Adjust Photo) }
       photoGroup(c, o) {
         var self = this, shown = o.url || o.from, rows = [], up = this._upl && this._upl.fk === o.fk ? this._upl : null;
-        if (shown) {
-          var im = h('img', { src: shown, alt: o.url ? 'The photo' : o.fromLabel, 'data-fk': o.fk + ':img' });
+        // FOLLOW THE SCREENSAVER ("saver", 2026-12-09): the photo the screensaver ended on, one a wake -- no picture to
+        // preview here, so it says so. A photo of the host's own is shown by the address the page loads it by.
+        var HSp = window.hkSettings, src = shown === 'saver' ? null : HSp && typeof HSp.photoAddr === 'function' ? HSp.photoAddr(shown) : shown;
+        if (shown === 'saver') rows.push(K.info({ label: 'The Screensaver’s Photo', sub: o.url ? null : o.fromLabel }));
+        else if (shown) {
+          var im = h('img', { src: src, alt: o.url ? 'The photo' : o.fromLabel, 'data-fk': o.fk + ':img' });
           rows.push(h('div', { class: 'cell photoprev' }, [im, o.url ? null : h('small', { text: o.fromLabel })]));
         }
         var inp = h('input', { type: 'file', accept: 'image/*', 'data-fk': o.fk + ':file', style: 'display:none' });
@@ -1191,7 +1195,15 @@
         else rows.push(K.button({ label: o.url ? 'Choose Another Photo…' : 'Choose Photo…', fk: o.fk + ':choose', icon: 'mdi:image-plus', onClick: function () { inp.click(); } }));
         if (o.url && !(up && up.busy)) rows.push(K.button({ label: o.from ? 'Use ' + o.fromLabel : 'Remove Photo', destructive: !o.from, fk: o.fk + ':remove',
                                                             onClick: function () { o.onSet(null); } }));
-        var g = K.group({ header: o.header || 'Photo', footer: !shown ? 'No photo yet: it shows Black until one is chosen. ' + (o.footer || '') : o.footer }, rows.concat(o.extra || []));
+        // THE HOST'S OWN (extend 'bg-photo'): nothing in Home Assistant; a host with photo albums of its own adds a photo
+        // from one of them and Follow the Screensaver, each set through o.onSet
+        var hx = this.host();
+        if (hx && typeof hx.extend === 'function') {
+          try { hx.extend('bg-photo', null, { rows: rows, url: o.url || null, onSet: o.onSet, fk: o.fk }, this); } catch (e) { /* the host's own rows */ }
+        }
+        var says = shown === 'saver' ? 'The photo the screensaver was showing when the screen woke, a new one each time. ' : '';
+        var g = K.group({ header: o.header || 'Photo', footer: !shown ? 'No photo yet: it shows Black until one is chosen. ' + (o.footer || '') : says + (o.footer || '') },
+          rows.concat(o.extra || []));
         g.appendChild(inp);
         c.appendChild(g);
         if (up && up.error) c.appendChild(h('div', { class: 'errline', role: 'alert', text: up.error }));

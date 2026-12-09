@@ -34,6 +34,9 @@ export const STYLE = [
   '@media (max-width:380px){.mxgrid{grid-template-columns:repeat(3,1fr)}}',
   '.mxph{position:relative;aspect-ratio:1;padding:0;border:0;margin:0;background:var(--hk-fill);cursor:pointer;overflow:hidden}',
   '.mxph img{display:block;width:100%;height:100%;object-fit:cover}',
+  // (a background picker's grid: the photo chosen wears the selection's check; HK's Photo group, bgPhoto)
+  '.mxbgpick .mxgrid{flex:1 1 100%;border-radius:8px}',
+  '.mxbgpick .mxph[aria-pressed="true"] .ck{display:block}',
   // TIME BEHIND (2026-10-30): the photos whose subject the screensaver can put the time behind
   '.mxph .mxtb{position:absolute;left:5px;top:5px;padding:2px 6px;border-radius:6px;background:rgba(0,0,0,.55);color:#fff;',
   '  font-size:11px;line-height:15px;font-weight:600;pointer-events:none;white-space:nowrap}',
@@ -903,6 +906,45 @@ export function extend(where, c, ctx, tools) {
   c.appendChild(g);
   if (named(cur)) drawUploads(c, cur);
   if (!switched) drawImportHere(c, ctx, d, key);
+}
+// A BACKGROUND PHOTO FROM AN ALBUM, OR THE SCREENSAVER'S (2026-12-09, the owner: "use whatever photo the screensaver
+// was on? Or ... chose a photo album that is already in mantel"; HK Settings' Photo group, extend 'bg-photo'): Follow
+// the Screensaver -- "saver", the photo it was showing when the screen woke, a new one each time (hk-settings.js
+// saverPhoto) -- and Choose from Mantel Photos…, an album and then one of its photos, set as its screen-sized address
+// (/api/photos/<id>/screen, hk_core SKY_PHOTO). Rows added to the group HK draws; each choice goes through its onSet.
+let bgPick = null;            // {fk, album}: the picker open under that Photo group
+export function bgPhoto(ctx, tools) {
+  T = tools;
+  if (!ctx || !Array.isArray(ctx.rows) || typeof ctx.onSet !== 'function') return;
+  const got = overview();
+  if (!got || got.err) return;
+  const d = got.data, rows = ctx.rows, fk = ctx.fk || 'bg', open = !!(bgPick && bgPick.fk === fk);
+  const follow = K().toggle({ label: 'Follow the Screensaver', sub: 'The photo it was showing when the screen woke', on: ctx.url === 'saver',
+    fk: 'mx:' + fk + ':saver', onChange: (on) => ctx.onSet(on ? 'saver' : null) });
+  if (!d.albums.length) { rows.push(follow); return; }
+  rows.push(T.button(open ? 'Done' : 'Choose from Mantel Photos…', () => {
+    bgPick = open ? null : { fk, album: (bgPick && bgPick.album) || d.albums[0].id };
+    T.redraw();
+  }, { fk: 'mx:' + fk + ':pick' }));
+  if (!open) { rows.push(follow); return; }
+  const aid = d.albums.some((a) => a.id === bgPick.album) ? bgPick.album : d.albums[0].id;
+  rows.push(K().select({ label: 'Album', fk: 'mx:' + fk + ':album', value: aid,
+    options: d.albums.map((a) => [a.id, a.name + ' · ' + plural(a.count, 'photo')]),
+    onChange: (v) => { bgPick.album = v; T.redraw(); } }));
+  const list = T.load('album:' + aid, () => T.api('GET', '/api/photos/albums/' + aid + '/photos'));
+  if (!list || list.err) { rows.push(T.info(list ? 'This album can’t be read now.' : 'Loading…', null, ''), follow); return; }
+  const photos = list.data.photos || [];
+  if (!photos.length) { rows.push(T.info('No photos in this album yet.', null, ''), follow); return; }
+  const want = (id) => '/api/photos/' + id + '/screen';
+  const grid = hh('div', { class: 'mxgrid', role: 'group', 'aria-label': 'Photos' });
+  photos.forEach((p) => {
+    const b = hh('button', { type: 'button', class: 'mxph', 'data-fk': 'mx:' + fk + ':ph:' + p.id, 'aria-pressed': String(ctx.url === want(p.id)),
+      'aria-label': (p.name || 'Photo') + (ctx.url === want(p.id) ? ', the background now' : '') }, [
+      hh('img', { src: thumb(p.id), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' }), hh('span', { class: 'ck', 'aria-hidden': 'true' })]);
+    b.addEventListener('click', () => { bgPick = null; ctx.onSet(want(p.id)); });
+    grid.appendChild(b);
+  });
+  rows.push(hh('div', { class: 'cell mxuse mxbgpick' }, [grid]), follow);
 }
 // IMPORT THEM INSTEAD (2026-10-29): while All Screens' photos are a Home Assistant folder, a recommendation (an
 // Owner's, as the import is): a new album, the folder copied into it by the import above (its progress shown here),
