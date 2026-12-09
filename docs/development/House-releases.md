@@ -1767,6 +1767,17 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Healthy within a minute (strict health 200); Mantel Link and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%;
   go2rtc still UDP-only (by hand). The Kitchen Tablet reloaded over DevTools onto build b3962895.
 
+## Hotfix 0.1.171-main.3761dd4cf (2026-12-09, evening)
+
+- The owner: "yes, hotfix it, then clear cache and restart the kitchen tablet." Over `0.1.171-main.897b7c5e6` (read from
+  `docker ps` first; on main since, only its record and 3761dd4c): Follow the Screensaver after a music slide -- the
+  owner saw no background when the screensaver had opened on the music slide (it never listed its photos, so after a
+  page load there was nothing to follow). It lists them when it opens on music too, and ends on one of the album's when
+  it showed none. Checked in Chromium and WebKit on the gallery house with music playing; `tools/ci.py full` 50 passed +
+  49 unchanged on 3761dd4c.
+- Healthy within a minute; no "Traceback" or "ERROR"; disk 49%; go2rtc still UDP-only (by hand). The Kitchen tablet's
+  caches cleared (`pm trim-caches`, the sign-in kept) and the tablet restarted.
+
 ## Hotfix 0.1.171-main.897b7c5e6 (2026-12-09)
 
 - The owner: "Yes, hotfix it". Over `0.1.171-main.b28d50204` (read from `docker ps` first; on main since, only its record,
