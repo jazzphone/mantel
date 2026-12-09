@@ -58,6 +58,9 @@
 //  - Layers are only present when they have something to draw; stars do not
 //    animate at all, because drift is imperceptible on a star field and it is
 //    the one layer that would have to overhang a full tile to loop.
+//  - In Chromium nothing in the sky draws a frame it does not need: every
+//    animation is held at playbackRate 0 and stepped by the sky's one clock
+//    when it has moved about a pixel (hk-sky-api.js).
 //  - Animations pause on visibilitychange. A wall tablet spends most of its
 //    life behind the Fully screensaver, and a running compositor there is the
 //    difference between an idle tablet and one warm to the touch all night.
@@ -140,7 +143,7 @@
   }
   // ------------------------------------------------------------ end of the parts loader
   var announce, applyHidden, auroraDraw, BASE, birthdays, BRANCH_IMG, build, CANOPY_IMG, CEIL_FADE, ceilCanvases,
-      ceilDraw, ceilRelight, cloudsPending, container, daysUntil, drifting, FOCUS_DEVICE, focusCheck, FOG_IMG,
+      ceilDraw, ceilRelight, clockInfo, clockSet, cloudsPending, container, daysUntil, drifting, FOCUS_DEVICE, focusCheck, FOG_IMG,
       FRONT_Z, holidayLand, holidayLights, kfScale, landFile, landLight, landSeason, LV_KNOBS, lvCount, lvOf, lvRange,
       moves, NARROW_HALF, NARROW_SOLID, NEAR_ART, nearFlat, paint, paintAlbum, paintPhoto, paintRealClouds,
       paintSeasonalEffects, paintStatic, paintWall, pct, PHOTO_UNDER, plannedFor, preview, rcLight, rcPlan, rcTidy, read, register,
@@ -369,7 +372,7 @@
     announce = K.announce; resolve = K.resolve; applyHidden = K.applyHidden; auroraDraw = K.auroraDraw; BASE = K.BASE;
     birthdays = K.birthdays; BRANCH_IMG = K.BRANCH_IMG; build = K.build; CANOPY_IMG = K.CANOPY_IMG;
     CEIL_FADE = K.CEIL_FADE; ceilCanvases = K.ceilCanvases; ceilDraw = K.ceilDraw; ceilRelight = K.ceilRelight;
-    cloudsPending = K.cloudsPending; container = K.container; daysUntil = K.daysUntil; drifting = K.drifting;
+    clockInfo = K.clockInfo; clockSet = K.clockSet; cloudsPending = K.cloudsPending; container = K.container; daysUntil = K.daysUntil; drifting = K.drifting;
     FOCUS_DEVICE = K.FOCUS_DEVICE; focusCheck = K.focusCheck; FOG_IMG = K.FOG_IMG; FRONT_Z = K.FRONT_Z;
     holidayLand = K.holidayLand; holidayLights = K.holidayLights; kfScale = K.kfScale; landFile = K.landFile;
     landLight = K.landLight; landSeason = K.landSeason; LV_KNOBS = K.LV_KNOBS; lvCount = K.lvCount; lvOf = K.lvOf;
@@ -1627,6 +1630,9 @@
       _force: function (v) { ST.FORCE = v || null; return ST.FORCE; },
       // Sky Lab's Show Me Now: the next crossing of everything that crosses, now
       showNow: function () { return showNow(ST.mounted); },
+      // the sky's one clock (hk-sky-api.js): whether it runs here, its skies, its ticks and steps so far
+      clock: function () { return clockInfo(); },
+      _clock: function (on) { return clockSet(on); },
       // Liveliness internals, for tests/test_liveliness.js
       _lv: { lvOf: lvOf, lvRange: lvRange, lvCount: lvCount, kfScale: kfScale, KNOBS: LV_KNOBS },
       // hkSky._pin({season:'halloween', elev:-20, cond:'clear'}) holds a scene

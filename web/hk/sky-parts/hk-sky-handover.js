@@ -653,6 +653,8 @@
       frostGlass(true);
       var root = rootEl();
       if (!root) { if (playing()) await giveBack('no sky'); info.state = 'off'; return; }
+      // (each animation's own rate and time again before anything here reads them: hk-sky-api.js's clock lets go)
+      if (K.clockLetGo) K.clockLetGo(root);
       if (isHeld() || document.hidden) { schedule(QUIET); return; }
       // SOMETHING ELSE MOVES: the page makes every frame anyway, and keeps its sky (looked at again in a minute)
       var other = pageMoves();
@@ -752,5 +754,9 @@
       start: start,
       _busyAnim: busyAnim, _busyOf: busyOf, _busyNow: busyNow, _pageMoves: pageMoves, _unplayable: unplayable, _ops: ops, _shift: shift, BUSY_SPEED: BUSY_SPEED
     };
+    // ...and what hk-sky-api.js's clock uses: a transform's operations, and whether the app may draw this page's sky (the
+    // clock keeps off it then: this reads each animation's rate and time)
+    K.transformOps = ops;
+    K.handing = function () { return !!player() && wantedHere(); };
   };
 })();

@@ -468,6 +468,7 @@
           var s = read(client, opts && opts.entity);
           if (skyOnly) s.season = '';            // no decorations either
           paint(el, s);
+          if (K.clockWatch) K.clockWatch(el);       // its own clock (hk-sky-api.js)
           // an overcast or wet day darkens the land with the sky
           var dim = 1 - 0.3 * clamp((s.cover - 0.4) / 0.6, 0, 1) - (s.wet && s.wet.rate > 0 ? 0.08 : 0);
           el.style.setProperty('--landB', dim.toFixed(3));
@@ -476,7 +477,7 @@
           return s;
         },
         // the screen is dark (Fully's own screensaver, the page hidden): hold still
-        pause: function (on) { el.classList.toggle('held', !!on); },
+        pause: function (on) { el.classList.toggle('held', !!on); if (K.clockKick) K.clockKick(); },
         landShown: function () { return landF.shown(); },
         lightsShown: function () { return lightF.shown(); },
         destroy: function () {

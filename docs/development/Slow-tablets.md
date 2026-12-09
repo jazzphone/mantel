@@ -90,6 +90,11 @@ states, keep fewer layers, and never make the page wait.
   draw 60 frames a second. Paused, with its `currentTime` set by a timer, it draws only at the timer's steps: the
   wallpapers' drift (`hk-sky-static.js` `wallStep`) and Flat's seasonal snow (`hk-sky-surprises-more.js` `fxStep`, 20
   a second: on the Kitchen tablet 54 -> 21 frames a second, the snow's own cost about a third, 2026-12-02).
+  **The rest of the sky keeps the sky's one clock** (`hk-sky-api.js`, 2026-12-09, Chromium only): every animation in
+  a sky at `playbackRate` 0, its time set when its keyframes say it has moved about a pixel, the steps on one shared
+  beat (Sky Lab in Chromium: a cloudy day 70 -> 10 frames a second, the holidays 70 -> 16-20; rain and a flight in
+  sight run every frame as before). A new animation in a sky needs nothing: the clock finds it, and reads its pace
+  from its keyframes.
 - **So nothing loops at rest unless it says something.** A spinner, a pulse, a drawing that turns: it runs while the
   thing it shows is happening, and stops when its card is off the screen.
 - **Two switches decide whether it may run, and a card obeys both.** *Motion* (Appearance) is the page's own movement:
