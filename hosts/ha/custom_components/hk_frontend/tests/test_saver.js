@@ -1262,7 +1262,10 @@ print('\n=== a host with photos of its own: photoSource and listPhotos ===');
   // (stats().last is the photo's title, else its id; the deck is shuffled, so either photo may come first)
   ok('...shown from their own address, never resolved', /^(One|host\/p2)$/.test(S.stats().last || '') && shownImg &&
      /^\/photos\/p[12]\.jpg$/.test(shownImg.src) && resolved.length === 0, [S.stats().last, shownImg && shownImg.src, resolved]);
-  S.stop(); woke();
+  // THE PHOTO IT ENDED ON (2026-12-09): a background that follows the screensaver shows it
+  S.stop();
+  ok('ended: the photo it was showing (a background that follows it shows that one)', shownImg && S.photoOn() === shownImg.src, [S.photoOn(), shownImg && shownImg.src]);
+  woke();
   SH.photoSource = PS; SH.listPhotos = LP;
   S.photosChanged(); push(hassOwn('off')); dispatchEvent({ type: 'location-changed' }); __runTimers();
   ok('without it: the house\'s folder again', S.config() && S.config().photos === 'media-source://media_source/local/photos', S.config());

@@ -151,7 +151,12 @@
       if (ST.cfg.show === 'clock' || FACE_SHOWS[ST.cfg.show]) enterClock();
       else if (ST.cfg.show === 'forecast') enterForecast();
       // MUSIC FIRST, music playing: straight into it
-      else if (!ST.previewOn && ST.cfg.music_first && musicPlaying()) { updateBand(); if (!showMusicSlide(true)) showNext(true); }
+      else if (!ST.previewOn && ST.cfg.music_first && musicPlaying()) {
+        updateBand();
+        if (!showMusicSlide(true)) showNext(true);
+        // (its photos listed now all the same: wanted when the music stops, and the one a background follows: endedOn)
+        else { try { listPhotos().catch(function () { /* none to list: nothing to follow */ }); } catch (e) { /* the same */ } }
+      }
       else { updateBand(); showNext(true); }
       // A LARGE CLOCK over the photos or the forecast (the corner one is a card)
       if (ST.cfg.show !== 'clock' && !FACE_SHOWS[ST.cfg.show] && ST.cfg.clock_large) mountClock('none');
@@ -270,11 +275,19 @@
     // THE PHOTO IT ENDED ON (2026-12-09): a background set to follow the screensaver ("saver", hk-settings.js
     // saverPhoto) shows it, drawn under the fade (tellOthers' hk-saver). Kept in this browser too when it is a host
     // album's (a Home Assistant media address is signed for a while only), for the background after a reload.
+    // ...and when it showed none -- straight into the music slide, its first since the page loaded -- one of its album's
+    // (listed as it started on the music: start), so a background that follows it is never left with nothing
     function endedOn() {
-      var u = ST.photoUrl || null;
+      var u = ST.photoUrl || deckPhoto();
       if (!u || ST.previewOn) return;
       ST.endedOn = u;
       if (/\/api\/photos\/[0-9a-f]{32}\//.test(u)) { try { window.localStorage.setItem('hk-saver-photo', u); } catch (e) { /* private mode */ } }
+    }
+    function deckPhoto() {
+      var items = ST.deck && ST.deck.items ? ST.deck.items.filter(function (it) { return it && it.url; }) : [];
+      if (!items.length) return null;
+      var it = items[Math.floor(Math.random() * items.length)];
+      return K.photoUrl(it, K.screenEdge(), window.devicePixelRatio) || it.url;
     }
     function tellOthers() {
       try { if (window.hkSky && window.hkSky.saverChanged) window.hkSky.saverChanged(); } catch (e) { /* ignore */ }
