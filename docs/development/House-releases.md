@@ -1767,6 +1767,17 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Healthy within a minute (strict health 200); Mantel Link and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%;
   go2rtc still UDP-only (by hand). The Kitchen Tablet reloaded over DevTools onto build b3962895.
 
+## Hotfix 0.1.171-main.897b7c5e6 (2026-12-09)
+
+- The owner: "Yes, hotfix it". Over `0.1.171-main.b28d50204` (read from `docker ps` first; on main since, only its record,
+  0e1939c8 and 897b7c5e): a Photo background from a Mantel album (Choose from Mantel Photos: an album, then a photo,
+  stored as /api/photos/<id>/screen) or Follow the Screensaver ("saver": the photo the screensaver was showing when the
+  screen woke, drawn under its fade); HK Frontend keeps upload only (the host's hkShell.photoUrl). Checked in Chromium and
+  WebKit at 1280 x 800, 820 x 1180 and 390 x 844 on the gallery house with a seeded album. `tools/ci.py full` 93 passed +
+  5 unchanged on 0e1939c8, the main suite's two rule checks fixed in 897b7c5e; the pre-push quick 7/7.
+- Healthy within a minute; no "Traceback" or "ERROR"; disk 49%; go2rtc still UDP-only (by hand). The Kitchen tablet's
+  caches cleared (`pm trim-caches`, the sign-in kept) and the tablet restarted, at the owner's word.
+
 ## Hotfix 0.1.171-main.b28d50204 (2026-12-09)
 
 - The owner: "Yes, hotfix it". Over `0.1.171-main.c31832f79` (read from `docker ps` first; on main since, only its
