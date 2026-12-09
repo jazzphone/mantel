@@ -1767,6 +1767,19 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Healthy within a minute (strict health 200); Mantel Link and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%;
   go2rtc still UDP-only (by hand). The Kitchen Tablet reloaded over DevTools onto build b3962895.
 
+## Hotfix 0.1.171-main.b28d50204 (2026-12-09)
+
+- The owner: "Yes, hotfix it". Over `0.1.171-main.c31832f79` (read from `docker ps` first; on main since, only its
+  record and b28d5020): the sky's one clock (`hk-sky-api.js`) -- in Chromium every animation in a sky held at
+  playbackRate 0 and stepped when its keyframes say it has moved about a pixel, on one shared beat. Sky Lab in Chromium,
+  frames a second: a cloudy day, a clear night, fog 70 -> 10, overcast 72 -> 5, snow, fall, the holidays 70 -> 16-20;
+  rain and a flock in sight as before; a screensaver scene ~5. WebKit unchanged. `tools/ci.py full` 98/99 on b28d5020
+  (side-pane-check-1180x820's cross-fade once under load, then passed alone); the pre-push quick 7/7.
+- Healthy within a minute; no "Traceback" or "ERROR"; disk 49%; go2rtc still UDP-only (by hand). mantel-announce healthy.
+  The Kitchen tablet (paired again on 2026-12-09) reloaded over DevTools, with no taps: `hkSky.clock()` on, keeping time
+  for its page's sky and a screensaver scene. Not yet measured on the tablet: its pages show no moving sky (Flat,
+  weather and decorations off), so only its screensaver's forecast and holiday slides gain.
+
 ## Hotfix 0.1.171-main.c31832f79 (2026-12-05, night)
 
 - The owner: "Yes, go ahead and hot fix the house". Over `0.1.171-main.e2485f528` (read from `docker ps` first; on main
