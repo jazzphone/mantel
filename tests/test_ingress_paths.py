@@ -53,6 +53,7 @@ NOT_MANTEL_URLS = [
     ("shim/settings/core.js", "location.assign('/login?next='", "only without a prefix (signedOut: under Ingress Home Assistant signs people in)"),
     ("shim/mantel-client.js", "indexOf('/api/') === 0", "HA API paths for the action port (hub.command), never fetched"),
     ("shim/mantel-host.js", "return m ? '/api/' + m[1]", "the Timeline's read path, which _timeline fetches with window.__mantelBase in front"),
+    ("shim/mantel-photos.js", "const want = (id) => '/api/photos/'", "a background's stored photo address, loaded through hkShell.photoUrl (mantelUrl)"),
 ]
 WRAPPED = re.compile(r"(mantelUrl|api|post|wsUrl)\(\s*$|\bapi\('[A-Z]+',\s*$")
 

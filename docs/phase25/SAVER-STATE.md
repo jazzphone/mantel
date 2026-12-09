@@ -9,7 +9,7 @@ a **mutate** writes into what it holds (`ST.x.y = v`), which does not make a sec
 
 - **94 names**; **0 written by more than one file**, 0 by three or more.
 - **0 written by a file that is not their owner** (the work left); owners moved: `hk-saver`, `hk-saver-black`, `hk-saver-draw`, `hk-saver-layout`, `hk-saver-pane`, `hk-saver-photos`, `hk-saver-screens`, `hk-saver-start`.
-- Names each file touches: `hk-saver` 59, `hk-saver-helpers` 1, `hk-saver-css` 0, `hk-saver-photos` 28, `hk-saver-music` 0, `hk-saver-draw` 28, `hk-saver-layout` 30, `hk-saver-screens` 22, `hk-saver-pane` 27, `hk-saver-black` 35, `hk-saver-start` 41.
+- Names each file touches: `hk-saver` 60, `hk-saver-helpers` 1, `hk-saver-css` 0, `hk-saver-photos` 28, `hk-saver-music` 0, `hk-saver-draw` 28, `hk-saver-layout` 30, `hk-saver-screens` 22, `hk-saver-pane` 27, `hk-saver-black` 35, `hk-saver-start` 41.
 
 ## The owners
 
@@ -47,7 +47,7 @@ Files by their part name (`hk-saver` is the shell). Writers not the owner are in
 | `displayLayer` | hk-saver-photos | hk-saver-photos | hk-saver, hk-saver-photos, hk-saver-layout, hk-saver-pane, hk-saver-start | - |
 | `downOpts` | hk-saver-pane | hk-saver-pane | hk-saver-pane | - |
 | `enCtl` | hk-saver-layout | hk-saver-layout | hk-saver, hk-saver-draw, hk-saver-layout | - |
-| `endedOn` | hk-saver-start | hk-saver-start | - | - |
+| `endedOn` | hk-saver-start | hk-saver-start | hk-saver | - |
 | `enShowing` | hk-saver-layout | hk-saver-layout | hk-saver, hk-saver-photos, hk-saver-draw, hk-saver-layout, hk-saver-screens, hk-saver-black, hk-saver-start | - |
 | `entrance` | hk-saver-start | hk-saver-start | hk-saver-photos, hk-saver-draw, hk-saver-layout, hk-saver-screens, hk-saver-pane, hk-saver-start | - |
 | `exKind` | hk-saver-screens | hk-saver-screens | hk-saver, hk-saver-draw, hk-saver-layout, hk-saver-screens, hk-saver-start | - |
@@ -129,7 +129,7 @@ Files by their part name (`hk-saver` is the shell). Writers not the owner are in
 
 Each write as `file:line (function)`; `(top)` runs as the file runs.
 
-- `asked`: hk-saver:192 (top); hk-saver:876 (askedEnds); hk-saver:1307 (showMusic); hk-saver:1308 (showMusic)
+- `asked`: hk-saver:192 (top); hk-saver:876 (askedEnds); hk-saver:1310 (showMusic); hk-saver:1311 (showMusic)
 - `bigCtl`: hk-saver-draw:28 (top); hk-saver-draw:116 (bigWeather); hk-saver-draw:122 (bigWeather); hk-saver-draw:574 (leaveForecast)
 - `busy`: hk-saver-start:46 (top); hk-saver-start:72 (runEnds); hk-saver-start:95 (start); hk-saver-start:181 (stop); hk-saver-start:415 (advance); hk-saver-start:482 (advance)
 - `cards`: hk-saver:190 (top); hk-saver:499 (releaseVisuals); hk-saver:513 (buildCards); hk-saver:873 (dropCard)
@@ -139,7 +139,7 @@ Each write as `file:line (function)`; `(top)` runs as the file runs.
 - `coverT`: hk-saver-start:45 (top); hk-saver-start:75 (coverCancel); hk-saver-start:115 (start); hk-saver-start:142 (ST.entrance); hk-saver-start:142 (ST.entrance); hk-saver-start:289 (coverDashboard)
 - `curtain`: hk-saver-pane:32 (top); hk-saver-pane:418 (drawCurtain)
 - `curtainRun`: hk-saver-pane:29 (top); hk-saver-pane:411 (curtainUp); hk-saver-pane:435 (curtainDown); hk-saver-pane:509 (curtainStale)
-- `DARK_UNDER_BLACK`: hk-saver:837 (top); hk-saver:1351 (darkUnderBlack)
+- `DARK_UNDER_BLACK`: hk-saver:837 (top); hk-saver:1354 (darkUnderBlack)
 - `dashAt`: hk-saver-pane:25 (top); hk-saver-pane:63 (dashWatch); hk-saver-pane:510 (dashAgain)
 - `deck`: hk-saver-photos:24 (top); hk-saver-photos:49 (deckFor); hk-saver-photos:50 (dropDeck)
 - `designController`: hk-saver:993 (top)
@@ -157,7 +157,7 @@ Each write as `file:line (function)`; `(top)` runs as the file runs.
 - `failed`: hk-saver-start:52 (top); hk-saver-start:441 (attempt); hk-saver-start:467 (step)
 - `fband`: hk-saver-draw:21 (top); hk-saver-draw:47 (bandIs); hk-saver-draw:580 (leaveForecast)
 - `fcShowing`: hk-saver-draw:24 (top); hk-saver-draw:48 (forecastUp); hk-saver-draw:530 (enterForecast); hk-saver-draw:551 (showForecastSlide); hk-saver-draw:560 (hideForecastSlide); hk-saver-draw:580 (leaveForecast)
-- `force`: hk-saver:191 (top); hk-saver:876 (askedEnds); hk-saver:1290 (preview); hk-saver:1307 (showMusic); hk-saver:1308 (showMusic); hk-saver:1324 (force)
+- `force`: hk-saver:191 (top); hk-saver:876 (askedEnds); hk-saver:1293 (preview); hk-saver:1310 (showMusic); hk-saver:1311 (showMusic); hk-saver:1327 (force)
 - `fscene`: hk-saver-draw:27 (top); hk-saver-draw:64 (buildForecast); hk-saver-draw:74 (buildForecast); hk-saver-draw:74 (buildForecast); hk-saver-draw:577 (leaveForecast)
 - `fSig`: hk-saver-draw:22 (top); hk-saver-draw:45 (forecastSig); hk-saver-draw:580 (leaveForecast)
 - `fSky`: hk-saver-draw:23 (top); hk-saver-draw:46 (forecastSky); hk-saver-draw:65 (buildForecast); hk-saver-draw:578 (leaveForecast)
@@ -184,7 +184,7 @@ Each write as `file:line (function)`; `(top)` runs as the file runs.
 - `muShowing`: hk-saver-screens:34 (top); hk-saver-screens:49 (muHidden); hk-saver-screens:473 (showMusicSlide); hk-saver-screens:495 (hideMusicSlide); hk-saver-screens:564 (leaveMusic)
 - `mx`: hk-saver:279 (top); hk-saver:317 (onInput); hk-saver:348 (onInput); hk-saver:875 (inputFresh)
 - `my`: hk-saver:280 (top); hk-saver:317 (onInput); hk-saver:348 (onInput); hk-saver:875 (inputFresh)
-- `nightPreview`: hk-saver:734 (top); hk-saver:1257 (previewNight); hk-saver:1289 (preview)
+- `nightPreview`: hk-saver:734 (top); hk-saver:1260 (previewNight); hk-saver:1292 (preview)
 - `nightT`: hk-saver-draw:25 (top); hk-saver-draw:49 (nightWatch); hk-saver-draw:516 (leaveClock)
 - `on`: hk-saver-start:40 (top); hk-saver-start:70 (runOff); hk-saver-start:72 (runEnds); hk-saver-start:94 (start); hk-saver-start:173 (stop)
 - `PageCard`: hk-saver-pane:33 (top); hk-saver-pane:721 (pageCard)
@@ -200,15 +200,15 @@ Each write as `file:line (function)`; `(top)` runs as the file runs.
 - `pnl`: hk-saver-screens:36 (top); hk-saver-screens:308 (panelFor); hk-saver-screens:396 (closePanel)
 - `press`: hk-saver:153 (top); hk-saver:478 (teardown); hk-saver:875 (inputFresh); hk-saver:877 (pressIs)
 - `pressStop`: hk-saver:154 (top); hk-saver:336 (onInput); hk-saver:360 (onInput); hk-saver:363 (onInput); hk-saver:367 (onInput); hk-saver:374 (onInput); hk-saver:386 (onInput); hk-saver:878 (pressStopped)
-- `previewEnergy`: hk-saver:179 (top); hk-saver:1284 (preview)
-- `previewHouse`: hk-saver:177 (top); hk-saver:1281 (preview)
-- `previewOn`: hk-saver:172 (top); hk-saver:1288 (preview)
-- `previewOver`: hk-saver:188 (top); hk-saver:1282 (preview)
-- `previewPane`: hk-saver:182 (top); hk-saver:1247 (previewPane); hk-saver:1289 (preview)
-- `previewPaneNote`: hk-saver:183 (top); hk-saver:881 (paneNote); hk-saver:1289 (preview)
-- `previewSelected`: hk-saver:181 (top); hk-saver:1232 (previewSlide); hk-saver:1289 (preview)
-- `previewShape`: hk-saver:676 (top); hk-saver:1284 (preview)
-- `previewWeather`: hk-saver:180 (top); hk-saver:1284 (preview)
+- `previewEnergy`: hk-saver:179 (top); hk-saver:1287 (preview)
+- `previewHouse`: hk-saver:177 (top); hk-saver:1284 (preview)
+- `previewOn`: hk-saver:172 (top); hk-saver:1291 (preview)
+- `previewOver`: hk-saver:188 (top); hk-saver:1285 (preview)
+- `previewPane`: hk-saver:182 (top); hk-saver:1250 (previewPane); hk-saver:1292 (preview)
+- `previewPaneNote`: hk-saver:183 (top); hk-saver:881 (paneNote); hk-saver:1292 (preview)
+- `previewSelected`: hk-saver:181 (top); hk-saver:1235 (previewSlide); hk-saver:1292 (preview)
+- `previewShape`: hk-saver:676 (top); hk-saver:1287 (preview)
+- `previewWeather`: hk-saver:180 (top); hk-saver:1287 (preview)
 - `queued`: hk-saver-start:47 (top); hk-saver-start:72 (runEnds); hk-saver-start:95 (start); hk-saver-start:181 (stop); hk-saver-start:414 (advance); hk-saver-start:484 (advance); hk-saver-start:485 (advance)
 - `resumedAt`: hk-saver-black:32 (top); hk-saver-black:51 (resumedNow); hk-saver-black:334 (beat)
 - `root`: hk-saver:148 (top); hk-saver:423 (build); hk-saver:478 (teardown)
@@ -221,5 +221,5 @@ Each write as `file:line (function)`; `(top)` runs as the file runs.
 - `slideT`: hk-saver-start:41 (top); hk-saver-start:76 (slideCancel); hk-saver-start:190 (stop); hk-saver-start:418 (advance); hk-saver-start:491 (schedule); hk-saver-start:495 (schedule); hk-saver-start:496 (schedule)
 - `startedBy`: hk-saver-start:49 (top); hk-saver-start:94 (start)
 - `tbT`: hk-saver-photos:33 (top); hk-saver-photos:52 (tbCancel); hk-saver-photos:261 (tbArm); hk-saver-photos:262 (tbArm)
-- `touchSent`: hk-saver:235 (top); hk-saver:241 (reportTouch); hk-saver:880 (touchAgain); hk-saver:1355 (touchFresh)
+- `touchSent`: hk-saver:235 (top); hk-saver:241 (reportTouch); hk-saver:880 (touchAgain); hk-saver:1358 (touchFresh)
 - `TW`: hk-saver-layout:30 (top); hk-saver-layout:797 (tmWatch)
