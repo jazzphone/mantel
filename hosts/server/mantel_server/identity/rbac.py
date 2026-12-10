@@ -536,8 +536,8 @@ class Policy:
         return cls(roles=roles, grants=tuple(grants), **kw)
 
     # one side: deny by default, additive allows, explicit deny wins
-    def _side(self, side: str, role: str | None, sid: str | None, areas: frozenset[str], cl: Classified,
-              entity_id: str | None, feature: str | None, ctx: Context) -> str:
+    def _side_grants(self, side: str, role: str | None, sid: str | None) -> list[Grant]:
+        """The grants that may decide for one side of a subject: its role's and the stored ones that name it."""
         r = self.roles.get(role) if role is not None else None
         grants = list(r.grants) if r else []
         # Owners always keep every permission (RBAC.md): a stored deny never reaches an Owner's own side.
@@ -546,6 +546,12 @@ class Policy:
         # out either. The device side is untouched: an Owner at a wall tablet still gets only the tablet's share.
         owner = side == "user" and role == OWNER
         grants += [g for g in self.grants if g.applies_to(side, role, sid) and not (owner and g.effect == "deny")]
+        return grants
+
+    def _side(self, side: str, role: str | None, sid: str | None, areas: frozenset[str], cl: Classified,
+              entity_id: str | None, feature: str | None, ctx: Context, grants: list[Grant] | None = None) -> str:
+        if grants is None:
+            grants = self._side_grants(side, role, sid)
         allowed = False
         for g in grants:
             if not g.covers(cl.action):
@@ -560,7 +566,7 @@ class Policy:
         return "granted" if allowed else "no_grant"
 
     def decide(self, subject: Subject, action: str, entity_id: str | None, ctx: Context, *,
-               feature: str | None = None) -> Decision:
+               feature: str | None = None, sides: Mapping[str, list[Grant]] | None = None) -> Decision:
         cl = classify(action, entity_id, ctx)
         if cl is None:
             return Decision(False, "unknown_action")
@@ -576,10 +582,11 @@ class Policy:
         results = []
         if subject.has_user:
             results.append(("user", self._side("user", subject.user_role, subject.user_id, subject.user_areas,
-                                                cl, entity_id, feature, ctx)))
+                                                cl, entity_id, feature, ctx, (sides or {}).get("user"))))
         if subject.has_device:
             results.append(("device", self._side("device", subject.device_role, subject.device_id,
-                                                  subject.device_areas, cl, entity_id, feature, ctx)))
+                                                  subject.device_areas, cl, entity_id, feature, ctx,
+                                                  (sides or {}).get("device"))))
         refused = [(s, r) for s, r in results if r != "granted"]
         if refused:
             side, reason = next(((s, r) for s, r in refused if r == "explicit_deny"), refused[0])
@@ -599,6 +606,13 @@ class Policy:
     def visible(self, subject: Subject, entity_id: str, ctx: Context) -> bool:
         """May this subject receive the entity's state and registry entry at all?"""
         return self.decide(subject, "view", entity_id, ctx).allowed
+
+    def visible_ids(self, subject: Subject, entity_ids: Iterable[str], ctx: Context) -> set[str]:
+        """Those of ``entity_ids`` ``visible`` lets through, each side's grants listed once for all of them, not once
+        an entity (every page's registry check at a registry change, 2026-12-10)."""
+        sides = {"user": self._side_grants("user", subject.user_role, subject.user_id),
+                 "device": self._side_grants("device", subject.device_role, subject.device_id)}
+        return {e for e in entity_ids if self.decide(subject, "view", e, ctx, sides=sides).allowed}
 
     def redact(self, subject: Subject, entity_id: str, state: dict, ctx: Context) -> dict:
         """The state as this subject may see it: GPS attributes of people and trackers are removed
@@ -682,8 +696,7 @@ class Gate:
         """Those of ``entity_ids`` this subject may see, as ``visible`` says, the policy and the context read once for
         all of them: asked one by one, each of 6,600 entities built a context of its own, and every page's registry
         check at a registry change froze Mantel with it (2026-12-10)."""
-        policy, subject, ctx = self.policy, self.subject, self._context()
-        return {e for e in entity_ids if policy.visible(subject, e, ctx)}
+        return self.policy.visible_ids(self.subject, entity_ids, self._context())
 
     def redact(self, entity_id: str, state: dict) -> dict:
         return self.policy.redact(self.subject, entity_id, state, self._context())

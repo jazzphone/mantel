@@ -158,6 +158,7 @@ class Walked:
         self._house = house
         self._states: list[State] | None = None
         self._entities: list[Entity] | None = None
+        self.memo: dict[str, Any] = {}          # what the pass worked out of the walk, by name (notifications' kinds)
 
     def states(self, domain: str | None = None) -> list[State]:
         if self._states is None:

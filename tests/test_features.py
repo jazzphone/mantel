@@ -1084,8 +1084,12 @@ async def test_a_refresh_walks_the_house_once_whatever_the_categories(make_env, 
     for name in ("states", "entities"):
         real = getattr(house, name)
         monkeypatch.setattr(house, name, lambda domain=None, real=real, name=name: walks.append((name, domain)) or real(domain))
+    import hk_core.notifications.accessories as acc
+    kinds, real_kind = [], acc.kind
+    monkeypatch.setattr(acc, "kind", lambda house, eid, *a, **k: kinds.append(eid) or real_kind(house, eid, *a, **k))
     env.host.notifier.refresh()
     assert sorted(walks) == [("entities", None), ("states", None)], walks
+    assert len(kinds) == len(set(kinds)), "each entity's kind is worked out once a refresh, not once a category"
     assert DOOR in env.host.notifier.watched["n_doors"], "the categories are found as before"
 
 

@@ -119,12 +119,14 @@ def camera_list(house: House) -> list[str]:
 
 
 def kind(house: House, entity_id: str, entry: Entity | None = None,
-         states: Mapping[str, State] | None = None) -> str:
+         states: Mapping[str, State] | None = None,
+         linked_to: Mapping[str, tuple[str, str]] | None = None) -> str:
     """An accessory's kind, from its state's device class or (before it has
-    a state -- the house starting) its registry entry's. `states`: the
-    house's states already read, when many are asked at once."""
+    a state -- the house starting) its registry entry's. `states` and
+    `linked_to`: the house's states and camera links already read, when
+    many are asked at once."""
     domain, oid = entity_id.split(".", 1)
-    linked = links(house).get(entity_id)
+    linked = (links(house) if linked_to is None else linked_to).get(entity_id)
     if linked is not None and linked[1] in LINK_KINDS:
         return LINK_KINDS[linked[1]]
     st = states.get(entity_id) if states is not None else house.state(entity_id)
@@ -226,19 +228,33 @@ def candidates(house: House, key: str, pins: Pins = no_pins) -> list[str]:
         return ND.candidates(house)
     kinds = cat[2]
     panels = pins() if "alarm_panel" in kinds else {}
+    return sorted(eid for eid, (k, own) in shown_kinds(house).items() if k in kinds and (not own or eid in panels))
+
+
+def shown_kinds(house: House) -> dict[str, tuple[str, bool]]:
+    """{entity id: (its kind, is it HK Frontend's own)} of every entity the
+    house shows (not hidden, disabled or a device's diagnostic), and of every
+    state with no registry entry (YAML's): what a category's candidates are
+    picked from. Worked out once a pass on a house that keeps a ``memo``
+    (hk_core.house.Walked), not once a category (2026-12-10: ten categories,
+    66,000 kinds, in the freeze a registry change made of Mantel)."""
+    memo = getattr(house, "memo", None)
+    if isinstance(memo, dict) and "notification_kinds" in memo:
+        return memo["notification_kinds"]
     states = {s.entity_id: s for s in house.states()}
     entities = house.entities()
-    out = []
+    linked_to = links(house)
+    out: dict[str, tuple[str, bool]] = {}
     for e in entities:
-        if e.disabled or e.hidden or e.entity_category or (e.platform == OWN_PLATFORM and e.entity_id not in panels):
-            continue
-        if kind(house, e.entity_id, e, states) in kinds:
-            out.append(e.entity_id)
+        if not (e.disabled or e.hidden or e.entity_category):
+            out[e.entity_id] = (kind(house, e.entity_id, e, states, linked_to), e.platform == OWN_PLATFORM)
     known = {e.entity_id for e in entities}
-    for st in states.values():                  # an entity with no registry entry (YAML's)
-        if st.entity_id not in known and kind(house, st.entity_id, None, states) in kinds:
-            out.append(st.entity_id)
-    return sorted(set(out))
+    for st in states.values():
+        if st.entity_id not in known:
+            out[st.entity_id] = (kind(house, st.entity_id, None, states, linked_to), False)
+    if isinstance(memo, dict):
+        memo["notification_kinds"] = out
+    return out
 
 
 def members(house: House, item: dict[str, Any], pins: Pins = no_pins) -> list[str]:
