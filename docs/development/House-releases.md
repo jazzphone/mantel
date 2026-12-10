@@ -1863,3 +1863,11 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Linux suite passed.
 - Times: preflight 8 s, release commit on main 33 s, images run started 5 s, images built and pushed 282 s, the LXC updated and healthy 159 s, Linux suite passed 3 s, tagged 2 s, promoted (latest, ha-apps) 100 s, GitHub Release 1 s; 9.9 minutes in all.
 - No Kiosk Satellite tablet found: nothing reloaded.
+
+## HK Frontend 1.63.0 (2026-12-10)
+
+- hk-frontend 1.63.0, commit `e29f6f0`, tagged `hk-frontend/v1.63.0`, copied with rsync --inplace; diff -rq shows no difference (checked again against a fresh build after the outage below).
+- Home Assistant restarted at 14:45 UTC and serves `/hk/panels/hk-settings.js`.
+- Stopped after the restart: about a minute later the Proxmox host's guests (the LXC, Home Assistant, Music Assistant, the proxy) all went down at once, twice, and Home Assistant's add-ons did not start again until the owner started them. The release's Mantel check could not reach the LXC, so the tag and the publish were done by hand with the tool's own functions (release_component has no --retry).
+- Mantel 0.1.172 on the LXC came through healthy; HK Frontend and Mantel Link linked to it again at 15:21 UTC.
+- Published to jazzphone/hk-frontend main as `05872ab`, untagged. The Wiki had no changes.
