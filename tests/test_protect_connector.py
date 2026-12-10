@@ -660,3 +660,8 @@ def test_cameras_are_matched_to_devices_in_one_read_of_the_registry(monkeypatch)
     assert {pid: m.camera for pid, m in got.items()} == {"p1": "camera.one", "p2": "camera.two"}
     assert got["p1"].device_id == "cam1" and got["p1"].kinds == {"motion": ("binary_sensor.one_motion",)}
     assert len(cleaned) < len(devices) + 2 * len(cams), "each device's pairs once, not once a camera"
+    cleaned.clear()                                       # recompute reads them once for both matches
+    read = P._carriers(reg)
+    assert P.match_cameras(cams, reg, {}, read) == got
+    P.camera_less_detections(cams, reg, {}, got, read)
+    assert len(cleaned) < len(devices) + 3 * len(cams)

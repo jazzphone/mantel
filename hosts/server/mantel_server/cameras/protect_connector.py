@@ -165,8 +165,11 @@ def slug_from(name: str) -> str:
     return s or "camera"
 
 
+_NOT_HEX = re.compile(r"[^0-9a-f]")
+
+
 def norm_mac(value: Any) -> str:
-    return re.sub(r"[^0-9a-f]", "", str(value or "").lower())
+    return _NOT_HEX.sub("", str(value or "").lower())
 
 
 def iso_ms(ms: int) -> str:
@@ -245,10 +248,12 @@ def _carriers(registry: Any) -> tuple[list[Mapping[str, Any]], dict[str, list[Ma
     return devices, by_dev, carriers
 
 
-def match_cameras(cams: Iterable[pa.Camera], registry: Any, states: Mapping[str, Any]) -> dict[str, Match]:
+def match_cameras(cams: Iterable[pa.Camera], registry: Any, states: Mapping[str, Any], read: Any = None
+                  ) -> dict[str, Match]:
     """{protect id: Match} for each camera a device in Home Assistant's registry carries (its MAC in the device's
-    ``connections`` or ``identifiers``, or its Protect id there) and that has a camera entity."""
-    _, by_dev, carriers = _carriers(registry)
+    ``connections`` or ``identifiers``, or its Protect id there) and that has a camera entity. ``read``: the
+    registry's ``_carriers`` already read (recompute reads it once for this and camera_less_detections)."""
+    _, by_dev, carriers = read if read is not None else _carriers(registry)
     out: dict[str, Match] = {}
     for cam in cams:
         for d in carriers(cam):
@@ -277,13 +282,13 @@ def _kinds(ents: Iterable[Mapping[str, Any]], states: Mapping[str, Any]) -> dict
 
 
 def camera_less_detections(cams: Iterable[pa.Camera], registry: Any, states: Mapping[str, Any],
-                           matched: Mapping[str, Match]) -> dict[str, dict[str, tuple[str, ...]]]:
+                           matched: Mapping[str, Match], read: Any = None) -> dict[str, dict[str, tuple[str, ...]]]:
     """{protect id: {kind: Home Assistant's entities}} for a camera whose device Home Assistant has but whose camera
     entities are all turned off there (the house's indoor cameras, 2026-11-02: Loft, Office, Living Room, Crawl Space
     and Kitchen), while its detection sensors are still on. Picked in Mantel such a camera is Mantel's own
     (``camera.mantel_*``, with Mantel's detection entities), so without this both its sensors and Home Assistant's
     would notify each event: Home Assistant's are held back while Mantel's events socket is up (``takes``)."""
-    _, by_dev, carriers = _carriers(registry)
+    _, by_dev, carriers = read if read is not None else _carriers(registry)
     out: dict[str, dict[str, tuple[str, ...]]] = {}
     for cam in cams:
         if cam.id in matched:
@@ -404,7 +409,8 @@ class ProtectConnector:
     def recompute(self) -> None:
         picked = self.picked()
         reg = getattr(self.hub, "registry", None)
-        self.matches = match_cameras(list(self.cameras.values()), reg, self.hub.store.states) if reg is not None else {}
+        read = _carriers(reg) if reg is not None else None          # the registry read once for both matches
+        self.matches = match_cameras(list(self.cameras.values()), reg, self.hub.store.states, read) if reg is not None else {}
         matched = {src.slug: self.matches[pid].camera for pid, src in picked.items() if pid in self.matches}
         # EVERY CHANNEL (2026-11-07, the owner: the camera feeds went away with a Home Assistant restart): the tiles
         # name HA's low-resolution channel, so only the best one direct left them on Home Assistant's video
@@ -420,7 +426,7 @@ class ProtectConnector:
         if reg is not None:
             # Home Assistant's sensors of a picked camera whose HA camera is turned off (None: see takes)
             for pid, kinds in camera_less_detections(list(self.cameras.values()), reg, self.hub.store.states,
-                                                     self.matches).items():
+                                                     self.matches, read).items():
                 if pid in picked:
                     for kind, eids in kinds.items():
                         for eid in eids:
