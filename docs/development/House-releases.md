@@ -1853,3 +1853,13 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   registry answer (~50 ms, the C decoder holds the GIL) and Home Assistant's hook chain.
 - `tools/ci.py quick` or `full --only main-suite --only hk-frontend-py` passed on each. Healthy within a minute each
   time; no "Traceback" or "ERROR"; disk 49%; go2rtc still UDP-only (by hand).
+
+## Mantel 0.1.172 (2026-12-10)
+
+- Mantel 0.1.172, release commit `354acb6`, tagged `v0.1.172`; the LXC 0.1.171 -> 0.1.172 (build `81ef0c5f23382f6f`).
+- Images run 48568958401 (stage=images), promote run 48570488073, GitHub Release `v0.1.172`.
+- Strict health 200, all services healthy, mantel-server built from `354acb6`, Home Assistant connected for 62 s; no "Traceback" or "ERROR" in Mantel's log.
+- Hand changes on the LXC saved and reverted first: packaging/compose/go2rtc/go2rtc.yaml.
+- Linux suite passed.
+- Times: preflight 8 s, release commit on main 33 s, images run started 5 s, images built and pushed 282 s, the LXC updated and healthy 159 s, Linux suite passed 3 s, tagged 2 s, promoted (latest, ha-apps) 100 s, GitHub Release 1 s; 9.9 minutes in all.
+- No Kiosk Satellite tablet found: nothing reloaded.
