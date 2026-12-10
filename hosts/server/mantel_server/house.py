@@ -138,6 +138,9 @@ class MantelHouse:
         # one (ha/state.py), so a view stays right until then. A whole-house walk made 6,600 of them each time, its
         # timestamps parsed (the notifications' pass at a registry change, the calendars' look every minute)
         self._state_views: dict[str, tuple[Mapping[str, Any], State]] = {}
+        # each entry's view, kept across registry loads while its entry is equal: a load is a fresh copy of every entry,
+        # and making all 6,600 views again was the largest piece of the notifications' pass at a registry change
+        self._entity_kept: dict[str, tuple[Mapping[str, Any], Entity]] = {}
 
     # -- the registries' indexes, rebuilt only when a registry was reloaded (its list replaced) -----
     def _index(self) -> None:
@@ -181,10 +184,18 @@ class MantelHouse:
     def entity(self, entity_id: str) -> Entity | None:
         return entity_view(self._registry.entries.get(entity_id))
 
+    def _entity_of(self, e: Mapping[str, Any], keep: dict) -> Entity:
+        got = self._entity_kept.get(e.get("entity_id"))
+        view = got[1] if got is not None and (got[0] is e or got[0] == e) else entity_view(e)
+        keep[e.get("entity_id")] = (e, view)
+        return view
+
     def entities(self, domain: str | None = None) -> list[Entity]:
         self._index()
         if self._entity_views is None:
-            self._entity_views = [entity_view(e) for e in self._registry.entity_entries]
+            keep: dict = {}                           # an entry gone from the registry goes from here too
+            self._entity_views = [self._entity_of(e, keep) for e in self._registry.entity_entries]
+            self._entity_kept = keep
         prefix = None if domain is None else domain + "."
         return [e for e in self._entity_views if prefix is None or e.entity_id.startswith(prefix)]
 
@@ -197,7 +208,8 @@ class MantelHouse:
         self._index()
         got = self._device_views.get(device_id)
         if got is None:
-            got = self._device_views[device_id] = [entity_view(e) for e in self._by_device.get(device_id, [])]
+            kept = self._entity_kept
+            got = self._device_views[device_id] = [self._entity_of(e, kept) for e in self._by_device.get(device_id, [])]
         return list(got)
 
     def camera_links(self) -> dict[str, tuple[str, str]]:

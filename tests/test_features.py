@@ -1093,6 +1093,23 @@ async def test_a_refresh_walks_the_house_once_whatever_the_categories(make_env, 
     assert DOOR in env.host.notifier.watched["n_doors"], "the categories are found as before"
 
 
+async def test_a_registry_change_lets_what_waits_go_before_its_reload(make_env, monkeypatch):
+    """Home Assistant's hooks and the reload they start ran as one stall: a HomeView's Live TV playlist waited through
+    both (2026-12-10). The reload waits a breath, so what is already waiting goes first."""
+    env = await make_env()
+    order: list[str] = []
+    real = env.host.reload
+
+    async def reload() -> None:
+        order.append("reload")
+        await real()
+    monkeypatch.setattr(env.host, "reload", reload)
+    env.host.on_registry()
+    asyncio.get_running_loop().call_soon(lambda: order.append("waiting"))
+    assert await until(lambda: "reload" in order)
+    assert order == ["waiting", "reload"]
+
+
 async def test_a_notification_its_consumers_cant_use_is_refused_and_a_stored_one_is_left_out(make_env):
     """check_settings took any item with an id. One with exclude=5 was saved, then failed every reload, and Mantel
     would not start; one with stay="long" failed every change of its entity, and the Sleep Screen engines in the

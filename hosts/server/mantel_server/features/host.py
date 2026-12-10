@@ -46,6 +46,10 @@ from .sleep import MantelSleep
 from .tv_fetch import LiveTv, http_fetch
 
 log = logging.getLogger("mantel.features")
+# a registry change's reload lets the loop answer what waits (a page's request, a HomeView's Live TV playlist) first: it
+# ran straight after Home Assistant's hooks, the two one long stall (2026-12-10). A little time, not sleep(0): a woken
+# task runs ahead of the sockets that became ready meanwhile.
+BREATH_S = 0.002
 
 # ---------------------------------------------------------------------------------- the host
 @dataclass
@@ -412,8 +416,12 @@ class FeatureHost:
             log.exception("features: a state change failed")
 
     def on_registry(self) -> None:
-        self.spawn(self.reload())
+        self.spawn(self._reload_after_registry())
         self.auto.schedule(COALESCE_S)          # a vacuum's room map, a tuner: one look for a burst of changes
+
+    async def _reload_after_registry(self) -> None:
+        await asyncio.sleep(BREATH_S)           # Home Assistant's hooks just ran: what waits is answered first
+        await self.reload()
 
     def spawn(self, coro: Awaitable[Any]) -> asyncio.Task | None:
         try:

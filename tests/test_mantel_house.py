@@ -103,10 +103,16 @@ def test_entity_views_are_made_once_a_registry_load(monkeypatch):
     store, reg, h = make()
     for _ in range(3):
         h.entities(), h.entities("switch"), h.device_entities("dev1")
-    assert sorted(made) == sorted(e["entity_id"] for e in ENTITIES + ENTITIES[:3]), "each view once (dev1's three twice)"
+    assert sorted(made) == sorted(e["entity_id"] for e in ENTITIES), "each view once"
     got = h.device_entities("dev1")
     got.clear()
     assert len(h.device_entities("dev1")) == 3, "a caller's list is its own"
+    made.clear()
+    reg.update(entities=[dict(e) for e in ENTITIES])     # a load is a fresh copy of every entry: the equal ones kept
+    assert [e.entity_id for e in h.entities()] == [e["entity_id"] for e in ENTITIES] and made == []
+    moved = [{**ENTITIES[0], "area_id": "garage"}] + [dict(e) for e in ENTITIES[1:]]
+    reg.update(entities=moved)                           # one entry changed: its view alone made again
+    assert h.entities()[0].area_id == "garage" and made == [ENTITIES[0]["entity_id"]]
     reg.update(entities=ENTITIES[:1])                    # a load: made again from the new list
     assert [e.entity_id for e in h.entities()] == ["switch.coffee"]
     assert [e.entity_id for e in h.device_entities("dev1")] == ["switch.coffee"]
