@@ -1832,3 +1832,24 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Healthy within a minute (strict health 200); Mantel Link and HK Frontend linked; no "Traceback" or "ERROR"; disk 48%;
   go2rtc still UDP-only (by hand; the next release with --save-and-revert-hand-changes). The Kitchen Tablet reloaded over
   DevTools onto build beaf9304; its reloads' long frames 3,045 -> 2,986 ms (noise). An hour's memory soak follows.
+
+## Hotfixes 0.1.171-main.89dc79c24 through 0.1.171-main.366dde348 (2026-12-10)
+
+- The owner: "make those smaller cuts if they are feasible, and then hotfix the house", then "make it as close to 0 as
+  you can without breaking functionality", then "keep going, hotfix again when it's done". Over
+  `0.1.171-main.3761dd4cf` (read from `docker ps` before each one; each one built on the last): Live TV played over
+  AirPlay on the Master Bathroom HomeView stopped whenever Home Assistant's registries changed (a helper made, an
+  integration reloaded: the owner reproduced it by reloading one). Each change froze Mantel's event loop for about
+  1.9 s (py-spy on the house); the HomeView's playlist request gave up in it and its player stopped. The media proxy
+  logged the request the HomeView gave up on as "go2rtc did not answer", which it was not.
+- Five rounds, each on main and hotfixed in turn: `89dc79c24` (one house walk per notifications pass, entity views per
+  load, one visibility pass per gate, one page resolve per burst, a request given up on logged as 499), `610711902`
+  (each kind worked out once per pass, each side's grants listed once), `daac13778` (state views kept, Protect's
+  devices indexed, only the Timeline's members named), `b44c13c00` (entity views kept across loads, a 2 ms breath
+  before a registry change's reload), `366dde348` (Protect reads the registry once per recompute).
+- Measured on the house with `/healthz` asked every 20 ms through a helper made and deleted: the worst reply went
+  1.9 s -> 0.46 -> 0.30 -> 0.28 -> 0.12 s -> 0.10-0.14 s (after a warm-up run, which fills the kept views). Busy
+  main-thread time through two changes went 4.2 s -> 1.1 s. What is left is the JSON decode of Home Assistant's
+  registry answer (~50 ms, the C decoder holds the GIL) and Home Assistant's hook chain.
+- `tools/ci.py quick` or `full --only main-suite --only hk-frontend-py` passed on each. Healthy within a minute each
+  time; no "Traceback" or "ERROR"; disk 49%; go2rtc still UDP-only (by hand).
