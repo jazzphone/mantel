@@ -4,6 +4,8 @@ All notable changes to Mantel are listed here. Versions follow [semantic version
 
 ## Unreleased
 
+## 0.1.172 - 2026-12-10
+
 **Added**
 - **A Mantel for Android tablet's ESPHome details in Mantel Settings:** its Advanced page has In Home Assistant, with the tablet's address, port and encryption key and Copy the Key, for adding it to Home Assistant's ESPHome integration. Needs Mantel for Android 0.1.20.
 - **A Photo background from Mantel Photos:** Settings → Background → Photo can be one of an album's photos, or Follow the Screensaver: the photo the screensaver was showing when the screen woke.
