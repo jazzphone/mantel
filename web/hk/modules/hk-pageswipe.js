@@ -1550,6 +1550,9 @@
     window.addEventListener('resize', function () { abandon(); arm(); if (ST) ST.rect = null; planSoon(); });
     window.addEventListener('hk-swipe-past', onPast);
     window.addEventListener('hk-asleep', function () { planSoon(); });
+    // (the Sleep Screen's black curtain lifting: plan() stopped for it, and nothing else asked again -- the first swipe
+    // after the screen woke built its next page under the finger, 2026-12-10)
+    window.addEventListener('hk-black', function () { planSoon(); });
     window.addEventListener('hk-look', function () { relook(ST); });
     // (Edit mode going on: what waits beside the page goes)
     if (typeof MutationObserver === 'function' && d.documentElement) {

@@ -207,8 +207,9 @@ function ev(x, y, o) {
                          composedPath: function () { return [tile, page, slot]; } }, o || {});
 }
 function fire(t, e) { e.type = t; document.dispatchEvent(e); }
-// each timer once (the shim's keep theirs until cleared)
-function run() { __runTimers(); __resetTimers(); }
+// each timer due once (the shim's keep theirs until cleared) -- taken out before they run, so that one they set waits for
+// the next run, as a page's would, not dropped with them (a plan asked for then waited forever, 2026-12-10)
+function run() { var due = __timers.filter(Boolean); __resetTimers(); due.forEach(function (t) { t.fn(); }); }
 // (what goes with the page -- the highlight, the Side Pane -- is once a frame)
 var frames = [];
 window.requestAnimationFrame = globalThis.requestAnimationFrame = function (fn) { frames.push(fn); return frames.length; };
@@ -388,9 +389,20 @@ window.hkSettings.lookAt = function (p) {
   return p && mine !== shown ? { glass: mine, vars: { '--hk-glass-plate': mine } } : null;
 };
 var txOf = function (el) { var m = /translateX\((-?[\d.]+)px\)/.exec(el.style.transform || ''); return m ? +m[1] : NaN; };
+// (the Sleep Screen's black curtain: nothing made ready under it -- and its lifting asks again, 2026-12-10: only
+// hk-asleep did, and the first swipe after the screen woke built its next page under the finger)
+var blackNow = true;
+window.hkSaver = { black: function () { return blackNow; } };
+run();               // (a plan already asked for comes while the curtain is up, and stops there)
 P.plan();
 drainPromises();
-ok('it asks the host for the pages on either side, without a finger', warmAsked.join() === 'climate,0', warmAsked);
+ok('under the Sleep Screen\'s black curtain it asks the host for nothing', !warmAsked.length, warmAsked);
+blackNow = false;
+dispatchEvent(new CustomEvent('hk-black', { detail: { on: false } }));
+run();
+drainPromises();
+window.hkSaver = null;
+ok('it asks the host for the pages on either side, without a finger -- the curtain lifting asks', warmAsked.join() === 'climate,0', warmAsked);
 // (at rest past the window's edge, not a width away: beside a page narrower than the window -- the Side Pane -- a width
 // away was on the screen, 2026-11-05)
 ok('...and each waits in the slot, inert, out of sight past the window\'s edge', made.climate.parentNode === slot && made.home.parentNode === slot && made.climate.hasAttribute('inert') &&
