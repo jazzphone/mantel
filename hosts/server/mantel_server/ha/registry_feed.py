@@ -25,7 +25,7 @@ import logging
 from collections import OrderedDict
 from typing import Any
 
-from ..view import filter_registry
+from ..view import filter_registry, visible_ids
 
 log = logging.getLogger("mantel.registry_feed")
 
@@ -55,7 +55,7 @@ class RegistryBodies:
     def get(self, registry: Any, gate: Any) -> tuple[str, dict]:
         """(digest, {"raw": bytes, "gzip": bytes | None}) of the registry as this gate may see it."""
         shapes = registry.frontend_shapes()
-        ids = None if gate is None else frozenset(eid for eid in shapes["entities"] if gate.visible(eid))
+        ids = None if gate is None else frozenset(visible_ids(gate, shapes["entities"]))
         key = (registry.digest, ids)
         digest = self._digests.get(key)
         got = self._bodies.get(digest) if digest is not None else None

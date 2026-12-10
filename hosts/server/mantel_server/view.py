@@ -77,12 +77,20 @@ class ReadGate(Protocol):
     def redact(self, entity_id: str, state: dict) -> dict: ...
 
 
+def visible_ids(gate: ReadGate, ids) -> set[str]:
+    """Those of ``ids`` the gate lets through: a gate that answers for many at once (rbac.Gate.visible_ids, the policy
+    and the context read once) does; another is asked for each."""
+    many = getattr(gate, "visible_ids", None)
+    return set(many(ids)) if callable(many) else {e for e in ids if gate.visible(e)}
+
+
 def filter_registry(shapes: dict, gate: ReadGate | None) -> dict:
     """`Registry.frontend_shapes()` cut down to what a gated session may see: only visible entities,
     only devices with a visible entity, only areas/floors those use. No gate: unchanged."""
     if gate is None:
         return shapes
-    entities = {eid: e for eid, e in shapes["entities"].items() if gate.visible(eid)}
+    seen = visible_ids(gate, shapes["entities"])
+    entities = {eid: e for eid, e in shapes["entities"].items() if eid in seen}
     device_ids = {e.get("device_id") for e in entities.values()} - {None}
     devices = {did: d for did, d in shapes["devices"].items() if did in device_ids}
     area_ids = {e.get("area_id") for e in entities.values()} | {d.get("area_id") for d in devices.values()}
@@ -131,7 +139,7 @@ class ClientView:
             ids = set(self.entity_ids) | self.registry.entities_in(self.areas)
         if self.gate is None:
             return ids
-        return {e for e in ids if self.gate.visible(e)}
+        return visible_ids(self.gate, ids)
 
     def select(self, entity_ids: list[str], areas: list[str], now: float, all_entities: bool = False) -> dict:
         """(Re)subscribe and return the snapshot message body."""

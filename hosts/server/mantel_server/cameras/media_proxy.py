@@ -572,6 +572,12 @@ class MediaProxy:
                     return resp
                 return await self.pump(request, up, plan, principal, r, resp)
         except (aiohttp.ClientError, asyncio.TimeoutError, OSError) as exc:
+            if request.transport is None or request.transport.is_closing():
+                # the PERSON left before the answer: a player that waited out a stall of Mantel asks again and drops
+                # the first request, and writing to it fails. Not the upstream's fault (2026-12-10: logged as "go2rtc
+                # did not answer", it sent the search for a stopped Live TV the wrong way); 499 in the access log
+                log.info("a %s request was given up before its answer: %s", up.service, plan.path or "/")
+                return web.Response(status=499)
             stats["upstream_errors"] += 1
             log.warning("%s did not answer %s (%s)", up.service, plan.path or "/", type(exc).__name__)
             return _error(502, "upstream_unavailable", up.service)

@@ -373,3 +373,25 @@ async def test_an_hls_id_is_only_good_for_the_stream_it_was_issued_for(env):
     await m.as_role("child")
     assert (await m.client.get(f"/go2rtc/api/hls/playlist.m3u8?id={sid}")).status == 403
     assert (await m.client.get(f"/go2rtc/api/hls/segment.ts?id={sid}&n=3")).status == 403
+
+
+async def test_a_request_the_person_gave_up_on_is_not_the_upstreams_fault(caplog):
+    """A player that waited out a stall of Mantel drops its request and asks again; answering the dropped one fails
+    (ClientConnectionResetError, the person's side). That was logged as "go2rtc did not answer" and counted against
+    go2rtc (2026-12-10: it sent the search for a stopped Live TV the wrong way). It is the person's leaving: a 499."""
+    from types import SimpleNamespace as NS
+
+    up = NS(prefix="go2rtc", name="go2rtc", service="go2rtc", url=lambda plan: "http://127.0.0.1:9/api/hls/playlist.m3u8")
+    proxy = media_proxy.MediaProxy(None, [up])
+
+    class Gone:
+        def request(self, *a, **k):
+            raise aiohttp.ClientConnectionResetError("Cannot write to closing transport")
+    proxy.http = Gone()
+    plan = NS(path="api/hls/playlist.m3u8")
+    left = NS(method="GET", headers={}, transport=NS(is_closing=lambda: True))
+    assert (await proxy.forward(left, up, plan)).status == 499
+    assert proxy.stats["go2rtc"]["upstream_errors"] == 0 and "did not answer" not in caplog.text
+    still = NS(method="GET", headers={}, transport=NS(is_closing=lambda: False))
+    assert (await proxy.forward(still, up, plan)).status == 502, "an upstream that failed a person still waiting: 502"
+    assert proxy.stats["go2rtc"]["upstream_errors"] == 1

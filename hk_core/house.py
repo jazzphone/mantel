@@ -146,6 +146,35 @@ class House(Protocol):
         host decides how it is sent: Home Assistant's own call, or Mantel's command gateway."""
 
 
+class Walked:
+    """A house whose whole-house walks are made once: ``states()`` and ``entities()`` read every state and every
+    registry entry the first time they are asked, and answer from those lists after (a domain's by filtering them);
+    the rest is the house's own. For ONE pass that asks again and again: the notifications' categories each asked
+    for every state and entry, ten categories ten walks of the house, a second's freeze of Mantel at every registry
+    change on a house of 6,600 entities (2026-12-10: a Live TV playlist failed in it, and the HomeView playing it
+    stopped). The states move on, so a Walked is made for the pass and dropped, never kept."""
+
+    def __init__(self, house: House) -> None:
+        self._house = house
+        self._states: list[State] | None = None
+        self._entities: list[Entity] | None = None
+
+    def states(self, domain: str | None = None) -> list[State]:
+        if self._states is None:
+            self._states = self._house.states()
+        prefix = None if domain is None else domain + "."
+        return [s for s in self._states if prefix is None or s.entity_id.startswith(prefix)]
+
+    def entities(self, domain: str | None = None) -> list[Entity]:
+        if self._entities is None:
+            self._entities = self._house.entities()
+        prefix = None if domain is None else domain + "."
+        return [e for e in self._entities if prefix is None or e.entity_id.startswith(prefix)]
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._house, name)
+
+
 def area_of(house: House, entity: Entity | None) -> str | None:
     """Where an entity is: its own area, else its device's."""
     if entity is None:

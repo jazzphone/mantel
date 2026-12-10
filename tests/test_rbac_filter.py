@@ -154,3 +154,18 @@ def test_guest_registry_has_no_people():
     shapes = filter_registry(env.reg.frontend_shapes(), env.gate)
     assert not any(e.startswith(("person.", "device_tracker.", "camera.")) for e in shapes["entities"])
     assert "dev_phone" not in shapes["devices"]
+
+
+def test_a_gate_answers_for_many_as_it_does_for_each_with_one_context():
+    """Asked one by one, each of a house's 6,600 entities built a context of its own: every page's registry check at
+    a registry change froze Mantel (2026-12-10). visible_ids reads the policy and the context once, and answers
+    exactly as visible() does, for every kind of person."""
+    for subject in (child(), guest(), adult(), owner(), tablet()):
+        env = Env(subject)
+        built = []
+        make = env.gate._context
+        env.gate._context = lambda make=make: built.append(1) or make()
+        ids = list(env.reg.entries) + list(env.store.states)
+        each = {e for e in ids if env.gate.visible(e)}
+        built.clear()
+        assert env.gate.visible_ids(ids) == each and len(built) == 1, subject

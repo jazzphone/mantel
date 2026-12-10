@@ -214,3 +214,24 @@ def test_overlays_merging_in_turn_leave_the_registry_as_it_was():
     assert merge(protect)
     assert [e["entity_id"] for e in reg.entity_entries][-4:] == [
         "camera.mantel_loft", sensors[0], sensors[2], "binary_sensor.mantel_loft_vehicle_detected"]
+
+
+async def test_a_burst_in_one_callback_resolves_each_page_once(off):
+    """Home Assistant's reload, then Live TV's, the direct cameras' and Protect's overlays each merging their entries
+    in and saying so: each page resolved its areas four times in the freeze a registry change made of Mantel
+    (2026-12-10). Once, at the end of the burst; and the page still hears the change."""
+    ws, snap = await page(off, "avery", "owner")
+    hub = off.app["hub"]
+    hub.registry_push_delay = 0.05
+    resolved = []
+    for s in hub.sessions:
+        real = s.view.registry_changed
+        s.view.registry_changed = lambda real=real: resolved.append(1) or real()
+    for n in range(4):
+        hub.registry.update(areas=renamed("kitchen", f"Kitchen {n}"))
+        hub.on_registry()
+    assert resolved == [], "not inside the burst"
+    frame = await recv(ws)
+    assert len(resolved) == len(hub.sessions) == 1
+    assert frame == {"type": "registry", "digest": (await etag(off))[0]}
+    await ws.close()

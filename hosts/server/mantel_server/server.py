@@ -77,7 +77,7 @@ from .ha.registry import Registry
 from .ha.registry_feed import PUSH_DELAY, RegistryBodies, RegistryFeed
 from .ha.state import StateStore
 from .stats import Counter
-from .view import ClientView, Coalescing
+from .view import ClientView, Coalescing, visible_ids
 from hk_core.settings import model as settings_model
 
 POLICY_TICK = 60.0          # seconds between re-checks of what each socket may see (schedules, revocations)
@@ -119,6 +119,7 @@ class Hub:
         self.registry_feed = RegistryFeed(self)       # the `registry` frames (registry_feed.py)
         self.registry_push_delay = PUSH_DELAY
         self.registry_bodies = RegistryBodies()       # /api/registry's bodies, by filtered digest
+        self._registry_due = False                    # the pages' re-resolve, due at the end of a burst (on_registry)
         # what else hears every batch, after the sessions (the House Timeline's tap): each must be cheap and never
         # wait for the disk; one that raises is logged and the others still run
         self.taps: list = []
@@ -142,6 +143,21 @@ class Hub:
                 log.exception("a hub tap failed (%d changes)", len(changed))
 
     def on_registry(self) -> None:
+        """The registries changed: every page's view resolves its areas again, and its registry check is due. A change
+        comes as a burst in one callback: Home Assistant's reload, then each overlay (Live TV, the direct cameras,
+        Protect) merging its own entries in and saying so. The pages resolve once, at the end of it, not once for each
+        (2026-12-10: four times for each page, in the freeze a registry change made of Mantel)."""
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:                          # no loop (a hub built before the server runs): at once
+            self._registry_now()
+            return
+        if not self._registry_due:
+            self._registry_due = True
+            loop.call_soon(self._registry_now)
+
+    def _registry_now(self) -> None:
+        self._registry_due = False
         for s in self.sessions:
             s.view.registry_changed()
             s.wake.set()
@@ -448,7 +464,7 @@ async def api_areas(request: web.Request) -> web.Response:
     for a, n in sorted(reg.areas.items(), key=lambda kv: kv[1]):
         ids = reg.by_area.get(a, ())
         if gate is not None:
-            ids = [e for e in ids if gate.visible(e)]
+            ids = visible_ids(gate, ids)
             if not ids:
                 continue
         out.append({"id": a, "name": n, "entities": len(ids)})

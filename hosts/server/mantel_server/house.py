@@ -130,6 +130,10 @@ class MantelHouse:
         self._devices: dict[str, Mapping[str, Any]] = {}
         self._by_device: dict[str, list[Mapping[str, Any]]] = {}
         self._floors: dict[str, Mapping[str, Any]] = {}
+        # the registry entries' views, made once a load: a registry change asked for them again and again (the
+        # Timeline's camera_for, once a device for each of its entities) on 6,600 entities (2026-12-10)
+        self._entity_views: list[Entity] | None = None
+        self._device_views: dict[str, list[Entity]] = {}
 
     # -- the registries' indexes, rebuilt only when a registry was reloaded (its list replaced) -----
     def _index(self) -> None:
@@ -145,6 +149,7 @@ class MantelHouse:
                 by_dev.setdefault(e["device_id"], []).append(e)
         self._by_device = by_dev
         self._floors = {f["floor_id"]: f for f in reg.floor_entries if isinstance(f, Mapping) and f.get("floor_id")}
+        self._entity_views, self._device_views = None, {}
         self._index_key = key
 
     # -- states ------------------------------------------------------------------------------------
@@ -161,9 +166,11 @@ class MantelHouse:
         return entity_view(self._registry.entries.get(entity_id))
 
     def entities(self, domain: str | None = None) -> list[Entity]:
+        self._index()
+        if self._entity_views is None:
+            self._entity_views = [entity_view(e) for e in self._registry.entity_entries]
         prefix = None if domain is None else domain + "."
-        return [entity_view(e) for e in self._registry.entity_entries
-                if prefix is None or e["entity_id"].startswith(prefix)]
+        return [e for e in self._entity_views if prefix is None or e.entity_id.startswith(prefix)]
 
     def device(self, device_id: str) -> Device | None:
         self._index()
@@ -172,7 +179,10 @@ class MantelHouse:
 
     def device_entities(self, device_id: str) -> list[Entity]:
         self._index()
-        return [entity_view(e) for e in self._by_device.get(device_id, [])]
+        got = self._device_views.get(device_id)
+        if got is None:
+            got = self._device_views[device_id] = [entity_view(e) for e in self._by_device.get(device_id, [])]
+        return list(got)
 
     def camera_links(self) -> dict[str, tuple[str, str]]:
         """The sensors linked to Mantel's direct cameras (cameras_direct.DirectCameras.sensor_links): a direct

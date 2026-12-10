@@ -1073,6 +1073,22 @@ async def test_category_notifications_work_after_a_start_whose_states_come_after
         store.db.close()
 
 
+async def test_a_refresh_walks_the_house_once_whatever_the_categories(make_env, monkeypatch):
+    """Each category asked for every state and every registry entry: ten categories were ten walks of the house at
+    every registry change, a second's freeze of Mantel on 6,600 entities, and a HomeView's Live TV stopped in it
+    (2026-12-10). A refresh walks the house once (hk_core.house.Walked)."""
+    cats = ("doors", "windows", "locks", "leaks", "smoke", "garage")
+    items = [{"id": f"n_{c}", "category": c} for c in cats]
+    env = await make_env(settings={"notifications": {"enabled": True, "items": items}})
+    house, walks = env.host.house, []
+    for name in ("states", "entities"):
+        real = getattr(house, name)
+        monkeypatch.setattr(house, name, lambda domain=None, real=real, name=name: walks.append((name, domain)) or real(domain))
+    env.host.notifier.refresh()
+    assert sorted(walks) == [("entities", None), ("states", None)], walks
+    assert DOOR in env.host.notifier.watched["n_doors"], "the categories are found as before"
+
+
 async def test_a_notification_its_consumers_cant_use_is_refused_and_a_stored_one_is_left_out(make_env):
     """check_settings took any item with an id. One with exclude=5 was saved, then failed every reload, and Mantel
     would not start; one with stay="long" failed every change of its entity, and the Sleep Screen engines in the

@@ -678,5 +678,12 @@ class Gate:
     def visible(self, entity_id: str) -> bool:
         return self.policy.visible(self.subject, entity_id, self._context())
 
+    def visible_ids(self, entity_ids: Iterable[str]) -> set[str]:
+        """Those of ``entity_ids`` this subject may see, as ``visible`` says, the policy and the context read once for
+        all of them: asked one by one, each of 6,600 entities built a context of its own, and every page's registry
+        check at a registry change froze Mantel with it (2026-12-10)."""
+        policy, subject, ctx = self.policy, self.subject, self._context()
+        return {e for e in entity_ids if policy.visible(subject, e, ctx)}
+
     def redact(self, entity_id: str, state: dict) -> dict:
         return self.policy.redact(self.subject, entity_id, state, self._context())

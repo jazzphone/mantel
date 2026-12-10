@@ -18,7 +18,7 @@ from collections import deque
 import time
 from typing import Any, Mapping, TYPE_CHECKING
 
-from hk_core.house import State
+from hk_core.house import State, Walked
 from hk_core.notifications import accessories as NA, banner as NB, dishwasher as NDW, dnd as ND, laundry as NL, virtual as NV
 
 from .settings import LOG_KEEP, MUTES_DOC
@@ -75,17 +75,16 @@ class Notifier:
         self.refresh()
 
     def refresh(self) -> None:
-        h = self.host.house
+        h = Walked(self.host.house)          # one walk of the house for every category (hk_core.house.Walked)
         self.watched = {str(it["id"]): list(NA.members(h, it)) for it in self.items if it.get("id")}
         ids = set().union(*self.watched.values()) if self.watched else set()
         self.cache = {eid: h.state(eid) for eid in ids if NV.of(eid) is None}
-        self._refresh_virtual(ids)
+        self._refresh_virtual(ids, h)
         # what the categories were worked out from: a state for anything else (the first states after a start
         # or a reconnect, which come after the registries; a new device) works them out again (on_change)
         self.known = set(self.host.hub.store.states)
 
-    def _refresh_virtual(self, ids: set[str]) -> None:
-        h = self.host.house
+    def _refresh_virtual(self, ids: set[str], h: Any) -> None:
         before, self.vcache = self.vcache, {}
         for category, f in self.virtual.items():
             f.on = any(it.get("category") == category for it in self.items)

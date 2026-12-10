@@ -92,6 +92,26 @@ def test_devices_areas_and_floors():
     assert h.device_entities("dev1") == [] and h.entity("switch.coffee") is None
 
 
+def test_entity_views_are_made_once_a_registry_load(monkeypatch):
+    """A registry change asked for the same views again and again (the Timeline's camera_for, a device's entities for
+    each of its entities; the notifications' categories, every entry), each one made again from its entry: on 6,600
+    entities Mantel froze for a second and a HomeView's Live TV stopped (2026-12-10). Made once a load, read after."""
+    import mantel_server.house as MH
+    made: list[str] = []
+    real = MH.entity_view
+    monkeypatch.setattr(MH, "entity_view", lambda e: made.append(e["entity_id"]) or real(e))
+    store, reg, h = make()
+    for _ in range(3):
+        h.entities(), h.entities("switch"), h.device_entities("dev1")
+    assert sorted(made) == sorted(e["entity_id"] for e in ENTITIES + ENTITIES[:3]), "each view once (dev1's three twice)"
+    got = h.device_entities("dev1")
+    got.clear()
+    assert len(h.device_entities("dev1")) == 3, "a caller's list is its own"
+    reg.update(entities=ENTITIES[:1])                    # a load: made again from the new list
+    assert [e.entity_id for e in h.entities()] == ["switch.coffee"]
+    assert [e.entity_id for e in h.device_entities("dev1")] == ["switch.coffee"]
+
+
 def test_local_time_is_the_houses():
     _, _, h = make()
     assert h.local_time().isoformat() == "2026-10-18T12:00:00-04:00", "now, in the house's zone"
