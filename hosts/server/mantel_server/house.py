@@ -134,6 +134,10 @@ class MantelHouse:
         # Timeline's camera_for, once a device for each of its entities) on 6,600 entities (2026-12-10)
         self._entity_views: list[Entity] | None = None
         self._device_views: dict[str, list[Entity]] = {}
+        # each state's view, kept while its store entry is the same object: the store replaces an entry, never changes
+        # one (ha/state.py), so a view stays right until then. A whole-house walk made 6,600 of them each time, its
+        # timestamps parsed (the notifications' pass at a registry change, the calendars' look every minute)
+        self._state_views: dict[str, tuple[Mapping[str, Any], State]] = {}
 
     # -- the registries' indexes, rebuilt only when a registry was reloaded (its list replaced) -----
     def _index(self) -> None:
@@ -153,13 +157,25 @@ class MantelHouse:
         self._index_key = key
 
     # -- states ------------------------------------------------------------------------------------
+    def _state(self, entity_id: str, raw: Mapping[str, Any] | None, keep: dict) -> State | None:
+        if raw is None:
+            return None
+        got = self._state_views.get(entity_id)
+        view = got[1] if got is not None and got[0] is raw else state_view(entity_id, raw)
+        keep[entity_id] = (raw, view)
+        return view
+
     def state(self, entity_id: str) -> State | None:
-        return state_view(entity_id, self._store.states.get(entity_id))
+        return self._state(entity_id, self._store.states.get(entity_id), self._state_views)
 
     def states(self, domain: str | None = None) -> list[State]:
-        prefix = None if domain is None else domain + "."
-        return [state_view(eid, raw) for eid, raw in list(self._store.states.items())
-                if prefix is None or eid.startswith(prefix)]
+        if domain is not None:
+            prefix, keep = domain + ".", self._state_views
+            return [self._state(eid, raw, keep) for eid, raw in list(self._store.states.items()) if eid.startswith(prefix)]
+        keep: dict = {}                               # the whole house: what went from the store goes from here too
+        out = [self._state(eid, raw, keep) for eid, raw in list(self._store.states.items())]
+        self._state_views = keep
+        return out
 
     # -- registries --------------------------------------------------------------------------------
     def entity(self, entity_id: str) -> Entity | None:

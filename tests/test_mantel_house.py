@@ -149,3 +149,24 @@ def test_it_satisfies_the_port():
     names = [n for n in vars(port.House) if not n.startswith("_")]
     assert all(callable(getattr(MantelHouse, n, None)) for n in names)
     assert asyncio.iscoroutinefunction(MantelHouse.call_service)
+
+
+def test_a_state_view_is_kept_until_its_entry_is_replaced(monkeypatch):
+    """A whole-house walk made every state's view again, its timestamps parsed: 6,600 at each notifications pass and
+    each calendar look (2026-12-10). The store replaces an entry and never changes one, so a view is kept until its
+    entry is replaced; one that left the store leaves with the next whole walk."""
+    import mantel_server.house as H
+    made = []
+    real = H.state_view
+    monkeypatch.setattr(H, "state_view", lambda eid, raw: made.append(eid) or real(eid, raw))
+    store = StateStore()
+    store.states = {"light.a": {"s": "on", "a": {}, "lc": 1.0, "lu": 1.0},
+                    "switch.b": {"s": "off", "a": {}, "lc": 2.0, "lu": 2.0}}
+    house = H.MantelHouse(store, Registry())
+    first = house.states()
+    assert house.states() == first and house.states("light") == first[:1] and house.state("switch.b") is first[1]
+    assert sorted(made) == ["light.a", "switch.b"], "each made once"
+    store.states["light.a"] = {"s": "off", "a": {}, "lc": 3.0, "lu": 3.0}      # replaced, as the store does
+    assert house.state("light.a").state == "off" and made[-1] == "light.a"
+    del store.states["switch.b"]
+    assert [s.entity_id for s in house.states()] == ["light.a"] and "switch.b" not in house._state_views

@@ -634,3 +634,29 @@ async def test_a_camera_whose_ha_camera_is_off_notifies_once_from_mantels_own_se
     hub.ha.on_change(hub.store.apply_event({"c": {"binary_sensor.loft_person_detected": {"+": {"s": "on", "lc": 4.0}}}}))
     await until(lambda: len(sent) == 2 and sent[-1]["entity"] == "binary_sensor.loft_person_detected",
                 "Home Assistant's notified while the socket is down")
+
+
+def test_cameras_are_matched_to_devices_in_one_read_of_the_registry(monkeypatch):
+    """Each camera read every device's pairs again: 30,000 MACs cleaned at every registry change, in the freeze it
+    made of Mantel (2026-12-10). The pairs are read once a call, and the match is as before: the devices in Home
+    Assistant's order, one with no camera entity passed over for the next, a Protect id matching too, a device
+    turned off never."""
+    from types import SimpleNamespace as NS
+    cam = lambda pid, mac: NS(id=pid, mac=mac)                                     # noqa: E731
+    devices = [{"id": "off", "disabled_by": "user", "connections": [["mac", "AA:BB:CC:00:00:01"]]},
+               {"id": "bare", "connections": [["mac", "aa:bb:cc:00:00:01"]]},
+               {"id": "cam1", "connections": [["mac", "aabbcc000001"]]},
+               {"id": "cam2", "identifiers": [["unifiprotect", "p2"]]}]
+    devices += [{"id": f"d{n}", "connections": [["mac", f"11:22:33:44:{n // 256:02x}:{n % 256:02x}"]]} for n in range(300)]
+    entities = [{"entity_id": "camera.one", "device_id": "cam1"}, {"entity_id": "camera.two", "device_id": "cam2"},
+                {"entity_id": "binary_sensor.one_motion", "device_id": "cam1", "original_device_class": "motion"},
+                {"entity_id": "camera.off", "device_id": "off"}]
+    reg = NS(device_entries=devices, entity_entries=entities)
+    cleaned = []
+    real = P.norm_mac
+    monkeypatch.setattr(P, "norm_mac", lambda v: cleaned.append(v) or real(v))
+    cams = [cam("p1", "AABBCC000001"), cam("p2", "FFFFFFFFFFFF"), cam("p3", "000000000009")] * 5
+    got = P.match_cameras(cams, reg, {})
+    assert {pid: m.camera for pid, m in got.items()} == {"p1": "camera.one", "p2": "camera.two"}
+    assert got["p1"].device_id == "cam1" and got["p1"].kinds == {"motion": ("binary_sensor.one_motion",)}
+    assert len(cleaned) < len(devices) + 2 * len(cams), "each device's pairs once, not once a camera"

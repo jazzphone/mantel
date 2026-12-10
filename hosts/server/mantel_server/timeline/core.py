@@ -212,6 +212,14 @@ class Timeline:
         members: dict[str, C.Member] = {}
 
         def add(eid: str, e: dict, dc: Any, motion_only: bool = False) -> None:
+            facts = dict(device_class=dc, area=area_of.get(eid) or e.get("area_id"), disabled=bool(e.get("disabled_by")),
+                         hidden=bool(e.get("hidden_by")), entity_category=e.get("entity_category"), mine=eid in mine,
+                         motion_only=motion_only, override=overrides.get(eid) if isinstance(overrides.get(eid), dict) else None,
+                         families=families if isinstance(families, dict) else None)
+            # recorded or not is the facts' (never the name's or the camera's): the name and the camera are worked out
+            # for the members alone, not for every entity of the domains (2026-12-10: a registry change's freeze)
+            if C.member(eid, label=eid, camera=None, **facts) is None:
+                return
             try:
                 label = NA.name_of(house, eid)
             except Exception:  # noqa: BLE001
@@ -221,11 +229,7 @@ class Timeline:
                 cam = NA.camera_for(house, eid) if eid.split(".")[0] in ("binary_sensor", "event") else None
             except Exception:  # noqa: BLE001
                 cam = None
-            m = C.member(eid, device_class=dc, label=label or eid, area=area_of.get(eid) or e.get("area_id"),
-                         camera=cam, disabled=bool(e.get("disabled_by")), hidden=bool(e.get("hidden_by")),
-                         entity_category=e.get("entity_category"), mine=eid in mine, motion_only=motion_only,
-                         override=overrides.get(eid) if isinstance(overrides.get(eid), dict) else None,
-                         families=families if isinstance(families, dict) else None)
+            m = C.member(eid, label=label or eid, camera=cam, **facts)
             if m is not None:
                 members[eid] = m
 

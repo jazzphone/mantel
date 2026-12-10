@@ -332,21 +332,21 @@ def test_home_assistant_starting_works_out_only_each_batchs_new_entities(tmp_pat
     state = lambda eid: {"s": first[eid], "a": {"friendly_name": eid.split(".")[1].replace("_", " ")}, "lc": T0}  # noqa: E731
     tl.tap(hub.store.replace_all({"a": {eid: state(eid) for eid in ids[:30]}}))
 
-    worked = [0]
+    worked: set[str] = set()                                   # the entities worked out (member asked of each)
     real = T.C.member
 
     def member(*a, **kw):
-        worked[0] += 1
+        worked.add(a[0])
         return real(*a, **kw)
     monkeypatch.setattr(T.C, "member", member)
     monkeypatch.setattr(tl, "refresh", lambda: pytest.fail("a batch worked out the whole house"))
     most = 0
     for i in range(30, len(ids), 7):
         batch = ids[i:i + 7]
-        worked[0] = 0
+        worked.clear()
         tl.tap(hub.store.apply_event({"a": {eid: state(eid) for eid in batch}}))
-        most = max(most, worked[0])
-        assert worked[0] <= len(batch), f"{worked[0]} entities worked out for a batch of {len(batch)}"
+        most = max(most, len(worked))
+        assert len(worked) <= len(batch), f"{len(worked)} entities worked out for a batch of {len(batch)}"
     assert most > 0
     # ... and what it worked out a batch at a time is what the whole house worked out at once is
     monkeypatch.undo()
@@ -357,3 +357,23 @@ def test_home_assistant_starting_works_out_only_each_batchs_new_entities(tmp_pat
     assert "binary_sensor.cam_1_motion" not in tl.members and "binary_sensor.cam_1_person_detected" in tl.members
     assert tl.members["binary_sensor.door_7"].label == "door 7" and "person.emma" in tl.members
     store.db.close()
+
+
+def test_a_refresh_names_only_what_it_records(tmp_path, monkeypatch):
+    """Every entity of the Timeline's domains was named, and its camera looked for, before asking whether it is
+    recorded at all: the house's thousands of sensors at every registry change, in the freeze it made of Mantel
+    (2026-12-10). Only the members are named; the members are as before."""
+    entities = [{"entity_id": f"binary_sensor.door_{i}", "area_id": "hall", "original_device_class": "door"}
+                for i in range(5)]
+    entities += [{"entity_id": f"sensor.power_{i}", "area_id": "hall"} for i in range(300)]
+    entities += [{"entity_id": "binary_sensor.diag", "original_device_class": "door", "entity_category": "diagnostic"}]
+    hub = SimpleNamespace(store=StateStore(), registry=Registry(), taps=[], ha=None)
+    hub.registry.load([{"area_id": "hall", "name": "Hallway"}], [], entities)
+    tl = Timeline({"cfg": None}, hub, Store(tmp_path / "m.db").db, clock=lambda: T0, folder=tmp_path / "timeline")
+    named = []
+    real = T.NA.name_of
+    monkeypatch.setattr(T.NA, "name_of", lambda house, eid: named.append(eid) or real(house, eid))
+    tl.refresh()
+    assert sorted(tl.members) == [f"binary_sensor.door_{i}" for i in range(5)]
+    assert sorted(named) == sorted(tl.members), "named: the members alone"
+    assert tl.members["binary_sensor.door_0"].family == "door"

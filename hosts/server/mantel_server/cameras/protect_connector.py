@@ -216,23 +216,42 @@ def _rank(e: Mapping[str, Any]) -> tuple:
             0 if "high" in eid else 3 if "package" in eid else 2 if "low" in eid else 1, eid)
 
 
-def match_cameras(cams: Iterable[pa.Camera], registry: Any, states: Mapping[str, Any]) -> dict[str, Match]:
-    """{protect id: Match} for each camera a device in Home Assistant's registry carries (its MAC in the device's
-    ``connections`` or ``identifiers``, or its Protect id there) and that has a camera entity."""
+def _carriers(registry: Any) -> tuple[list[Mapping[str, Any]], dict[str, list[Mapping[str, Any]]],
+                                      Callable[[Any], list[Mapping[str, Any]]]]:
+    """Home Assistant's devices that are not turned off, in its order; their entities, by device; and, for a Protect
+    camera, the devices that carry it (its MAC in their ``connections`` or ``identifiers``, or its Protect id there),
+    in that order. The pairs are read once a call: every camera read every device's, 30,000 MACs cleaned at each
+    registry change in the freeze it made of Mantel (2026-12-10)."""
     devices = [d for d in (getattr(registry, "device_entries", None) or []) if isinstance(d, Mapping)
                and d.get("id") and not d.get("disabled_by")]
     by_dev: dict[str, list[Mapping[str, Any]]] = {}
     for e in getattr(registry, "entity_entries", None) or []:
         if isinstance(e, Mapping) and e.get("device_id") and not e.get("disabled_by"):
             by_dev.setdefault(e["device_id"], []).append(e)
+    macs: dict[str, list[int]] = {}
+    ids: dict[str, list[int]] = {}
+    for n, d in enumerate(devices):
+        for p in list(d.get("connections") or []) + list(d.get("identifiers") or []):
+            if isinstance(p, (list, tuple)) and len(p) == 2:
+                macs.setdefault(norm_mac(p[1]), []).append(n)
+                ids.setdefault(str(p[1]), []).append(n)
+
+    def carriers(cam: Any) -> list[Mapping[str, Any]]:
+        mac = norm_mac(cam.mac)
+        found = set(ids.get(cam.id, ()) if isinstance(cam.id, str) else ())
+        if mac and len(mac) == 12:
+            found.update(macs.get(mac, ()))
+        return [devices[n] for n in sorted(found)]
+    return devices, by_dev, carriers
+
+
+def match_cameras(cams: Iterable[pa.Camera], registry: Any, states: Mapping[str, Any]) -> dict[str, Match]:
+    """{protect id: Match} for each camera a device in Home Assistant's registry carries (its MAC in the device's
+    ``connections`` or ``identifiers``, or its Protect id there) and that has a camera entity."""
+    _, by_dev, carriers = _carriers(registry)
     out: dict[str, Match] = {}
     for cam in cams:
-        mac = norm_mac(cam.mac)
-        for d in devices:
-            pairs = [p for p in list(d.get("connections") or []) + list(d.get("identifiers") or [])
-                     if isinstance(p, (list, tuple)) and len(p) == 2]
-            if not any((mac and len(mac) == 12 and norm_mac(p[1]) == mac) or str(p[1]) == cam.id for p in pairs):
-                continue
+        for d in carriers(cam):
             ents = by_dev.get(d["id"], [])
             camera_ents = sorted((e for e in ents if e["entity_id"].startswith("camera.")), key=_rank)
             if not camera_ents:
@@ -264,22 +283,12 @@ def camera_less_detections(cams: Iterable[pa.Camera], registry: Any, states: Map
     and Kitchen), while its detection sensors are still on. Picked in Mantel such a camera is Mantel's own
     (``camera.mantel_*``, with Mantel's detection entities), so without this both its sensors and Home Assistant's
     would notify each event: Home Assistant's are held back while Mantel's events socket is up (``takes``)."""
-    devices = [d for d in (getattr(registry, "device_entries", None) or []) if isinstance(d, Mapping)
-               and d.get("id") and not d.get("disabled_by")]
-    by_dev: dict[str, list[Mapping[str, Any]]] = {}
-    for e in getattr(registry, "entity_entries", None) or []:
-        if isinstance(e, Mapping) and e.get("device_id") and not e.get("disabled_by"):
-            by_dev.setdefault(e["device_id"], []).append(e)
+    _, by_dev, carriers = _carriers(registry)
     out: dict[str, dict[str, tuple[str, ...]]] = {}
     for cam in cams:
         if cam.id in matched:
             continue
-        mac = norm_mac(cam.mac)
-        for d in devices:
-            pairs = [p for p in list(d.get("connections") or []) + list(d.get("identifiers") or [])
-                     if isinstance(p, (list, tuple)) and len(p) == 2]
-            if not any((mac and len(mac) == 12 and norm_mac(p[1]) == mac) or str(p[1]) == cam.id for p in pairs):
-                continue
+        for d in carriers(cam):
             kinds = _kinds(by_dev.get(d["id"], []), states)
             if kinds:
                 out[cam.id] = kinds
