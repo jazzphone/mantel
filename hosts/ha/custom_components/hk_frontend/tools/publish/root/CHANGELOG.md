@@ -5,6 +5,22 @@ HK Frontend's releases, newest first. A GitHub release's notes are its section h
 
 ## Unreleased
 
+**Added**
+- **Show When: The Dishwasher Is Running**, a Home Grid rule condition, so a House Status block can show the Dishwasher block while it runs (with Mantel running the house, through Mantel Link 0.1.20 or newer).
+
+**Changed**
+- **Dashboards do much less at rest and respond sooner, most on a slow wall tablet.** Each card draws once when it is made and works again only when something it shows has changed; the pages beside the one shown are kept ready; a swipe lands with less layout; the Home sheet makes only what is near the screen; dates and times are written with kept formatters. Nothing looks or moves differently.
+- **Moving skies and Flat's seasonal snow cost less:** in Chrome and Android a moving sky is drawn again only once it has moved about a pixel, and the snow falls in 20 steps a second.
+- **Live cameras stream only while they are on the screen**, and let go a few seconds after they leave it.
+- **The Home sheet held upright** leaves room above and below it to tap out of it.
+
+**Fixed**
+- **A Swipe block turns its page from anywhere on it,** including a list that scrolls up and down (House Status's rows, the Music block's covers).
+- **Side Pane:** Up Next stays where it was scrolled, and a volume change while the music briefly gives no answer sets the whole group, not only its leader.
+- **A dashboard no longer holds on to the pages it has left;** a long session's memory levels off.
+- **A live camera's tile shows its still until the video starts,** not a gray play button.
+- **The timer ring no longer slows the first touch after a page loads.**
+
 ## 1.62.0 - 2026-12-01
 
 **Added**
