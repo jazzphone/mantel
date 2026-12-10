@@ -5,6 +5,8 @@ HK Frontend's releases, newest first. A GitHub release's notes are its section h
 
 ## Unreleased
 
+## 1.63.0 - 2026-12-10
+
 **Added**
 - **Show When: The Dishwasher Is Running**, a Home Grid rule condition, so a House Status block can show the Dishwasher block while it runs (with Mantel running the house, through Mantel Link 0.1.20 or newer).
 
