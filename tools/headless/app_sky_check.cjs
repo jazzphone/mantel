@@ -90,6 +90,8 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         // (a picture that takes a while: loaded after its block was read)
         const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64');
         await page.route('**/mz-slow-picture.png', (r) => setTimeout(() => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }), 4000));
+        // (another site's picture, as a map's tile server serves one: readable when asked for so)
+        await page.route('https://tile.openstreetmap.org/mz-check/**', (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PNG, headers: { 'access-control-allow-origin': '*' } }));
         const errors = []; page.on('pageerror', (e) => { if (!/^ResizeObserver loop/.test(e.message)) errors.push(e.message); });
         await page.goto(input.origin + '/' + (screen || input.screen) + '/home?hk_tablet=' + tablet);
         await page.waitForFunction(() => window.__mantelReady === true && !!window.hkSky && !!window.hkGlass, null, { timeout: 30000 });
@@ -418,6 +420,51 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         // (read, filled, it comes in a whole drawing: the case of a block the app's drawing lacks, above)
         const lateIn = late && await until(page, (c) => (window.hkAppDraw.stats().why['empty again'] || 0) > c.n, late, 8000);
         say(late && lateIn, tag + ': a block empty when drawn is read again a moment on', { late, lateIn });
+        // another site's picture the page may not read (the radar's street map): loaded again asking that site, and sent
+        const foreign = await page.evaluate(async () => {
+          const m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 0);
+          const b = p && p.blocks.find((q) => !window.hkAppDraw._.rest(q.id) && q.w > 60 && q.h > 40);
+          const host = b && window.hkAppDraw._.blockEl(b.id);
+          const root = host && (host.shadowRoot || host);
+          const el = root && [...root.querySelectorAll('div')].find((d) => d.getBoundingClientRect().width > 40 && d.getBoundingClientRect().height > 30);
+          if (!el) return null;
+          const pos0 = el.style.position;
+          if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+          const img = document.createElement('img');
+          img.style.cssText = 'position:absolute;left:6px;top:6px;width:23px;height:21px';
+          await new Promise((ok) => { img.onload = img.onerror = ok; img.src = 'https://tile.openstreetmap.org/mz-check/5/8/11.png'; el.appendChild(img); });
+          const m2 = await window.hkAppDraw._.extract();
+          const it = [].concat(...m2.pages.map((q) => [].concat(...q.blocks.map((bb) => bb.items)))).find((q) => q.k === 'pic' && q.w === 23 && q.h === 21);
+          img.remove(); el.style.position = pos0;
+          return { loaded: img.naturalWidth > 0, item: !!it, sent: !!(it && (m2.pics || {})[it.p]) };
+        });
+        say(foreign && foreign.loaded && foreign.sent, tag + ': another site\'s picture the page may not read is loaded again, readable, and sent', foreign);
+        // a whole drawing read while the bar's tab colors fade (a page landed): the bar read again when the fade ends
+        const fade = await page.evaluate(() => {
+          const bar = document.getElementById('hk-tabbar'), r = bar && (bar.shadowRoot || bar), tab = r && r.querySelector('.tab');
+          if (!tab) return null;
+          const n = window.hkAppDraw.stats().why.settled || 0;
+          tab.animate([{ color: 'rgb(255, 0, 0)' }, { color: 'rgb(0, 0, 255)' }], { duration: 400 });
+          window.hkAppDraw._.afterSettle();       // (what a whole drawing does once read)
+          return { n };
+        });
+        const faded = fade && await until(page, (c) => (window.hkAppDraw.stats().why.settled || 0) > c.n, fade, 8000);
+        say(fade && faded, tag + ': what fades as a whole drawing is read is read again when it ends', { fade, faded });
+        // a card moving by script (the radar playing): the page shown while it moves, its block read when it stops
+        const mover = await page.evaluate(() => {
+          const m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 0);
+          const b = p && p.blocks.find((q) => !window.hkAppDraw._.rest(q.id) && q.w > 60 && q.h > 40);
+          const host = b && window.hkAppDraw._.blockEl(b.id);
+          const el = host && (host.shadowRoot ? host.shadowRoot.querySelector('div') || host.shadowRoot : host);
+          if (!el || el.nodeType !== 1) return null;
+          const A = window.hkAppDraw, n = A.stats().why['stopped moving'] || 0;
+          A.moving(el, true);
+          const during = A._.restWhy();
+          A.moving(el, false);
+          return { during, n };
+        });
+        const stopped = mover && await until(page, (c) => (window.hkAppDraw.stats().why['stopped moving'] || 0) > c.n && !/^moving/.test(window.hkAppDraw._.restWhy()), mover, 8000);
+        say(mover && /^moving/.test(mover.during) && stopped, tag + ': a card moving by script: not at rest while it moves, read when it stops', { mover, stopped });
         // the screensaver's copy of the Side Pane (still there in its fade as it lifts) is no part of the page's drawing
         const saverPane = await page.evaluate(async () => {
           const SP = window.hkSidePane, kind = SP && SP.ORDER && SP.ORDER.find((k) => SP.section(k, 'less', { w: 300, h: 200 }));

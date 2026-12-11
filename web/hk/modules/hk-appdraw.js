@@ -141,18 +141,32 @@
     var type = photo ? 'image/jpeg' : 'image/png';
     return c.toDataURL(type, 0.85).slice(('data:' + type + ';base64,').length);
   }
-  function load(url) {
-    return new Promise(function (ok, no) { var img = new Image(); img.onload = function () { ok(img); }; img.onerror = no; img.src = url; });
+  function load(url, cors) {
+    return new Promise(function (ok, no) {
+      var img = new Image(); img.onload = function () { ok(img); }; img.onerror = no;
+      if (cors) img.crossOrigin = 'anonymous';
+      img.src = url;
+    });
   }
   // a picture at (x, y, w, h) -- `src` an element already drawn (an <img>, a <canvas>, a <video>) or an address
   function picture(src, r, alpha, key, photo, filter) {
     var k = (photo ? 'j' : 'p') + hash(key + '|' + Math.round(r.width) + 'x' + Math.round(r.height) + '|' + (filter || ''));
+    var draw = function (img) {
+      var c = canvasOf(r.width, r.height), g = c.getContext('2d');
+      if (filter && filter !== 'none') g.filter = filter;
+      g.drawImage(img, 0, 0, c.width, c.height);
+      return encode(c, photo);
+    };
     want(k, function () {
       return (typeof src === 'string' ? load(src) : Promise.resolve(src)).then(function (img) {
-        var c = canvasOf(r.width, r.height), g = c.getContext('2d');
-        if (filter && filter !== 'none') g.filter = filter;
-        g.drawImage(img, 0, 0, c.width, c.height);
-        return encode(c, photo);
+        try { return draw(img); } catch (e) {
+          // (ANOTHER SITE'S PICTURE the page shows but may not read -- the radar's street map, from
+          // tile.openstreetmap.org: it locks the canvas, and the app had an empty map. Loaded again asking that site,
+          // which most map servers allow; one that doesn't is left out, as before)
+          var u = img && (img.currentSrc || img.src);
+          if (!u || typeof u !== 'string' || /^(data|blob):/.test(u)) throw e;
+          return load(u, true).then(draw);
+        }
       });
     });
     return { k: 'pic', x: round(r.left), y: round(r.top), w: round(r.width), h: round(r.height), p: k, a: round(alpha) };
@@ -781,6 +795,22 @@
   // A CANVAS PAINTED BY SCRIPT is no change to the page either: its painter says so (hkAppDraw.painted), and its block
   // is read again -- a camera's frame, and the frame put back after Chrome dropped a hidden page's canvases (the app's
   // drawing kept the black it read while the screensaver was up). One not in a block (the screensaver's) is no drawing's
+  // SOMETHING A CARD MOVES BY SCRIPT, with no animation the browser knows of (the radar playing its history: a new
+  // picture each second): the page is shown while it moves, and its block is read once when it stops. Held weakly
+  var movers = [];
+  function moverEls() {
+    movers = movers.filter(function (w) { var e = w.deref(); return !!(e && e.isConnected); });
+    return movers.map(function (w) { return w.deref(); });
+  }
+  function setMoving(el, on) {
+    if (!el || typeof WeakRef !== 'function') return;
+    var had = moverEls().indexOf(el) >= 0;
+    if (on && !had) movers.push(new WeakRef(el));
+    if (!on) movers = movers.filter(function (w) { return w.deref() !== el; });
+    if (!live || had === !!on) return;
+    if (!on) { var id = blockUp(el); because('stopped moving'); if (id) dirty.add(id); else whole = true; soon(); }
+    stateSoon(0);
+  }
   function painted(el) {
     if (!live) return;
     var id = blockUp(el);
@@ -896,14 +926,16 @@
       send().then(done, done);
       return;
     }
-    var ids = [].slice.call(dirty), wait = settling(ids);
+    // (a block a card moves by script is read when it stops: setMoving)
+    var still = moverEls().map(blockUp).filter(Boolean);
+    var ids = [].slice.call(dirty).filter(function (id) { return still.indexOf(id) < 0; }), wait = settling(ids);
     if (wait) { busy = false; wait.then(function () { soon(0); }); return; }
     dirty.clear();
     var tes = [].slice.call(textDirty); textDirty.clear();
     var patched = new Map();
     tes.forEach(function (te) {
       var rec = txtOf.get(te), id = rec && rec.id;
-      if (!id || ids.indexOf(id) >= 0) return;
+      if (!id || ids.indexOf(id) >= 0 || still.indexOf(id) >= 0) return;
       var w = retext(te);
       if (w) patched.set(id, w); else ids.push(id);
     });
@@ -930,7 +962,46 @@
       }
       if (m && m.path === location.pathname) landing = false;
       if (live && !drawn(m)) pageLater(); else pageTries = 0;
+      if (live && m) afterSettle();
       return m;
+    });
+  }
+  // WHAT WAS STILL MOVING WHEN THE WHOLE DRAWING WAS READ (the bar's tab colors fading .2 s to the page landed on) is
+  // read again when it ends: nothing on the page changes then, and the app kept the fade's first frame -- Home's icon
+  // still lit, Weather's gray, on the Kitchen's tablet (2026-12-11). Only those blocks: waiting for them before the
+  // drawing would hold the app's next swipe (claim) as long
+  // EVERY ANIMATION ON THE PAGE: the document's own (document.getAnimations() leaves out those inside shadow roots -- every
+  // card's, the bar's tabs) and each shadow root's the walk met
+  function allAnims() {
+    var list = [];
+    try { list = document.getAnimations ? document.getAnimations() : []; } catch (e) { list = []; }
+    rootOf.forEach(function (id, root) {
+      if (!root.host || !root.host.isConnected || !root.getAnimations) return;
+      try { list = list.concat(root.getAnimations()); } catch (e) { /* none */ }
+    });
+    return list;
+  }
+  function afterSettle() {
+    var list = allAnims();
+    var ids = new Set(), any = false, ends = [];
+    list.forEach(function (an) {
+      if (!finite(an) || !endsSoon(an)) return;
+      var el = an.effect && an.effect.target;
+      if (!el || !el.isConnected) return;
+      var r = el.getBoundingClientRect();
+      if (r.width < 1 || r.right < 0 || r.left > vw() || r.bottom < 0 || r.top > vh()) return;
+      var id = blockUp(el);
+      if (id && !where.has(id)) return;
+      ends.push(an.finished);
+      if (id) ids.add(id); else any = true;
+    });
+    if (!ends.length) return;
+    Promise.race([Promise.all(ends).catch(function () { /* canceled */ }), new Promise(function (r) { setTimeout(r, 1500); })]).then(function () {
+      if (!live) return;
+      because('settled');
+      ids.forEach(function (id) { dirty.add(id); });
+      if (any) whole = true;
+      soon(0);
     });
   }
   // A DRAWING WITHOUT ITS PAGE (made as the page loaded, before its swipe knew its pages) is made again a moment on, and
@@ -972,8 +1043,7 @@
   }
   // something on the page, the bar or the sky that moves on its own (an animation that never ends, a video): '' if none
   function moving() {
-    var list = [];
-    try { list = document.getAnimations ? document.getAnimations() : []; } catch (e) { list = []; }
+    var list = allAnims();
     for (var i = 0; i < list.length; i++) {
       var an = list[i], t = an.effect && an.effect.getComputedTiming ? an.effect.getComputedTiming() : null;
       if (an.playState !== 'running' || !t) continue;
@@ -983,6 +1053,11 @@
       if (r.width < 1 || r.right < 0 || r.left > vw() || r.bottom < 0 || r.top > vh()) continue;
       if (t.iterations === Infinity) return 'moving: ' + (el.tagName || '').toLowerCase();
       return 'settling';
+    }
+    var ms = moverEls();
+    for (var m = 0; m < ms.length; m++) {
+      var mr = ms[m].getBoundingClientRect();
+      if (mr.width > 1 && mr.right > 0 && mr.left < vw() && mr.bottom > 0 && mr.top < vh()) return 'moving: ' + (ms[m].tagName || '').toLowerCase();
     }
     var vids = deepAll(document.body, function (e) { return e.tagName === 'VIDEO'; }, []);
     for (var j = 0; j < vids.length; j++) {
@@ -1101,6 +1176,8 @@
     drawing: function () { return live && !!model; },
     // A CANVAS A CARD HAS JUST PAINTED (a camera's frame): its block is read again. Every canvas painter on a page calls it
     painted: painted,
+    // A CARD MOVING BY SCRIPT (on) and stopped (off): hkAppDraw.moving(el, true|false). See setMoving
+    moving: setMoving,
     // A SWIPE THE PAGE WOULD BEGIN (hk-pageswipe.js toApp): the app takes the finger from here. False: the page's own.
     claim: function (pointerId, dir) {
       // (not till the drawing of the page the app landed on is out: before it, the page beside is the page before's --
@@ -1144,7 +1221,7 @@
                state: lastState ? JSON.parse(lastState) : null };
     },
     _: { color: color, hex: hex, shadows: shadows, radii: radii, gradient: gradient, bounds: bounds, extract: extract, restWhy: restWhy,
-         reblock: reblock, settling: settling, drawn: drawn, emptyAgain: emptyAgain,
+         reblock: reblock, settling: settling, drawn: drawn, emptyAgain: emptyAgain, afterSettle: afterSettle,
          rest: function (id) { var w = where.get(id); return !!(w && w.b.rest); },
          again: function () { whole = true; because('again'); soon(0); }, inModel: function () { return inModel; },
          blockEl: function (id) { var w = where.get(id); return w ? w.b.el : null; } }

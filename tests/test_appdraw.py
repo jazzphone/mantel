@@ -121,6 +121,16 @@ def test_every_canvas_painter_on_a_page_says_so():
         assert "drawImage(" in body and "hkAppDraw.painted(" in body, f
 
 
+def test_the_radar_playing_says_so():
+    # (its history plays a frame a second by script, no animation the browser knows of: unless it says so the app shows
+    # its drawing of one frame, and the page reads the card again each second for nothing)
+    src = (ROOT / "web/hk/modules/hk-radar.js").read_text()
+    play = src[src.index("function play(on) {"):src.index("function step(start) {")]
+    assert "hkAppDraw.moving(E.rc, S.playing)" in play
+    detach = src[src.index("function detach() {"):src.index("function state() {")]
+    assert "hkAppDraw.moving(E.rc, false)" in detach
+
+
 # ------------------------------------------------------------------ the page's CSS readers
 READERS = r"""
 const fs = require('fs'), root = process.argv[1];
