@@ -134,6 +134,8 @@
     '  background:' + v('key') + ';color:' + v('ink') + ';cursor:pointer;-webkit-tap-highlight-color:transparent}',
     '.cell.w{grid-column:1/-1}.cell b{display:block;' + type('headline') + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     // (a plate under 250 wide -- a third of an upright iPad's page: Start as its glyph alone, a 44 px key, so the title keeps its words)
+    // (its word the key's own color and type: .ttl span is the title row's caption)
+    '.nl .key.start .t{all:unset}',
     '@container (max-width:250px){.nl .key.start{width:44px;padding:0}.nl .key.start .t{display:none}}',
     '.cell span{display:block;' + type('caption') + ';color:' + v('ink-2') + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.none{' + type('body') + ';color:' + v('ink-2') + ';margin:auto 0}',
