@@ -357,6 +357,23 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         // (its block read again on its load: the count, as a whole drawing for another reason, the sky's, may draw it first)
         const gotPic = slowPic && await until(page, (c) => (window.hkAppDraw.stats().why.loaded || 0) > c.loaded, slowPic, 12000);
         say(slowPic && gotPic, tag + ': a picture that loads after its block was read: its block read again', { slowPic, gotPic });
+        // a drawing made before the page's swipe knew its pages (as it loads) is made again till it has its page
+        const noPage = await page.evaluate(() => {
+          const P = window.hkPageSwipe, orig = P.pages, n = window.__draw.length;
+          P.pages = () => null;
+          window.hkAppDraw._.again();
+          return new Promise((done) => {
+            const t0 = performance.now();
+            const look = () => {
+              const m = window.__draw.slice(n).filter((x) => x.op === 'model').pop();
+              if (m || performance.now() - t0 > 4000) { P.pages = orig; done({ n, empty: !!m && !m.model.pages.some((q) => q.rel === 0) }); } else setTimeout(look, 30);
+            };
+            look();
+          });
+        });
+        const pageBack = noPage && noPage.empty && await until(page, (c) => window.__draw.slice(c.n).some((x) => x.op === 'model' && x.model.pages.some((q) => q.rel === 0)) &&
+          (window.hkAppDraw.stats().why['no page yet'] || 0) > 0, noPage, 8000);
+        say(noPage && noPage.empty && pageBack, tag + ': a drawing without its page is made again', { noPage, pageBack });
         // a canvas a card paints by script: its painter says so, and its block is read again
         const paint = await page.evaluate(() => {
           const m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 0);

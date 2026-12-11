@@ -927,8 +927,21 @@
         emptyAgain();
       }
       if (m && m.path === location.pathname) landing = false;
+      if (live && !drawn(m)) pageLater(); else pageTries = 0;
       return m;
     });
+  }
+  // A DRAWING WITHOUT ITS PAGE (made as the page loaded, before its swipe knew its pages) is made again a moment on, and
+  // again, slower each time: nothing on the page need change for its view to come (the emulator's Weather, after a
+  // reload, said 'drawing' for good and the app showed the page)
+  var pageT = 0, pageTries = 0, PAGE_AGAIN = [300, 700, 1500, 3000, 6000];
+  function pageLater() {
+    if (pageT) return;
+    pageT = setTimeout(function () {
+      pageT = 0;
+      if (!live || drawn(model)) return;
+      whole = true; because('no page yet'); soon(0);
+    }, PAGE_AGAIN[Math.min(pageTries++, PAGE_AGAIN.length - 1)]);
   }
 
   // ------------------------------------------------------------ may the app show its drawing now?
@@ -1055,6 +1068,7 @@
     if (skyObs) { skyObs.disconnect(); skyObs = null; }
     skyEl = null;
     clearTimeout(emptyT); emptyT = 0;
+    clearTimeout(pageT); pageT = 0; pageTries = 0;
     if (observer) observer.disconnect();
     observer = null;
     clearTimeout(timer); clearTimeout(stateT); clearTimeout(scrollT); timer = 0;
@@ -1122,7 +1136,8 @@
     },
     _: { color: color, hex: hex, shadows: shadows, radii: radii, gradient: gradient, bounds: bounds, extract: extract, restWhy: restWhy,
          reblock: reblock, settling: settling, drawn: drawn, emptyAgain: emptyAgain,
-         rest: function (id) { var w = where.get(id); return !!(w && w.b.rest); }, inModel: function () { return inModel; },
+         rest: function (id) { var w = where.get(id); return !!(w && w.b.rest); },
+         again: function () { whole = true; because('again'); soon(0); }, inModel: function () { return inModel; },
          blockEl: function (id) { var w = where.get(id); return w ? w.b.el : null; } }
   };
   var HS = window.hkSettings;
