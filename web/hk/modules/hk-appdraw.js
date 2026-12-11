@@ -997,12 +997,12 @@
   // drawing would hold the app's next swipe (claim) as long
   // EVERY ANIMATION ON THE PAGE: the document's own (document.getAnimations() leaves out those inside shadow roots -- every
   // card's, the bar's tabs) and each shadow root's the walk met
-  function allAnims() {
+  function allAnims(inCards) {
     var list = [];
     try { list = document.getAnimations ? document.getAnimations() : []; } catch (e) { list = []; }
     rootOf.forEach(function (id, root) {
       if (!root.host || !root.host.isConnected || !root.getAnimations) return;
-      try { list = list.concat(root.getAnimations()); } catch (e) { /* none */ }
+      try { root.getAnimations().forEach(function (an) { if (inCards) inCards.add(an); list.push(an); }); } catch (e) { /* none */ }
     });
     return list;
   }
@@ -1068,11 +1068,15 @@
     return moving();
   }
   // something on the page, the bar or the sky that moves on its own (an animation that never ends, a video): '' if none
+  // (a card's own endless loop -- the weather glyph's twinkle, on the Kitchen's Home and Weather -- is drawn still in the
+  // app's drawing: counted, the page was never at rest and every swipe began and ended with a change from the page to the
+  // app's drawing and back. A card's fade, which ends, is waited for; what must be seen moving says so: hkAppDraw.moving)
   function moving() {
-    var list = allAnims();
+    var inCards = new Set(), list = allAnims(inCards);
     for (var i = 0; i < list.length; i++) {
       var an = list[i], t = an.effect && an.effect.getComputedTiming ? an.effect.getComputedTiming() : null;
       if (an.playState !== 'running' || !t) continue;
+      if (t.iterations === Infinity && inCards.has(an)) continue;
       var el = an.effect.target;
       if (!el || !el.isConnected) continue;
       var r = el.getBoundingClientRect();

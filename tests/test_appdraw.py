@@ -131,6 +131,16 @@ def test_the_radar_playing_says_so():
     assert "hkAppDraw.moving(E.rc, false)" in detach
 
 
+def test_a_cards_endless_loop_leaves_the_page_at_rest():
+    # (the weather glyph's twinkle: counted as moving, the Kitchen's Home was never at rest and the app never drew it;
+    # a card's fade, which ends, is still waited for)
+    src = (ROOT / "web/hk/modules/hk-appdraw.js").read_text()
+    mov = src[src.index("  function moving() {"):]
+    mov = mov[:mov.index("\n  }\n")]
+    assert "allAnims(inCards)" in mov
+    assert "t.iterations === Infinity && inCards.has(an)" in mov
+
+
 # ------------------------------------------------------------------ the page's CSS readers
 READERS = r"""
 const fs = require('fs'), root = process.argv[1];
