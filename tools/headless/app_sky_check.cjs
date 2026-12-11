@@ -244,14 +244,28 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         say(d.state && d.state.swipe && d.state.swipe[1] === '' && next.ok === '', tag + ': the page beside it is one the app can swipe to', d.state);
         // a swipe: where the page would begin it, the app is asked, and the page moves nothing; landed, the page goes there
         const home = await page.evaluate(() => location.pathname);
-        const x0 = Math.round(width * 0.6), y0 = Math.round(height * 0.5);
+        // (where the page would begin its own swipe: on the page, off anything that keeps its own sideways swipe -- on a
+        // phone, Home's middle is a row of its own)
+        const x0 = Math.round(width * 0.6);
+        const y0 = await page.evaluate(([x, h]) => {
+          const st = window.hkPageSwipe._.state().ST, D = window.hkDrag;
+          for (const f of [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8]) {
+            const y = Math.round(h * f);
+            let el = document.elementFromPoint(x, y);
+            while (el && el.shadowRoot) { const inner = el.shadowRoot.elementFromPoint(x, y); if (!inner || inner === el) break; el = inner; }
+            const path = []; for (let n = el; n; n = n.parentNode || n.host || null) path.push(n);
+            if (st && path.indexOf(st.view) >= 0 && !D.sideways(path, st.view)) return y;
+          }
+          return Math.round(h * 0.5);
+        }, [x0, height]);
         await page.mouse.move(x0, y0);
         await page.mouse.down();
         for (let i = 1; i <= 6; i++) await page.mouse.move(x0 - i * 12, y0);
         d = await page.evaluate(() => window.__drawn());
         const still = await page.evaluate(() => { const P = window.hkPageSwipe._.state(); return !P.G && !P.A; });
         await page.mouse.up();
-        say(d.claims.length === 1 && d.claims[0].dir === 1 && still, tag + ': a swipe is handed to the app, the page moving nothing', { claims: d.claims, still });
+        const why = await page.evaluate(() => window.hkPageSwipe._.state().why);
+        say(d.claims.length === 1 && d.claims[0].dir === 1 && still, tag + ': a swipe is handed to the app, the page moving nothing', { claims: d.claims, still, why, at: [x0, y0] });
         say(await page.evaluate((p) => window.hkAppDraw.app('landed', 1, p), next.path) === 'ok', tag + ': the app lands it');
         const there = await until(page, (was) => { const d = window.__drawn(); return location.pathname !== was && d.path === location.pathname &&
                                                      d.state && d.state.path === location.pathname; }, home, 15000);
