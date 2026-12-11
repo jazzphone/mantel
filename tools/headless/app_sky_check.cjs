@@ -306,6 +306,21 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         await until(page, (b) => (window.hkAppDraw.stats().why.sky || 0) > b, skyBefore, 15000);
         const skyAfter = await page.evaluate(() => window.hkAppDraw.stats().why.sky || 0);
         say(skyBefore != null && skyAfter === skyBefore + 1, tag + ': a sky write that ends where it began draws nothing; a real one draws again', { skyBefore, skyAfter });
+        // a card empty when the page was drawn (a clock's face mounted after the screensaver lifted) is no block of the
+        // app's: read again once it has filled, it comes in a whole drawing (a block alone had nowhere to go in the app)
+        await until(page, () => { const m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 0);
+          return !!(p && p.blocks.length) && window.hkAppDraw.stats().state && window.hkAppDraw.stats().state.rest; }, null, 15000);
+        const card = await page.evaluate(() => {
+          const m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 0), b = p && p.blocks[0];
+          if (!b) return null;
+          const n = window.__draw.filter((x) => x.op === 'model').length, nb = window.hkAppDraw.stats().why['new block'] || 0;
+          window.hkAppDraw._.inModel().delete(b.id);
+          window.hkAppDraw._.reblock(b.id);
+          return { id: b.id, n, nb };
+        });
+        const whole = card && await until(page, (c) => window.__draw.filter((x) => x.op === 'model').length > c.n &&
+          (window.hkAppDraw.stats().why['new block'] || 0) > c.nb, card, 15000);
+        say(card && whole, tag + ': a block the app\'s drawing lacks, read again, comes in a whole drawing', { card, whole });
         await shot(page, 'app-pages');
         say(!errors.length, tag + ': no page errors', errors.slice(0, 3));
         await ctx.close();

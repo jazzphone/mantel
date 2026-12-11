@@ -745,7 +745,11 @@
     if (!fresh.length) txtOf.delete(el);
     return w;
   }
+  // (a block the app's drawing hasn't got -- empty when it was drawn, a clock's face mounted after the screensaver lifted
+  // -- has nowhere to go in the app: a whole drawing instead, else it stayed missing till the next one, a minute on)
+  var inModel = new Set();
   function sendBlock(id, w, pr) {
+    if (!inModel.has(id)) { whole = true; because('new block'); soon(0); return; }
     var out = Object.assign({ id: id }, bounds(w.b.items), { items: w.b.items }), key = JSON.stringify(out);
     if (lastSent.get(id) === key) return;
     lastSent.set(id, key);
@@ -846,6 +850,11 @@
     if (live) skyWatch();
     return extract().then(function (m) {
       post({ op: 'model', model: m }); lastState = '';
+      inModel = new Set();
+      if (m) {
+        m.pages.forEach(function (p) { p.blocks.forEach(function (b) { inModel.add(b.id); }); });
+        (m.fixed || []).forEach(function (b) { inModel.add(b.id); });
+      }
       if (m && m.path === location.pathname) landing = false;
       return m;
     });
@@ -1032,7 +1041,7 @@
                flushMs: Math.round(flushMs), flushes: flushes, held: held, landing: landing, texts: texts, reused: reused, unread: unread, lastMs: model && model.ms,
                state: lastState ? JSON.parse(lastState) : null };
     },
-    _: { color: color, hex: hex, shadows: shadows, radii: radii, gradient: gradient, bounds: bounds, extract: extract, restWhy: restWhy }
+    _: { color: color, hex: hex, shadows: shadows, radii: radii, gradient: gradient, bounds: bounds, extract: extract, restWhy: restWhy, reblock: reblock, inModel: function () { return inModel; } }
   };
   var HS = window.hkSettings;
   if (HS && HS.onChange) HS.onChange(setting);
