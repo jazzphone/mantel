@@ -784,6 +784,12 @@
     roots.forEach(function (root) { observer.observe(root, OPTS); });
   }
   var FLUSH_MS = 120;
+  // UNDER THE SCREENSAVER, NOTHING DRAWN: the app can't show the page then, and what changes under it (a background that
+  // follows the saver's photos: a whole drawing every few seconds, ~270 ms each on the Kitchen's tablet) is drawn once,
+  // when it lifts (`held`: restWhy says 'drawing' till that drawing is out, so the app never shows the one before)
+  var held = false;
+  function covered() { var P = PS(), b = ''; try { b = P && P.blocked ? P.blocked() : ''; } catch (e) { b = ''; } return b === 'saver'; }
+  function uncovered() { if (held && !timer && live && !covered()) soon(0); }
   function soon(ms) { if (!timer && live) timer = setTimeout(flush, ms == null ? FLUSH_MS : ms); }
   var flushMs = 0, flushes = 0;
   // A CARD STILL MOVING (a switch sliding, a fade): read once it has stopped -- its drawing mid-way would stay
@@ -805,9 +811,10 @@
     timer = 0;
     if (!live) return;
     if (busy) { soon(); return; }
+    if (covered()) { held = true; return; }
     var t0 = performance.now();
     busy = true; flushes++;
-    var done = function () { busy = false; flushMs += performance.now() - t0; stateSoon(); };
+    var done = function () { busy = false; held = false; flushMs += performance.now() - t0; stateSoon(); };
     if (whole) {
       whole = false; dirty.clear(); textDirty.clear();
       send().then(done, done);
@@ -846,7 +853,7 @@
     if (!P) return 'no page swipe';
     var b = P.blocked && P.blocked();
     if (b) return b;
-    if (!model || model.path !== location.pathname) return 'drawing';
+    if (!model || model.path !== location.pathname || held) return 'drawing';
     // (a page still scrolling -- a fling goes on after the finger -- is drawn again when it stops: onScroll)
     if (performance.now() - scrolledAt < SCROLL_QUIET) return 'scrolling';
     var G = window.hkGlass, gs = null;
@@ -885,6 +892,7 @@
   function stateSoon(ms) { clearTimeout(stateT); again = 1000; stateT = setTimeout(stateNow, ms == null ? 60 : ms); }
   function stateNow() {
     if (!live) return;
+    uncovered();
     var w = restWhy();
     if (w === 'settling' || w === 'drawing' || w === 'scrolling') { clearTimeout(stateT); stateT = setTimeout(stateNow, 400); }
     else if (w) { clearTimeout(stateT); stateT = setTimeout(stateNow, again); again = Math.min(8000, again * 2); }
@@ -909,9 +917,10 @@
     clearTimeout(scrollT); scrollT = setTimeout(function () { whole = true; because('scroll'); soon(0); }, 150);
   }
   function onSky() { if (!live) return; sky.key = null; whole = true; because('sky'); soon(400); }
+  function cover() { uncovered(); stateSoon(); }
   /** @type {Array<[string, function(): void]>} */
-  var LISTEN = [['hk-look', relook], ['resize', relook], ['hk-swipe-landed', sceneChanged], ['hk-saver', function () { stateSoon(); }],
-                ['hk-black', function () { stateSoon(); }], ['hk-popup-change', function () { stateSoon(); }], ['hashchange', function () { stateSoon(); }]];
+  var LISTEN = [['hk-look', relook], ['resize', relook], ['hk-swipe-landed', sceneChanged], ['hk-saver', cover], ['hk-black', cover], ['hk-asleep', cover],
+                ['hk-popup-change', function () { stateSoon(); }], ['hashchange', function () { stateSoon(); }]];
   function start() {
     if (live) return 'started';
     live = true;
@@ -932,7 +941,7 @@
     if (observer) observer.disconnect();
     observer = null;
     clearTimeout(timer); clearTimeout(stateT); clearTimeout(scrollT); timer = 0;
-    where.clear(); rootOf.clear(); lastSent.clear(); model = null;
+    where.clear(); rootOf.clear(); lastSent.clear(); model = null; held = false;
     return 'stopped';
   }
   // the tablet's setting changed (Wall Tablets): the app is told to draw no more, or that it may
@@ -986,7 +995,7 @@
     },
     stats: function () {
       return { live: live, gen: gen, path: model && model.path, pages: model ? model.pages.length : 0, blocks: where.size, why: why, per: per,
-               flushMs: Math.round(flushMs), flushes: flushes, texts: texts, reused: reused, unread: unread, lastMs: model && model.ms,
+               flushMs: Math.round(flushMs), flushes: flushes, held: held, texts: texts, reused: reused, unread: unread, lastMs: model && model.ms,
                state: lastState ? JSON.parse(lastState) : null };
     },
     _: { color: color, hex: hex, shadows: shadows, radii: radii, gradient: gradient, bounds: bounds, extract: extract, restWhy: restWhy }

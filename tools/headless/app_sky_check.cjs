@@ -277,6 +277,20 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         const back = await page.evaluate((h) => window.hkAppDraw.app('landed', 1, h), home);
         const gone = await until(page, (h) => location.pathname === h, home, 15000);
         say(back === 'not that page' && gone, tag + ': a landing on a page that isn\'t beside it goes to the page the app drew', { back, at: await page.evaluate(() => location.pathname) });
+        // under the screensaver nothing is drawn (the background changing under it: a whole drawing each time); when it
+        // lifts, one drawing, and the page not at rest till it is out
+        await until(page, () => { const d = window.__drawn(); return d.state && d.state.rest && d.path === location.pathname; }, null, 15000);
+        await page.evaluate(() => { window.__hkAsleep = true; window.dispatchEvent(new Event('hk-asleep')); });   // (the Sleep Screen's; blocked(): 'saver')
+        const saver = await until(page, () => { const d = window.__drawn(); return d.state && d.state.why === 'saver'; }, null, 15000);
+        const under = await page.evaluate(() => { window.__drawMark = window.__draw.length; return window.__drawn().models; });
+        await page.evaluate(() => { const el = document.getElementById('hk-sky'); el.setAttribute('class', (el.getAttribute('class') || '') + ' mz-under'); });
+        const held = await until(page, () => window.hkAppDraw.stats().held, null, 15000);
+        const drewUnder = (await page.evaluate(() => window.__drawn().models)) - under;
+        await page.evaluate(() => { window.__hkAsleep = false; window.dispatchEvent(new Event('hk-asleep')); });
+        const lifted = await until(page, () => { const d = window.__drawn(); return d.state && d.state.rest && !window.hkAppDraw.stats().held; }, null, 20000);
+        const after = await page.evaluate(() => window.__draw.slice(window.__drawMark).filter((m) => m.op === 'model' || (m.op === 'state' && m.rest)).map((m) => m.op));
+        say(saver && held && drewUnder === 0 && lifted && after[0] === 'model', tag + ': under the screensaver nothing is drawn; lifted, one drawing before it rests',
+            { saver: !!saver, held: !!held, drewUnder, lifted: !!lifted, after: after.slice(0, 4) });
         await shot(page, 'app-pages');
         say(!errors.length, tag + ': no page errors', errors.slice(0, 3));
         await ctx.close();
