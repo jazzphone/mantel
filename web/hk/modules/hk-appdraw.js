@@ -491,8 +491,10 @@
     var out = ctx.cur ? ctx.cur.items : ctx.rest.items;
     try {
       var visible = s.visibility !== 'hidden', tag = el.tagName.toLowerCase(), filter = s.filter !== 'none' ? s.filter : '';
-      if (tag === 'svg') { if (visible && r.width >= 1 && r.height >= 1) out.push(withClip(svgPicture(el, r, a, filter), clip)); return; }
-      if (visible && r.width >= 1 && r.height >= 1) {
+      // (any size the browser paints: a card's 1 px divider is 0.95 px in a card at 0.95, and was left out)
+      var shown = visible && r.width > 0.1 && r.height > 0.1;
+      if (tag === 'svg') { if (shown) out.push(withClip(svgPicture(el, r, a, filter), clip)); return; }
+      if (shown) {
         if (s.backdropFilter && s.backdropFilter !== 'none') {
           var rr0 = radii(s, r);
           var f = frost(s.backdropFilter, { left: r.left, top: r.top, width: r.width, height: r.height, rr: Math.max.apply(null, rr0) }, clip);
@@ -513,10 +515,19 @@
         if (s.backgroundImage && /url\(/.test(s.backgroundImage)) { var bp = bgPicture(s, r, a, clip); if (bp) out.push(bp); }
       }
       // a box that clips what is in it: its rounded rect, for everything inside
+      // (whatever its size: a screen reader's text is in a 1 px box, 0.95 px in a card at 0.95, and was drawn whole --
+      // the washer card's "1 of 2"; and a CSS clip, the other half of that idiom. Nothing left to show: nothing inside read)
       var c2 = clip;
-      if ((s.overflow !== 'visible' || s.overflowX !== 'visible') && r.width >= 1) {
-        c2 = cut(clip, { x: round(r.left), y: round(r.top), w: round(r.width), h: round(r.height), r: Math.max.apply(null, radii(s, r)) });
+      if (s.overflow !== 'visible' || s.overflowX !== 'visible') {
+        c2 = cut(c2, { x: round(r.left), y: round(r.top), w: round(r.width), h: round(r.height), r: Math.max.apply(null, radii(s, r)) });
       }
+      var rc = s.clip && s.clip !== 'auto' && /^(absolute|fixed)$/.test(s.position) && /rect\(([^)]*)\)/.exec(s.clip);
+      if (rc) {
+        var q = rc[1].split(/[ ,]+/).map(function (v) { return v === 'auto' ? NaN : px(v); });
+        var ct = isNaN(q[0]) ? 0 : q[0], cr = isNaN(q[1]) ? r.width : q[1], cb = isNaN(q[2]) ? r.height : q[2], cl = isNaN(q[3]) ? 0 : q[3];
+        c2 = cut(c2, { x: round(r.left + cl), y: round(r.top + ct), w: round(Math.max(0, cr - cl)), h: round(Math.max(0, cb - ct)), r: 0 });
+      }
+      if (c2 && (c2.w <= 0 || c2.h <= 0)) return;
       var root = el.getRootNode && el.getRootNode();
       var pseudo = visible && root && root.host && rootHasPseudo(root);
       if (pseudo) pseudoBox(el, '::before', r, a, out, c2);

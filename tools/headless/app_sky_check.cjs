@@ -439,6 +439,26 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         await page.evaluate((c) => { const h = c && window.hkAppDraw._.blockEl(c.id); const sp = h && [...h.shadowRoot.querySelectorAll('span')].find((e) => e.textContent === 'mz alone');
           if (sp) sp.remove(); }, alone);
         say(alone && sentAlone, tag + ': a card that changes is read again alone and sent as its block', { alone, sentAlone });
+        // under a pixel: a card's divider is drawn (0.95 px in a card at 0.95), a screen reader's text is not (a 1 px box,
+        // CSS clip: the washer card's "1 of 2")
+        const thin = await page.evaluate(async () => {
+          const A = window.hkAppDraw, m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 0);
+          const b = p && p.blocks.find((q) => !A._.rest(q.id) && q.w > 60 && q.h > 40);
+          const host = b && A._.blockEl(b.id), root = host && host.shadowRoot;
+          if (!root) return null;
+          const line = document.createElement('div');
+          line.style.cssText = 'position:absolute;left:12px;top:30px;width:0.5px;height:23px;background:rgb(1,2,3)';
+          const say = document.createElement('div');
+          say.textContent = 'mz say';
+          say.style.cssText = 'position:absolute;left:8px;top:8px;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap';
+          root.appendChild(line); root.appendChild(say);
+          const out = await A._.extract();
+          line.remove(); say.remove();
+          const items = [].concat(...out.pages.map((q) => q.blocks)).filter((q) => q.id === b.id).flatMap((q) => q.items);
+          return { id: b.id, line: items.some((i) => i.k === 'box' && i.h > 20 && i.h < 26 && i.w < 1 && /^#010203/.test(i.fill || '')),
+                   say: items.some((i) => i.t === 'mz say') };
+        });
+        say(thin && thin.line && !thin.say, tag + ': under a pixel: a divider drawn, a screen reader\'s text not', thin);
         // ...one on the page beside too, in that page's coordinates, as a whole drawing has it (it came a page's width off)
         const beside = await page.evaluate(async () => {
           const A = window.hkAppDraw, m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 1);
