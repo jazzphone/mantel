@@ -934,6 +934,12 @@
     try { ok = !!AD.claim(g.id, dir); } catch (e) { ok = false; }
     if (!ok) return false;
     why = 'the app';
+    // (the finger is the app's, and it cancels it here: but the cancel reaches the page as a touchcancel only, never a
+    // pointercancel, so the capture a touch takes on what it touched stayed -- the next finger, the same pointer to the
+    // browser, went to that element, on the page a landing had left: "off the page". Let go of it here)
+    for (var n = g.target; n; n = n.parentNode || n.host || null) {
+      try { if (n.hasPointerCapture && n.hasPointerCapture(g.id)) n.releasePointerCapture(g.id); } catch (e) { /* gone */ }
+    }
     letGo();
     return true;
   }

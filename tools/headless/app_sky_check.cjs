@@ -266,12 +266,14 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         await page.mouse.up();
         const why = await page.evaluate(() => window.hkPageSwipe._.state().why);
         say(d.claims.length === 1 && d.claims[0].dir === 1 && still, tag + ': a swipe is handed to the app, the page moving nothing', { claims: d.claims, still, why, at: [x0, y0] });
-        say(await page.evaluate((p) => window.hkAppDraw.app('landed', 1, p), next.path) === 'ok', tag + ': the app lands it');
+        const [landedOk, early] = await page.evaluate((p) => { const r = window.hkAppDraw.app('landed', 1, p); return [r, window.hkAppDraw.claim(99, -1)]; }, next.path);
+        say(landedOk === 'ok' && early === false, tag + ': the app lands it; no finger is handed over till the drawing of where it landed is out', { landedOk, early });
         const there = await until(page, (was) => { const d = window.__drawn(); return location.pathname !== was && d.path === location.pathname &&
                                                      d.state && d.state.path === location.pathname; }, home, 15000);
         d = await page.evaluate(() => window.__drawn());
         const left = d.pages.find((p) => p.rel === -1);
-        say(there && left && left.at < 0 && left.path === home, tag + ': ...the page goes there, and draws again with the page it left on its left', { path: d.path, pages: d.pages });
+        say(there && left && left.at < 0 && left.path === home && !d.stats.landing, tag + ': ...the page goes there, and draws again with the page it left on its left',
+            { path: d.path, pages: d.pages, landing: d.stats.landing });
         console.log('INFO ' + tag + ': drawing ' + JSON.stringify({ lastMs: d.stats.lastMs, reused: d.stats.reused, unread: d.stats.unread, flushes: d.stats.flushes }));
         // a run of flicks: the app lands on the page it drew, though the page beside this one is another -- as a tab tap would
         const back = await page.evaluate((h) => window.hkAppDraw.app('landed', 1, h), home);

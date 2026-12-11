@@ -841,8 +841,13 @@
     });
     chain.then(function (ok) { return ok ? null : send(); }).then(done, done);
   }
+  var landing = false;
   function send() {
-    return extract().then(function (m) { post({ op: 'model', model: m }); lastState = ''; return m; });
+    return extract().then(function (m) {
+      post({ op: 'model', model: m }); lastState = '';
+      if (m && m.path === location.pathname) landing = false;
+      return m;
+    });
   }
 
   // ------------------------------------------------------------ may the app show its drawing now?
@@ -941,7 +946,7 @@
     if (observer) observer.disconnect();
     observer = null;
     clearTimeout(timer); clearTimeout(stateT); clearTimeout(scrollT); timer = 0;
-    where.clear(); rootOf.clear(); lastSent.clear(); model = null; held = false;
+    where.clear(); rootOf.clear(); lastSent.clear(); model = null; held = false; landing = false;
     return 'stopped';
   }
   // the tablet's setting changed (Wall Tablets): the app is told to draw no more, or that it may
@@ -961,7 +966,9 @@
     drawing: function () { return live && !!model; },
     // A SWIPE THE PAGE WOULD BEGIN (hk-pageswipe.js toApp): the app takes the finger from here. False: the page's own.
     claim: function (pointerId, dir) {
-      if (!live || !model || model.path !== location.pathname) return false;
+      // (not till the drawing of the page the app landed on is out: before it, the page beside is the page before's --
+      // a run of flicks on the emulator went one page, then handed the next finger over toward the page it had left)
+      if (!live || !model || model.path !== location.pathname || landing) return false;
       var page = model.pages.filter(function (p) { return p.rel === dir; })[0];
       if (!page || page.ok) return false;
       // (a ground of its own not yet pictured: the page fades it itself)
@@ -987,6 +994,7 @@
           var to = want || (page && page.path);
           try { if (to && window.hkShell) window.hkShell.navigate(to); } catch (e) { /* stays */ }
         }
+        landing = true;
         whole = true; because('landed'); soon();
         return no || 'ok';
       }
@@ -995,7 +1003,7 @@
     },
     stats: function () {
       return { live: live, gen: gen, path: model && model.path, pages: model ? model.pages.length : 0, blocks: where.size, why: why, per: per,
-               flushMs: Math.round(flushMs), flushes: flushes, held: held, texts: texts, reused: reused, unread: unread, lastMs: model && model.ms,
+               flushMs: Math.round(flushMs), flushes: flushes, held: held, landing: landing, texts: texts, reused: reused, unread: unread, lastMs: model && model.ms,
                state: lastState ? JSON.parse(lastState) : null };
     },
     _: { color: color, hex: hex, shadows: shadows, radii: radii, gradient: gradient, bounds: bounds, extract: extract, restWhy: restWhy }

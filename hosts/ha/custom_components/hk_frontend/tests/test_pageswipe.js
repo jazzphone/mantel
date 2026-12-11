@@ -566,12 +566,18 @@ print('=== a swipe the tablet app draws ===');
      pg && [pg.el && pg.el.__name, pg.nb[-1] && pg.nb[-1].el.__name, pg.nb[1] && pg.nb[1].el.__name]);
   ok('...a swipe either way is one it can draw', P.plain(1) === '' && P.plain(-1) === '', [P.plain(1), P.plain(-1)]);
   navTo = [];
+  // (the capture a touch takes on what it touched: the app's cancel ends it for the page as a touchcancel only)
+  var released = [];
+  tile.hasPointerCapture = function (id) { return id === 3 && !released.length; };
+  tile.releasePointerCapture = function (id) { released.push(id); };
   fire('pointerdown', ev(600, 400, path(made.climate)));
   fire('pointermove', ev(596, 400, path(made.climate)));
   ok('a finger starting sideways makes no layer for a swipe the app will draw', !made.climate.style.getPropertyValue('will-change'));
   fire('pointermove', ev(560, 400, path(made.climate)));
   ok('where this page would begin it, the swipe is handed over: the app asked for that finger, that way, and the page moves nothing',
      JSON.stringify(claims) === '[[3,1]]' && !P._.state().G && !made.climate.style.transform && P._.state().why === 'the app', [claims, P._.state().why]);
+  ok('...and lets go of the capture the touch took (else the next finger goes to this page, which a landing leaves)', released.join() === '3', released);
+  delete tile.hasPointerCapture; delete tile.releasePointerCapture;
   fire('pointermove', ev(300, 400, path(made.climate)));
   fire('pointerup', ev(300, 400, path(made.climate)));
   run();
