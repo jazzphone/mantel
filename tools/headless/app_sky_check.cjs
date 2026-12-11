@@ -368,6 +368,12 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
           return it && { size: it.size, os: it.os };
         });
         say(scaled && Math.abs(scaled.size - 20.9) < 0.2 && scaled.os === 22, tag + ': a scaled text: the size it shows at and its own', scaled);
+        // a drawing with no page in it (made as the page loaded) is never one to show
+        const empty = await page.evaluate(() => {
+          const A = window.hkAppDraw._, last = window.__draw.filter((x) => x.op === 'model').pop().model;
+          return { empty: A.drawn({ path: location.pathname, pages: [] }), last: A.drawn(last) };
+        });
+        say(!empty.empty && empty.last, tag + ': a drawing without its page is not at rest', empty);
         await shot(page, 'app-pages');
         say(!errors.length, tag + ': no page errors', errors.slice(0, 3));
         await ctx.close();

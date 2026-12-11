@@ -877,12 +877,17 @@
   // ------------------------------------------------------------ may the app show its drawing now?
   // AT REST, ITS DRAWING (rest): nothing covers the page, nothing on it moves, no glass blurs live, the page is one a
   // swipe goes through. Otherwise the page is shown, and the app still takes the swipes the page hands it.
+  // A DRAWING OF THIS PAGE, with the page in it: one made as the page loaded, before its view was there, has no page --
+  // shown, the app's screen was the background alone till the next drawing
+  function drawn(m) {
+    return !!m && m.path === location.pathname && (m.pages || []).some(function (p) { return p.rel === 0; });
+  }
   function restWhy() {
     var P = PS();
     if (!P) return 'no page swipe';
     var b = P.blocked && P.blocked();
     if (b) return b;
-    if (!model || model.path !== location.pathname || held) return 'drawing';
+    if (!drawn(model) || held) return 'drawing';
     // (a page still scrolling -- a fling goes on after the finger -- is drawn again when it stops: onScroll)
     if (performance.now() - scrolledAt < SCROLL_QUIET) return 'scrolling';
     var G = window.hkGlass, gs = null;
@@ -1056,7 +1061,7 @@
                state: lastState ? JSON.parse(lastState) : null };
     },
     _: { color: color, hex: hex, shadows: shadows, radii: radii, gradient: gradient, bounds: bounds, extract: extract, restWhy: restWhy,
-         reblock: reblock, settling: settling, inModel: function () { return inModel; },
+         reblock: reblock, settling: settling, drawn: drawn, inModel: function () { return inModel; },
          blockEl: function (id) { var w = where.get(id); return w ? w.b.el : null; } }
   };
   var HS = window.hkSettings;
