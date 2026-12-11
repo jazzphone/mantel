@@ -423,6 +423,9 @@
   // A BLOCK READ BEFORE AND NOT CHANGED SINCE (nothing in it changed, the same size, place on its page, alpha): its
   // drawing kept, not read again -- a landing reads only what is new
   var memo = new WeakMap(), changed = new Set(), reused = 0;
+  // (a block kept only with its pictures: one let go while its page was in no drawing -- here and, a while on, in the
+  // app -- was never sent again, and the Pages screen's tiles came back without their glyphs; 2026-12-11)
+  function picsKept(b) { return b.items.every(function (it) { return !it.p || !!pics[it.p]; }); }
   function newBlock(el, alpha, clip) {
     var b = { el: el, id: idOf(el), alpha: alpha, clip: clip, items: [], dx: ctx.left };
     ctx.blocks.push(b);
@@ -479,7 +482,7 @@
     var opened = null;
     if (isBlock(el, r)) {
       var m = memo.get(el), id = idOf(el);
-      if (m && !changed.has(id) && m.alpha === alpha && Math.abs(m.box[0] - (r.left - ctx.left)) < 0.5 && Math.abs(m.box[1] - r.top) < 0.5 &&
+      if (m && !changed.has(id) && m.alpha === alpha && picsKept(m.b) && Math.abs(m.box[0] - (r.left - ctx.left)) < 0.5 && Math.abs(m.box[1] - r.top) < 0.5 &&
           Math.abs(m.box[2] - r.width) < 0.5 && Math.abs(m.box[3] - r.height) < 0.5) {
         m.b.pre = true; m.b.dx = ctx.left; ctx.blocks.push(m.b); [].push.apply(ctx.roots, m.roots); reused++;
         return;
@@ -1245,6 +1248,9 @@
       // (not till the drawing of the page the app landed on is out: before it, the page beside is the page before's --
       // a run of flicks on the emulator went one page, then handed the next finger over toward the page it had left)
       if (!live || !model || model.path !== location.pathname || landing) return false;
+      // (nor while the drawing is known to be out of date as a whole: one to come, or something outside every block
+      // moving by script -- the Side Pane sliding away -- that the drawing has where it was)
+      if (whole || moverEls().some(function (e) { return !blockUp(e); })) return false;
       var page = model.pages.filter(function (p) { return p.rel === dir; })[0];
       if (!page || page.ok) return false;
       // (a ground of its own not yet pictured: the page fades it itself)
@@ -1294,7 +1300,8 @@
          reblock: reblock, settling: settling, drawn: drawn, emptyAgain: emptyAgain, afterSettle: afterSettle,
          rest: function (id) { var w = where.get(id); return !!(w && w.b.rest); },
          again: function () { whole = true; because('again'); soon(0); }, inModel: function () { return inModel; },
-         blockEl: function (id) { var w = where.get(id); return w ? w.b.el : null; } }
+         blockEl: function (id) { var w = where.get(id); return w ? w.b.el : null; },
+         forget: function (k) { delete pics[k]; sent.delete(k); } }
   };
   var HS = window.hkSettings;
   if (HS && HS.onChange) HS.onChange(setting);

@@ -250,6 +250,21 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
             tag + ': ...each page\'s own ground, pictured, the one beside it to fade into', { here: here && here.bg, next: next && next.bg, sky: d.sky });
         say(d.physics && d.physics.START === 10 && d.physics.OMEGA === 0.028 && d.physics.TURN === 0.2, tag + ': ...and the swipe\'s numbers', d.physics);
         say(d.state && d.state.swipe && d.state.swipe[1] === '' && next.ok === '', tag + ': the page beside it is one the app can swipe to', d.state);
+        // a picture let go (its page was in no drawing for a while, the app let it go too) is sent again with its block: a
+        // block kept from before drew the Pages screen's tiles without their glyphs
+        const letGo = await page.evaluate(() => {
+          const m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 1);
+          const it = p && [].concat(...p.blocks.filter((b) => !window.hkAppDraw._.rest(b.id)).map((b) => b.items)).find((i) => i.p);
+          if (!it) return null;
+          window.hkAppDraw._.forget(it.p);
+          window.__draw.forEach((x) => { const ps = (x.model || x).pics; if (ps) delete ps[it.p]; });
+          window.__goneMark = window.__draw.filter((x) => x.op === 'model').length;
+          window.hkAppDraw._.again();
+          return it.p;
+        });
+        const again = letGo && await until(page, () => window.__draw.filter((x) => x.op === 'model').length > window.__goneMark, null, 10000);
+        d = await page.evaluate(() => window.__drawn());
+        say(letGo && again && !d.missing.length, tag + ': ...a picture let go is sent again with its block', { letGo, again, missing: d.missing.slice(0, 3) });
         // a swipe: where the page would begin it, the app is asked, and the page moves nothing; landed, the page goes there
         const home = await page.evaluate(() => location.pathname);
         // (each block of the page beside, where it is drawn: it lands there -- the page parks it further out, and the
@@ -404,7 +419,7 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         });
         say(other && other.got, tag + ': a flush on another page than the drawing\'s makes a whole drawing', other);
         await until(page, () => { const m = window.__draw.filter((x) => x.op === 'model').pop().model;
-          return m.path === location.pathname && m.pages.some((q) => q.rel === 0) && !window.hkAppDraw.stats().state.why; }, null, 10000);
+          return m.path === location.pathname && m.pages.some((q) => q.rel === 0) && !(window.hkAppDraw.stats().state || { why: 'none' }).why; }, null, 10000);
         // a canvas a card paints by script: its painter says so, and its block is read again
         const paint = await page.evaluate(() => {
           const m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 0);
@@ -564,7 +579,9 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         say(fade && faded, tag + ': what fades as a whole drawing is read is read again when it ends', { fade, faded });
         // a card moving by script (the radar playing): the page shown while it moves, its block read when it stops
         await quiet();
-        const mover = await page.evaluate(() => {
+        const mover = await page.evaluate(async () => {
+          // (at rest first: the sky's own change, a moment before, says so before a mover would)
+          for (let i = 0; i < 30 && window.hkAppDraw._.restWhy(); i++) await new Promise((r) => setTimeout(r, 100));
           const m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 0);
           const b = p && p.blocks.find((q) => !window.hkAppDraw._.rest(q.id) && q.w > 60 && q.h > 40);
           const host = b && window.hkAppDraw._.blockEl(b.id);

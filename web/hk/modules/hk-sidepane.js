@@ -348,7 +348,7 @@
       if (FOLLOW.going < 0 && dash) dash.setAttribute('peek', '');
     }
     if (!FOLLOW.going) { unfollow(); return; }
-    cancelAnimationFrame(FOLLOW.tween);
+    cancelAnimationFrame(FOLLOW.tween); tweening(false);
     if (dash) { dash.style.transition = 'none'; plate().style.transition = 'none'; }
     glide(0);
     FOLLOW.p = Math.max(0, Math.min(1, p || 0));
@@ -379,15 +379,24 @@
       FOLLOW.p = from + (goal - from) * e;
       followDraw(FOLLOW.p);
       if (u < 1) { FOLLOW.tween = requestAnimationFrame(step); return; }
+      tweening(false);
       if (!path) unfollow();
     };
     cancelAnimationFrame(FOLLOW.tween);
+    tweening(true);
     FOLLOW.tween = requestAnimationFrame(step);
     // (a page that never lands -- a slow host -- leaves nothing behind)
     clearTimeout(FOLLOW.giveUp);
     FOLLOW.giveUp = setTimeout(function () { if (FOLLOW.landed) handOver(); }, 3000);
   }
+  // MOVED BY SCRIPT (the tween above): the app's drawing waits for it, and reads it where it stops -- one made after a
+  // landing caught the pane mid-way out and drew it on the page landed on (hk-appdraw.js moving; 2026-12-11)
+  function tweening(on) {
+    var A = window.hkAppDraw;
+    if (dash && A && typeof A.moving === 'function') { try { A.moving(dash, on); } catch (e) { /* none */ } }
+  }
   function handOver() {
+    tweening(false);
     FOLLOW.landed = false;
     clearTimeout(FOLLOW.giveUp);
     cancelAnimationFrame(FOLLOW.tween);
@@ -396,7 +405,7 @@
     requestAnimationFrame(function () { requestAnimationFrame(function () { if (!FOLLOW.going) glide(null); }); });
   }
   function unfollow(keepGlide) {
-    clearTimeout(FOLLOW.giveUp); cancelAnimationFrame(FOLLOW.tween);
+    clearTimeout(FOLLOW.giveUp); cancelAnimationFrame(FOLLOW.tween); tweening(false);
     barShift(null);
     if (!keepGlide) glide(null);
     if (dash) {
