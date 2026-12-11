@@ -26,7 +26,7 @@
 (function () {
   'use strict';
   if (window.hkAppDraw) return;
-  var VERSION = 1;
+  var VERSION = 2;   // (2: 'landed', the page there and painted)
   var DPR = window.devicePixelRatio || 1;
   function vw() { return window.innerWidth; }
   function vh() { return window.innerHeight; }
@@ -1256,6 +1256,14 @@
         }
         landing = true;
         whole = true; because('landed'); soon();
+        // (LANDED, AND ON THE SCREEN: two frames on, the page there is painted -- the app shows it till the drawing of it is
+        // out, ~1.2 s on the Kitchen's tablet. Its drawing of the page beside, held till then, was wrong as often as not:
+        // the Pages screen laid out for beside, a card filling in; and a run of flicks handed to the page before it had
+        // gone there showed the page it had left, 2026-12-11)
+        var g0 = gen;
+        requestAnimationFrame(function () { requestAnimationFrame(function () {
+          if (live) post({ op: 'landed', gen: g0, path: location.pathname });
+        }); });
         return no || 'ok';
       }
       if (op === 'stats') return JSON.stringify(window.hkAppDraw.stats());

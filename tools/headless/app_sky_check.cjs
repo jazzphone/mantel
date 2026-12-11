@@ -237,7 +237,7 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         await until(page, () => { const d = window.__drawn(); return d.models > 0 && d.state && d.state.rest && d.pages.length > 1 && d.pages[0].blocks > 0 &&
                                          !d.missing.length && d.state.swipe[1] === ''; }, null, 30000);
         let d = await page.evaluate(() => window.__drawn());
-        say(d.hello && d.hello.v === 1 && d.hello.font === '/hk/fonts/SF-Pro.ttf', tag + ': the page says hello to the app, with its font', d.hello);
+        say(d.hello && d.hello.v === 2 && d.hello.font === '/hk/fonts/SF-Pro.ttf', tag + ': the page says hello to the app, with its font', d.hello);
         say(d.pages.some((p) => p.rel === 0 && p.blocks > 2) && d.pages.some((p) => p.rel === 1 && p.path && p.blocks > 0) && d.texts > 5 && d.boxes > 2,
             tag + ': its drawing: the page shown and the page beside it, in blocks of boxes and text', { pages: d.pages, texts: d.texts, boxes: d.boxes, pics: d.pics });
         say(!d.missing.length, tag + ': ...every picture it draws sent', d.missing.slice(0, 5));
@@ -279,6 +279,9 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         const left = d.pages.find((p) => p.rel === -1);
         say(there && left && left.at < 0 && left.path === home && !d.stats.landing, tag + ': ...the page goes there, and draws again with the page it left on its left',
             { path: d.path, pages: d.pages, landing: d.stats.landing });
+        // (and says so once there and painted: the app shows the page till that drawing is out)
+        const said = await page.evaluate((p) => window.__draw.some((m) => m.op === 'landed' && m.path === p), next.path);
+        say(said, tag + ': ...and says it is there, painted (landed), before its drawing', { said });
         console.log('INFO ' + tag + ': drawing ' + JSON.stringify({ lastMs: d.stats.lastMs, reused: d.stats.reused, unread: d.stats.unread, flushes: d.stats.flushes }));
         // a run of flicks: the app lands on the page it drew, though the page beside this one is another -- as a tab tap would
         const back = await page.evaluate((h) => window.hkAppDraw.app('landed', 1, h), home);

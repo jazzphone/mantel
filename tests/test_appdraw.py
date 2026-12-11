@@ -190,7 +190,7 @@ def test_the_css_the_drawing_reads():
     assert out["radii"] == [12, 20, 0, 20]                     # (as the browser caps them: half the shorter side)
     # (a clip cuts what is drawn; a shadow reaches past its box)
     assert out["bounds"] == {"x": 5, "y": 5, "w": 63, "h": 67}
-    assert out["version"] == 1 and out["drawing"] is False
+    assert out["version"] == 2 and out["drawing"] is False
 
 
 # ------------------------------------------------------------------ the let-go: the app's copy is hk-drag.js's
