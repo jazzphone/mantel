@@ -1067,6 +1067,10 @@
     if (!P) return 'no page swipe';
     var b = P.blocked && P.blocked();
     if (b) return b;
+    // (a notification's banner is on the document's body, in no drawing: the app drew over it, and the Kitchen's tablet
+    // showed no reminder, 2026-12-11. The page is shown while one is up, coming or going)
+    var NT = window.hkNotify;
+    try { if (NT && NT.up && NT.up()) return 'notice'; } catch (e) { /* none */ }
     if (!drawn(model) || held) return 'drawing';
     // (a page still scrolling -- a fling goes on after the finger -- is drawn again when it stops: onScroll)
     if (performance.now() - scrolledAt < SCROLL_QUIET) return 'scrolling';
@@ -1168,6 +1172,7 @@
   /** @type {Array<[string, function(): void]>} */
   var LISTEN = [['hk-look', relook], ['resize', relook], ['hk-swipe-landed', sceneChanged], ['hk-saver', cover], ['hk-black', cover], ['hk-asleep', cover],
                 ['hk-popup-change', function () { stateSoon(); }], ['hashchange', function () { stateSoon(); }],
+                ['hk-note-shown', function () { stateSoon(0); }], ['hk-note-gone', function () { stateSoon(0); }],
                 ['popstate', sceneChanged]];
   // (a navigation the page's swipe does not land -- from a page off its order back to Home, a tab tap's -- changes
   // nothing the drawing watches: the app kept the page before's drawing, Weather's, for good)

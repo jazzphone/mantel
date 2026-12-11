@@ -459,6 +459,18 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
                    say: items.some((i) => i.t === 'mz say') };
         });
         say(thin && thin.line && !thin.say, tag + ': under a pixel: a divider drawn, a screen reader\'s text not', thin);
+        // a notification's banner (on the body, in no drawing): the page shown, and swiped by itself, till it has gone
+        const note = await page.evaluate(() => {
+          const N = window.hkNotify;
+          if (!N) return null;
+          N.show({ title: 'mz note', message: 'a check', test: true, icon: 'hk:bell' });
+          return { up: N.up() };
+        });
+        const noteShown = note && note.up && await until(page, () => { const d = window.__drawn(); return d.state && d.state.why === 'notice' &&
+                                                                     window.hkPageSwipe.plain(1) === 'notice'; }, null, 8000);
+        await page.evaluate(() => window.hkNotify.clear());
+        const noteGone = noteShown && await until(page, () => { const d = window.__drawn(); return !window.hkNotify.up() && d.state && d.state.why !== 'notice'; }, null, 8000);
+        say(noteShown && noteGone, tag + ': a notification\'s banner: the page shown and swiped by itself till it has gone', { note, noteShown, noteGone });
         // ...one on the page beside too, in that page's coordinates, as a whole drawing has it (it came a page's width off)
         const beside = await page.evaluate(async () => {
           const A = window.hkAppDraw, m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 1);

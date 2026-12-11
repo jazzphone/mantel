@@ -141,6 +141,16 @@ def test_a_cards_endless_loop_leaves_the_page_at_rest():
     assert "t.iterations === Infinity && inCards.has(an)" in mov
 
 
+def test_a_notifications_banner_shows_the_page():
+    # (on the body, in no drawing: the app drew over the Kitchen's reminders)
+    draw = (ROOT / "web/hk/modules/hk-appdraw.js").read_text()
+    assert "NT.up()) return 'notice'" in draw and "'hk-note-gone'" in draw
+    swipe = (ROOT / "web/hk/modules/hk-pageswipe.js").read_text()
+    assert "NT.up()) return 'notice'" in swipe
+    note = (ROOT / "web/hk/modules/hk-notify.js").read_text()
+    assert "new Event('hk-note-gone')" in note and "up: function ()" in note
+
+
 # ------------------------------------------------------------------ the page's CSS readers
 READERS = r"""
 const fs = require('fs'), root = process.argv[1];

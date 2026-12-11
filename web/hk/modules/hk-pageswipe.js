@@ -911,6 +911,9 @@
     var P = window.hkSidePane, sw = null;
     try { sw = P && P.swipeOf ? P.swipeOf(N.item.path) : null; } catch (e) { sw = null; }
     if (sw && sw.going && sw.fade) return 'pane';
+    // (a notification's banner, on the document's body, in no drawing of the app's: it stays as the page swipes)
+    var NT = window.hkNotify;
+    try { if (NT && NT.up && NT.up()) return 'notice'; } catch (e) { /* none */ }
     return '';
   }
   // the page shown and those beside it, as this file holds them (null when it holds none)
