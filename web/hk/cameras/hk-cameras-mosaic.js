@@ -568,6 +568,8 @@
           var sw = W / k, sh = H / k;
           slot.ctx.drawImage(im, (nw - sw) / 2, (nh - sh) / 2, sw, sh, 0, 0, W, H);
           slot.cv.classList.add('on');
+          // (no change to the page: Mantel for Android's drawing reads it again -- hk-appdraw.js)
+          if (window.hkAppDraw) window.hkAppDraw.painted(slot.cv);
           return true;
         } catch (e) {
           slot.ctx = null;

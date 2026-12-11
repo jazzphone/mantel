@@ -112,6 +112,15 @@ def test_home_assistants_shell_offers_none_and_the_loader_asks():
     assert "MODULES.concat(['hk-appdraw.js'])" in loader and "pagePainter" in loader and head
 
 
+def test_every_canvas_painter_on_a_page_says_so():
+    # (a canvas painted by script is no change to the page: Mantel for Android's drawing keeps what it read -- a camera
+    # black after the screensaver -- unless its painter calls hkAppDraw.painted)
+    for f, at in (("web/hk/cameras/hk-cameras-mosaic.js", "_blit(slot, im) {"), ("web/hk/modules/hk-campost.js", "function paint(p, src) {")):
+        src = (ROOT / f).read_text()
+        body = src[src.index(at):src.index("\n      }\n", src.index(at)) if "mosaic" in f else src.index("\n  }\n", src.index(at))]
+        assert "drawImage(" in body and "hkAppDraw.painted(" in body, f
+
+
 # ------------------------------------------------------------------ the page's CSS readers
 READERS = r"""
 const fs = require('fs'), root = process.argv[1];

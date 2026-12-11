@@ -357,6 +357,24 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         // (its block read again on its load: the count, as a whole drawing for another reason, the sky's, may draw it first)
         const gotPic = slowPic && await until(page, (c) => (window.hkAppDraw.stats().why.loaded || 0) > c.loaded, slowPic, 12000);
         say(slowPic && gotPic, tag + ': a picture that loads after its block was read: its block read again', { slowPic, gotPic });
+        // a canvas a card paints by script: its painter says so, and its block is read again
+        const paint = await page.evaluate(() => {
+          const m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 0);
+          const b = p && p.blocks.find((q) => !window.hkAppDraw._.rest(q.id) && q.w > 60 && q.h > 40);
+          const host = b && window.hkAppDraw._.blockEl(b.id);
+          const el = host && (host.shadowRoot ? host.shadowRoot.querySelector('div') || host.shadowRoot : host);
+          if (!el) return null;
+          const cv = document.createElement('canvas');
+          cv.style.cssText = 'position:absolute;left:4px;top:4px;width:24px;height:24px';
+          el.appendChild(cv);
+          const n = window.hkAppDraw.stats().why.painted || 0;
+          cv.getContext('2d').fillRect(0, 0, 10, 10);
+          window.hkAppDraw.painted(cv);
+          window.hkAppDraw.painted(document.createElement('canvas'));   // (one in no block: nothing)
+          return { n };
+        });
+        const painted = paint && await until(page, (c) => (window.hkAppDraw.stats().why.painted || 0) === c.n + 1, paint, 8000);
+        say(paint && painted, tag + ': a canvas painted by script: its block read again', { paint, painted });
         // a block empty when drawn, filled where nothing watches: read again a moment on, in a whole drawing
         const late = await page.evaluate(() => {
           const m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 0);

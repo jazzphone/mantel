@@ -763,16 +763,30 @@
     loading.add(img);
     img.addEventListener('load', loaded, { once: true });
   }
+  function blockUp(n) {
+    while (n && n !== document) {
+      if (n.nodeType === 1 && blockOf.has(n)) return blockOf.get(n);
+      n = n.parentNode || n.host;
+    }
+    return null;
+  }
   function loaded(e) {
     loading.delete(e.target);
     if (!live) return;
-    var n = e.target, id = null;
-    while (n && n !== document) {
-      if (n.nodeType === 1 && blockOf.has(n)) { id = blockOf.get(n); break; }
-      n = n.parentNode || n.host;
-    }
+    var id = blockUp(e.target);
     because('loaded');
     if (id) dirty.add(id); else whole = true;
+    soon();
+  }
+  // A CANVAS PAINTED BY SCRIPT is no change to the page either: its painter says so (hkAppDraw.painted), and its block
+  // is read again -- a camera's frame, and the frame put back after Chrome dropped a hidden page's canvases (the app's
+  // drawing kept the black it read while the screensaver was up). One not in a block (the screensaver's) is no drawing's
+  function painted(el) {
+    if (!live) return;
+    var id = blockUp(el);
+    if (!id) return;
+    because('painted');
+    dirty.add(id);
     soon();
   }
   // A BLOCK EMPTY WHEN DRAWN, read again a moment on and once more later: what fills it may come where nothing watches
@@ -1062,6 +1076,8 @@
     VERSION: VERSION,
     // the app has the page (hk-pageswipe.js: nothing made ready for a swipe the app will draw)
     drawing: function () { return live && !!model; },
+    // A CANVAS A CARD HAS JUST PAINTED (a camera's frame): its block is read again. Every canvas painter on a page calls it
+    painted: painted,
     // A SWIPE THE PAGE WOULD BEGIN (hk-pageswipe.js toApp): the app takes the finger from here. False: the page's own.
     claim: function (pointerId, dir) {
       // (not till the drawing of the page the app landed on is out: before it, the page beside is the page before's --
