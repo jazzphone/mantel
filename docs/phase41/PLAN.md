@@ -108,3 +108,29 @@ The app's copy is held to the page's by checks, so neither drifts without a fail
   the app would have shown a drawing from before it). The landing names the page the app drew (a second flick landed
   before the page had drawn anew went one page too far otherwise). SF Pro: the house has only the WOFF2, so Mantel
   serves a TrueType unpacked from it.
+- **2026-12-10, checks and the house.** A full run on the commit: 96 of 99, the three not this change's or fixed --
+  `app_sky_check` at 390x844 began its swipe on Home's middle, a row with its own sideways swipe on a phone (it now
+  starts where the page would begin its own); `now_playing_page_check` WebKit's corner ink (the known 1-2 px flake:
+  six runs alternating with the commit before, all passing); `test_check_private` over 60 s on the SMB checkout
+  (1 s from local disk). On the house as hotfix `0.1.172-main.7f0d98c1a`; the app (0.1.29, 1062) on the Kitchen
+  tablet fetched SF Pro from it at once.
+- **2026-12-10, the screensaver.** On the Kitchen, under the screensaver the background changed every ~3 s and each
+  change drew the whole screen for the app: ~270 ms of page work each, 40 KB a second sent, for a drawing nobody could
+  see. Now nothing is drawn while the saver or the Sleep Screen covers the page (`held`); the drawing is made once
+  when it lifts, and the page says `drawing` till it is out, so the app never shows the one before. `hk-asleep` tells
+  the page too. `app_sky_check` has the case. Hotfix `0.1.172-main.01ba73ff0`.
+- **2026-12-10, fingers after a landing.** On the emulator (the fictional house, `tools/fake_house.py --app-pages`,
+  Mantel for Android's `tools/native-home/emulator.sh`) the first swipe after every landing went nowhere: the page
+  called it "off the page". The app's cancel of a claimed finger reaches the page as a `touchcancel` only, never a
+  `pointercancel`, so the capture the touch took on what it touched stayed; the next finger, the same pointer to the
+  browser, went to that element, on the page the landing had left. The page now releases it when it hands a finger
+  over (`test_pageswipe.js` has the case). Then, quick flicks: the page's word came after the finger had lifted (24
+  claims of 55 on the emulator), and the app let those go as the page would have; and a run of flicks, the second
+  caught on the app's landing toward a page it had no drawing of yet, goes back to the page from its down. No claim
+  between a landing and the drawing of the page landed on (`app_sky_check`). Emulator: 30 of 30 mixed flicks moved,
+  10 of 10 pairs of quick flicks went two pages, `verify.py` all passing. Hotfix `0.1.172-main.29550bdbc`, app 0.1.30.
+- **2026-12-10, a sky that changed nothing.** On the Kitchen tablet, lit, the page drew the whole screen for the app
+  every ~3 s (`why: sky`): the Flat sky's mount runs every few seconds and set its fade to one value and back. Each
+  drawing is ~270 ms of the page and puts the page itself on screen till it is out. The mount now writes the fade once,
+  when it changes, and the page's drawing lets a sky write that ends where it began go. Its sky watcher also follows
+  the sky element there now (one made after the drawing started was never watched).

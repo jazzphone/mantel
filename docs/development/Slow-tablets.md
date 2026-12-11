@@ -209,9 +209,21 @@ the page decides everything, so a change to the web app stays right on the table
   the test says to bring the app's copy along (`PHYSICS_FINGERPRINT`).
 - **A page that isn't at rest says why** (`hkAppDraw._.restWhy`): the app shows the page itself then. Something new
   that moves on the page without an animation the browser knows of (a timer redrawing a canvas) needs a reason there.
-- **Check it on the tablet's screen**: `tools/headless/app_sky_check.py` reads a real page's drawing; on the tablet,
+- **A write that changes nothing must not look like a change.** A change the drawing can't place in one card (the sky,
+  the view host, the bar) is a whole drawing: ~270 ms of the Kitchen tablet's page, and the app shows the page itself
+  till it is out. Code on a timer writes a style or a class only when it differs, and never sets a value and then
+  another (the Flat sky set its fade one way and back every 3 s: a whole drawing each time, 2026-12-10). The sky's
+  watcher lets a write that ends where it began go; the cards' doesn't.
+- **A finger the page hands over is let go of entirely** (`hk-pageswipe.js` toApp): the app's cancel reaches the page
+  as a `touchcancel` only, so the capture a touch takes on what it touched is released by hand, or the next finger
+  goes to the page the landing left. Nothing is handed over between the app's landing and the drawing of the page it
+  landed on (`hkAppDraw.claim`).
+- **Check it on the tablet's screen**: `tools/headless/app_sky_check.cjs` reads a real page's drawing; on the tablet,
   adb's `am broadcast -a com.jazzphone.mantel.android.PAGES -n com.jazzphone.mantel.android/.AdbControl` says what
-  the app is doing, `--ez on false` turns it off for an A/B.
+  the app is doing, `--ez on false` turns it off for an A/B. Mantel for Android's `tools/native-home/verify.py` takes
+  every way to a page with real touches (a swipe each way, a run of flicks, a slow drag back, a tab tap, Back, the
+  screensaver and the idle return) and sets the app's drawing beside the page's; `emulator.sh` with `fake_house.py
+  --app-pages` runs it on the emulator against the fictional house.
 
 ## The server's side
 

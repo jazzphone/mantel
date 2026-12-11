@@ -843,6 +843,7 @@
   }
   var landing = false;
   function send() {
+    if (live) skyWatch();
     return extract().then(function (m) {
       post({ op: 'model', model: m }); lastState = '';
       if (m && m.path === location.pathname) landing = false;
@@ -913,6 +914,18 @@
   // ------------------------------------------------------------ starting, stopping
   function relook() { if (!live) return; memo = new WeakMap(); sky.key = null; whole = true; because('look'); soon(); }
   function sceneChanged() { if (!live) return; whole = true; because('scene'); soon(); }
+  // THE SKY WATCHED: the one there now -- made after the drawing started, or made anew (a look changed), it is another
+  // element, found at the next whole drawing (its coming is a change to the view host's children: a whole drawing)
+  var skyEl = null;
+  function skyWatch() {
+    var el = document.getElementById('hk-sky');
+    if (el === skyEl) return;
+    if (skyObs) skyObs.disconnect();
+    skyEl = el;
+    if (!el) return;
+    skyObs = skyObs || new MutationObserver(onSky);
+    skyObs.observe(el, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['src', 'style', 'class'] });
+  }
   var skyObs = null, scrollT = 0, scrolledAt = -1e9, SCROLL_QUIET = 300;
   function onScroll() {
     if (!live) return;
@@ -921,7 +934,20 @@
     if (first) stateSoon(0);
     clearTimeout(scrollT); scrollT = setTimeout(function () { whole = true; because('scroll'); soon(0); }, 150);
   }
-  function onSky() { if (!live) return; sky.key = null; whole = true; because('sky'); soon(400); }
+  // (a write that ends where it began -- the Flat sky's fade set one way and back, every few seconds -- is no change)
+  function onSky(list) {
+    if (!live) return;
+    var first = new Map(), real = false;
+    (list || []).forEach(function (m) {
+      if (m.type !== 'attributes') { real = true; return; }
+      var t = m.target, k = m.attributeName, per = first.get(t) || {};
+      if (!(k in per)) per[k] = m.oldValue;
+      first.set(t, per);
+    });
+    first.forEach(function (per, t) { for (var k in per) if (per[k] !== t.getAttribute(k)) real = true; });
+    if (!real) return;
+    sky.key = null; whole = true; because('sky'); soon(400);
+  }
   function cover() { uncovered(); stateSoon(); }
   /** @type {Array<[string, function(): void]>} */
   var LISTEN = [['hk-look', relook], ['resize', relook], ['hk-swipe-landed', sceneChanged], ['hk-saver', cover], ['hk-black', cover], ['hk-asleep', cover],
@@ -932,8 +958,7 @@
     sent.clear(); sky.key = null; memo = new WeakMap(); changed.clear(); lastState = '';
     LISTEN.forEach(function (x) { window.addEventListener(x[0], x[1]); });
     window.addEventListener('scroll', onScroll, { capture: true, passive: true });
-    var el = document.getElementById('hk-sky');
-    if (el) { skyObs = new MutationObserver(onSky); skyObs.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'style', 'class'] }); }
+    skyWatch();
     send().then(function () { stateNow(); });
     return 'started';
   }
@@ -943,6 +968,7 @@
     LISTEN.forEach(function (x) { window.removeEventListener(x[0], x[1]); });
     window.removeEventListener('scroll', onScroll, { capture: true });
     if (skyObs) { skyObs.disconnect(); skyObs = null; }
+    skyEl = null;
     if (observer) observer.disconnect();
     observer = null;
     clearTimeout(timer); clearTimeout(stateT); clearTimeout(scrollT); timer = 0;

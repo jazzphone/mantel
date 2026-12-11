@@ -237,7 +237,7 @@
         img.onerror = function () {
           img.style.display = 'none'; img.removeAttribute('src');
           var layer = img.parentNode;
-          if (layer) { layer._hkFlatScrim.style.background = 'transparent'; if (layer._hkImageCanvas) layer._hkImageCanvas.style.display = 'none'; }
+          if (layer) { layer._hkFlatScrim._hkFade = 'transparent'; layer._hkFlatScrim.style.background = 'transparent'; if (layer._hkImageCanvas) layer._hkImageCanvas.style.display = 'none'; }
         };
         var scrim = document.createElement('div');
         scrim.style.cssText = 'position:absolute;inset:0;pointer-events:none';
@@ -268,8 +268,10 @@
       // THE FADE: the theme's own ground washed over the photo (Sky /
       // Background -> Fade, 0-100): Light's limestone, Dark's near-black. A
       // fixed flat layer -- no sampled color, no brightness filter.
+      // (written once, at the end, and only when it changes: this runs every few seconds, and a fade set to one value
+      // and back to the other was a change to the page each time -- a whole drawing for Mantel for Android, hk-appdraw.js)
       var scrim = ST.mounted._hkFlatScrim;
-      scrim.style.background = src && pic.getAttribute('src') ? (C && C.flatFade ? C.flatFade(bg.fade, policy.theme) : 'transparent') : 'transparent';
+      var fade = src && pic.getAttribute('src') ? (C && C.flatFade ? C.flatFade(bg.fade, policy.theme) : 'transparent') : 'transparent';
       // THE TINT over the photo (the page's accent, or the user's own: Sky /
       // Background -> Tint), its strength and brightness
       var accent = shows.accent, tint = shows.tint;
@@ -286,13 +288,14 @@
       var imageLook = bg.imageLook;
       if (imageLook && imageLook.mode !== 'legacy' && src && pic.getAttribute('src')) {
         tl.style.display = 'none'; ll.style.display = 'none';
-        scrim.style.background = window.hkFlatImage ? window.hkFlatImage.fade(imageLook.fade, policy.theme) : 'transparent';
+        fade = window.hkFlatImage ? window.hkFlatImage.fade(imageLook.fade, policy.theme) : 'transparent';
         if (window.hkFlatImage) renderFlatImage(ST.mounted, pic, imageLook, imageLook.color === 'accent' ? accent || '#64798e' : imageLook.color);
       } else {
         ST.mounted._hkImageRequest = null; pic.onload = null;
         if (ST.mounted._hkImageCanvas) ST.mounted._hkImageCanvas.style.display = 'none';
         if (src && pic.getAttribute('src')) pic.style.display = 'block';
       }
+      if (scrim._hkFade !== fade) { scrim._hkFade = fade; scrim.style.background = fade; }
       var layer0 = ST.mounted, scrimCss = scrim.style.background, again = function () { if (ST.mounted === layer0) groundOf(layer0, ground, scrimCss); };
       groundOf(layer0, ground, scrimCss);
       layer0._hkGroundAgain = again;

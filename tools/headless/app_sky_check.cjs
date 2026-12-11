@@ -293,6 +293,19 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         const after = await page.evaluate(() => window.__draw.slice(window.__drawMark).filter((m) => m.op === 'model' || (m.op === 'state' && m.rest)).map((m) => m.op));
         say(saver && held && drewUnder === 0 && lifted && after[0] === 'model', tag + ': under the screensaver nothing is drawn; lifted, one drawing before it rests',
             { saver: !!saver, held: !!held, drewUnder, lifted: !!lifted, after: after.slice(0, 4) });
+        // a sky write that ends where it began (the Flat sky's fade set one way and back, every few seconds) is no change;
+        // a real one draws again
+        const skyBefore = await page.evaluate(() => {
+          const el = document.getElementById('hk-sky'), d = el && el.lastElementChild;
+          if (!d) return null;
+          const was = d.getAttribute('style') || '';
+          d.style.outline = '1px solid red'; d.setAttribute('style', was);
+          return window.hkAppDraw.stats().why.sky || 0;
+        });
+        await page.evaluate(() => { const el = document.getElementById('hk-sky'); el.setAttribute('class', (el.getAttribute('class') || '') + ' mz-real'); });
+        await until(page, (b) => (window.hkAppDraw.stats().why.sky || 0) > b, skyBefore, 15000);
+        const skyAfter = await page.evaluate(() => window.hkAppDraw.stats().why.sky || 0);
+        say(skyBefore != null && skyAfter === skyBefore + 1, tag + ': a sky write that ends where it began draws nothing; a real one draws again', { skyBefore, skyAfter });
         await shot(page, 'app-pages');
         say(!errors.length, tag + ': no page errors', errors.slice(0, 3));
         await ctx.close();
