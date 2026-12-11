@@ -1912,3 +1912,17 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   on a second run: PyAV crashed the interpreter in `test_talk_live` once, which the commit doesn't touch).
 - Mantel for Android 0.1.36 published to the house as 1075 (jazzphone/mantel-android `cfcea00`, the app's side taken
   out the same way); on the Kitchen by adb. The next publish needs `--code` above 1075 until the commit count passes it.
+
+## Hotfix 0.1.172-main.b97a3ed46 (2026-12-11): Energy rings without a filter
+
+- The owner: the Energy Rings screensaver slide's rings glitched, in the app's drawing and in Chrome's. Lossless
+  screenshots on the Kitchen tablet showed garbage tiles across the rings (with a photo behind and with Plain), gone
+  with the `drop-shadow` on each ring's lap circle taken off. `b97a3ed4` shades a lap's end cap with three soft discs
+  under the lap instead, no filter anywhere on a ring (the Energy page and the Energy Rings block share `ringSvg`),
+  and keeps the slide's rings, their dots and that shadow unseen until the rings sweep in (each ring had been a dot at
+  the top through the fade, and the dots up early).
+- Read the pin first (`c8c4ff245`; on main since only `1eb58ac1`, a record), `/root/mantel-hotfix.sh`, healthy in about
+  30 s, disk 52%. The Kitchen page reloaded: `ringSvg` draws `capsh`, no `drop-shadow`; the image's saver module hides
+  the ticks. `full` passed 91 of 93 on the commit and the other two on a second run (`page-swipe-check-chromium-1280x800`'s
+  quick short flick, `now-playing-page-check-webkit`'s corner ink by a pixel; neither reads the rings).
+- The Energy slide stays off on the Kitchen board (v792) until the owner turns it back on.
