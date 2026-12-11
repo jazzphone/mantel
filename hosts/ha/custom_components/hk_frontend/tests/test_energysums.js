@@ -239,6 +239,14 @@ ok('the tab starts on the plan\'s Opens On, else Now', EP.getPeriod() === 'now')
   })());
   var svg = H.ringSvg([{ key: 'energy', c: '#ff9f0a', f: 0.3, tick: 0.4 }, { key: 'cost', c: '#30d158', f: 0.5, tick: null }], null, 0);
   ok('the rings: a dot only on a ring with a usual by now', (svg.match(/class="tick"/g) || []).length === 1, svg);
+  // (a filter on a ring-sized circle: the Kitchen tablet's GPU painted garbage tiles across the rings, 2026-12-11)
+  var lapped = H.ringSvg([{ key: 'energy', c: '#ff9f0a', f: 1.25, tick: null }, { key: 'cost', c: '#30d158', f: 0.5, tick: null }], null, 0);
+  ok('...a ring past full: its lap\'s end cap shadowed by drawn discs, no filter on any ring', !/filter/.test(lapped) &&
+     (lapped.match(/class="capsh"/g) || []).length === 1 && /class="capsh" data-k="energy-lap"/.test(lapped), lapped);
+  ok('...the cap shadow sits where the lap ends (a quarter past the top: 3 o\'clock), under the lap', (function () {
+    var m = /<g class="capsh"[^>]*><circle cx="([\d.]+)" cy="([\d.]+)"/.exec(lapped);
+    return m && Math.abs(+m[1] - 206) < 0.2 && Math.abs(+m[2] - 110) < 0.2 && lapped.indexOf('class="capsh"') < lapped.indexOf('class="arc lap" data-k="energy-lap"');
+  })(), lapped);
   S.hourly = saved.hourly; S.daily = saved.daily; S.fiveMinute = saved.fiveMinute; S.weekStart = saved.weekStart;
   window.hkSettings = savedHS; EP.cache = null; EP.prefs = null;
 })();

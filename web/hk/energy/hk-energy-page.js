@@ -348,11 +348,22 @@
           '" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 110 110)"' +
           (f > 0.001 ? '' : ' stroke-opacity="0"') + '/>';
         // PAST A FULL RING, a second lap over the first, its end cap shadowed
-        // so the overlap reads (the Activity rings' own)
+        // so the overlap reads (the Activity rings' own). The shadow is drawn,
+        // never a filter (2026-12-11): a drop-shadow on a circle the size of
+        // its ring made the Kitchen tablet's GPU paint garbage tiles across the
+        // rings, even with no lap showing -- three soft discs round the end
+        // cap, under the lap, over the first lap (sweepRings shows them once
+        // the lap has got there)
+        if (over > 0.001) {
+          var ea = (over * 360 - 90) * Math.PI / 180, ex = (110 + r * Math.cos(ea)).toFixed(1), ey = (110 + r * Math.sin(ea)).toFixed(1);
+          out += '<g class="capsh" data-k="' + x.key + '-lap">' + [0.8, 1.6, 2.4].map(function (d) {
+            return '<circle cx="' + ex + '" cy="' + ey + '" r="' + (w / 2 + d).toFixed(1) + '" fill="#000" fill-opacity=".18"/>';
+          }).join('') + '</g>';
+        }
         out += '<circle class="arc lap" data-k="' + x.key + '-lap" data-c="' + c.toFixed(1) + '" data-len="' + (c * over).toFixed(1) +
           '" cx="110" cy="110" r="' + r + '" fill="none" stroke="' + x.c + '" stroke-width="' + w +
           '" stroke-linecap="round" stroke-dasharray="' + (c * over).toFixed(1) + ' ' + c.toFixed(1) +
-          '" transform="rotate(-90 110 110)" style="filter:drop-shadow(0 0 4px rgba(0,0,0,.6))"' + (over > 0.001 ? '' : ' stroke-opacity="0"') + '/>';
+          '" transform="rotate(-90 110 110)"' + (over > 0.001 ? '' : ' stroke-opacity="0"') + '/>';
         // a white dot on the ring itself (a line across all of them reads as a
         // clock's hand); each ring its own (x.tick) where its usual day differs
         var tk = x.tick != null ? x.tick : tick;
@@ -627,6 +638,12 @@
         var delay = lap && fresh ? SWEEP * 0.85 : 0, dur = lap && fresh ? Math.max(250, SWEEP * 0.6 * to / c + 200) : (fresh ? SWEEP : 500);
         a.animate([{ strokeDasharray: from + ' ' + c, strokeOpacity: 1 }, { strokeDasharray: to + ' ' + c, strokeOpacity: 1 }],
                   { duration: dur, delay: delay, easing: EASE, fill: 'backwards' });
+        // the lap's end-cap shadow (ringSvg) waits where the lap will end: shown as the lap gets there
+        var sh = lap && root.querySelector('g.capsh[data-k="' + k + '"]');
+        if (sh && sh.animate) {
+          var at = delay + dur;
+          sh.animate([{ opacity: 0 }, { opacity: 0, offset: at / (at + 150) }, { opacity: 1 }], { duration: at + 150 });
+        }
       }
       return next;
     }

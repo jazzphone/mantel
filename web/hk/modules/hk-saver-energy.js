@@ -386,9 +386,16 @@
     // it lands (Reduce Motion: finished)
     function hold(on) {
       if (reduced()) return;
+      // (unseen, not only at nothing: a round cap on a dash of nothing is a dot at the top of each ring, there through the
+      // whole fade -- the Kitchen tablet, 2026-12-11)
       el.querySelectorAll('circle.arc').forEach(function (a) {
-        if (on) a.style.strokeDasharray = '0 ' + a.getAttribute('data-c'); else a.style.removeProperty('stroke-dasharray');
+        if (on) { a.style.strokeDasharray = '0 ' + a.getAttribute('data-c'); a.style.strokeOpacity = '0'; }
+        else { a.style.removeProperty('stroke-dasharray'); a.style.removeProperty('stroke-opacity'); }
       });
+      // a lap's end-cap shadow, and the white dots, with them: the dots were up through the fade, gone as the rings began,
+      // and back at their end (arrived)
+      el.querySelectorAll('g.capsh').forEach(function (g) { if (on) g.style.opacity = '0'; else g.style.removeProperty('opacity'); });
+      el.querySelectorAll('svg.rings .tick').forEach(function (t) { if (on) t.style.fillOpacity = '0'; else t.style.removeProperty('fill-opacity'); });
       el.querySelectorAll('.st .ln').forEach(function (l) { if (on) l.style.backgroundSize = '0% 100%'; else l.style.removeProperty('background-size'); });
     }
     function layout(w, h) {
