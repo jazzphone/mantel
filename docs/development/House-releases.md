@@ -1900,3 +1900,15 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   adb.
 - Each read the pin first, went on with `/root/mantel-hotfix.sh <sha>`, healthy within a minute; the Kitchen page
   reloaded after each. `app_sky_check` (three sizes) and `hk-frontend-js` passed on each, `quick` on each push.
+
+## Hotfix 0.1.172-main.c8c4ff245 (2026-12-11): pages drawn by the app removed
+
+- The owner, after fast swipes on the Kitchen tablet with every fix above: still hitching, and text and elements
+  changing as a swipe went from the page to the app's drawing and back ("Remove it"). `c8c4ff24` takes phase 41 out:
+  every file it touched back to how it was before `5084aebc`; `docs/phase41/PLAN.md` says why. Pages Drawn by the App
+  had been switched off on the Kitchen tablet first, and its Energy Rings screensaver slide (the rings glitched).
+- Read the pin first (`ef4f9428b`; nothing else on main since), `/root/mantel-hotfix.sh`, healthy in about 30 s, disk
+  52%. The Kitchen page reloaded: no `hkAppDraw`, no painter. `full` passed 93 of 93 on the commit (`hk-frontend-py`
+  on a second run: PyAV crashed the interpreter in `test_talk_live` once, which the commit doesn't touch).
+- Mantel for Android 0.1.36 published to the house as 1075 (jazzphone/mantel-android `cfcea00`, the app's side taken
+  out the same way); on the Kitchen by adb. The next publish needs `--code` above 1075 until the commit count passes it.
