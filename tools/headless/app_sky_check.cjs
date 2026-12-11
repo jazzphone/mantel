@@ -374,6 +374,19 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         const pageBack = noPage && noPage.empty && await until(page, (c) => window.__draw.slice(c.n).some((x) => x.op === 'model' && x.model.pages.some((q) => q.rel === 0)) &&
           (window.hkAppDraw.stats().why['no page yet'] || 0) > 0, noPage, 8000);
         say(noPage && noPage.empty && pageBack, tag + ': a drawing without its page is made again', { noPage, pageBack });
+        // a flush on another page than the drawing's (a navigation nothing watched) makes a whole drawing
+        const other = await page.evaluate(() => {
+          const was = location.pathname + location.search, n = window.hkAppDraw.stats().why.path || 0;
+          history.replaceState(history.state, '', '/mz-another-page');
+          const m = window.__draw.filter((x) => x.op === 'model').pop().model, b = m.pages.find((q) => q.rel === 0).blocks[0];
+          const el = window.hkAppDraw._.blockEl(b.id), cv = document.createElement('canvas');
+          (el.shadowRoot || el).appendChild(cv);
+          window.hkAppDraw.painted(cv);
+          return new Promise((done) => setTimeout(() => { const got = (window.hkAppDraw.stats().why.path || 0) > n; history.replaceState(history.state, '', was); cv.remove(); done({ got }); }, 1500));
+        });
+        say(other && other.got, tag + ': a flush on another page than the drawing\'s makes a whole drawing', other);
+        await until(page, () => { const m = window.__draw.filter((x) => x.op === 'model').pop().model;
+          return m.path === location.pathname && m.pages.some((q) => q.rel === 0) && !window.hkAppDraw.stats().state.why; }, null, 10000);
         // a canvas a card paints by script: its painter says so, and its block is read again
         const paint = await page.evaluate(() => {
           const m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 0);

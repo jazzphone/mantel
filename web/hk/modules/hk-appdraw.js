@@ -886,6 +886,8 @@
     if (!live) return;
     if (busy) { soon(); return; }
     if (covered()) { held = true; return; }
+    // (a drawing of another page than the one shown is made whole, whatever else changed)
+    if (model && model.path !== location.pathname && !whole) { whole = true; because('path'); }
     var t0 = performance.now();
     busy = true; flushes++;
     var done = function () { busy = false; held = false; flushMs += performance.now() - t0; stateSoon(); };
@@ -1049,12 +1051,18 @@
   function cover() { uncovered(); stateSoon(); }
   /** @type {Array<[string, function(): void]>} */
   var LISTEN = [['hk-look', relook], ['resize', relook], ['hk-swipe-landed', sceneChanged], ['hk-saver', cover], ['hk-black', cover], ['hk-asleep', cover],
-                ['hk-popup-change', function () { stateSoon(); }], ['hashchange', function () { stateSoon(); }]];
+                ['hk-popup-change', function () { stateSoon(); }], ['hashchange', function () { stateSoon(); }],
+                ['popstate', sceneChanged]];
+  // (a navigation the page's swipe does not land -- from a page off its order back to Home, a tab tap's -- changes
+  // nothing the drawing watches: the app kept the page before's drawing, Weather's, for good)
+  var navOff = null;
   function start() {
     if (live) return 'started';
     live = true;
     sent.clear(); sky.key = null; memo = new WeakMap(); changed.clear(); lastState = '';
     LISTEN.forEach(function (x) { window.addEventListener(x[0], x[1]); });
+    var S = window.hkShell;
+    navOff = S && S.onNavigate ? S.onNavigate(sceneChanged) : null;
     window.addEventListener('scroll', onScroll, { capture: true, passive: true });
     skyWatch();
     send().then(function () { stateNow(); });
@@ -1064,6 +1072,7 @@
     if (!live) return 'stopped';
     live = false;
     LISTEN.forEach(function (x) { window.removeEventListener(x[0], x[1]); });
+    if (navOff) { navOff(); navOff = null; }
     window.removeEventListener('scroll', onScroll, { capture: true });
     if (skyObs) { skyObs.disconnect(); skyObs = null; }
     skyEl = null;
