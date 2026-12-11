@@ -244,6 +244,15 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         say(d.pages.some((p) => p.rel === 0 && p.blocks > 2) && d.pages.some((p) => p.rel === 1 && p.path && p.blocks > 0) && d.texts > 5 && d.boxes > 2,
             tag + ': its drawing: the page shown and the page beside it, in blocks of boxes and text', { pages: d.pages, texts: d.texts, boxes: d.boxes, pics: d.pics });
         say(!d.missing.length, tag + ': ...every picture it draws sent', d.missing.slice(0, 5));
+        // (each line's baseline where the page lays it: inside its box, a little below the middle -- the app drew it a
+        // pixel off from its own metrics)
+        const bases = await page.evaluate(() => {
+          const m = window.__draw.filter((x) => x.op === 'model').pop().model, t = [];
+          m.pages.forEach((p) => p.blocks.forEach((b) => b.items.forEach((i) => { if (i.k === 'text') t.push(i); })));
+          const bad = t.filter((i) => !(i.by > i.y + i.h * 0.5 && i.by < i.y + i.h)).map((i) => [i.t, i.y, i.h, i.by]);
+          return { texts: t.length, bad: bad.length, eg: bad.slice(0, 3) };
+        });
+        say(bases.texts > 5 && !bases.bad, tag + ': ...each line with its baseline', bases);
         say(d.fixed > 0 && d.hl && d.hl.to && d.hl.to[1], tag + ': ...the tab bar over them, its highlight and where it goes', d.hl);
         const here = d.pages.find((p) => p.rel === 0), next = d.pages.find((p) => p.rel === 1);
         say(here && next && here.bg && next.bg && here.bg !== next.bg && d.sky === here.bg && d.sent.indexOf(next.bg) >= 0,

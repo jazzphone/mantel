@@ -288,6 +288,35 @@
   var range = document.createRange();
   function family(s) { return String(s.fontFamily || '').split(',')[0].replace(/["']/g, '').trim(); }
   var OWN = { 'SF Pro': 1, 'SF Pro Text': 1, 'SF Pro Display': 1, '-apple-system': 1, 'system-ui': 1, 'BlinkMacSystemFont': 1 };
+  // WHERE A LINE'S BASELINE IS: below its top by the font's ascent as Chrome lays it out -- rounded in the page's own
+  // layout pixels, so not the app's to work out (the app put it in the middle of the box from its own unrounded
+  // metrics, and a card's text came a pixel above or below the page's, 2026-12-11). Measured once a font (a probe on
+  // the body, in no page); [baseline below the top, the line's height], unscaled
+  var probe = null, probeRange = document.createRange(), baseOf = {};
+  function fontBase(s) {
+    var key = [s.fontStyle, s.fontWeight, s.fontSize, s.fontFamily, s.fontStretch, s.fontVariationSettings].join('|');
+    if (baseOf[key]) return baseOf[key];
+    if (!document.body) return null;
+    if (!probe) {
+      probe = document.createElement('div');
+      probe.setAttribute('aria-hidden', 'true');
+      probe.style.cssText = 'position:absolute;left:-10000px;top:0;width:4000px;height:600px;overflow:hidden;visibility:hidden;' +
+        'contain:strict;pointer-events:none;line-height:normal;white-space:nowrap';
+      probe.appendChild(document.createElement('span')).textContent = 'Hg';
+      probe.appendChild(document.createElement('i')).style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+    }
+    if (!probe.isConnected) document.body.appendChild(probe);
+    var sp = probe.firstChild;
+    ['fontStyle', 'fontWeight', 'fontSize', 'fontFamily', 'fontStretch', 'fontVariationSettings'].forEach(function (k) { sp.style[k] = s[k]; });
+    probeRange.selectNodeContents(sp.firstChild);
+    var q = probeRange.getClientRects()[0], b = probe.lastChild.getBoundingClientRect();
+    if (!q || !(q.height > 0)) return null;
+    var got = [b.top - q.top, q.height];
+    // (kept once the font is in: before, the fallback's)
+    var F = document.fonts;
+    try { if (!F || F.check(s.fontStyle + ' ' + s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily)) baseOf[key] = got; } catch (e) { /* none */ }
+    return got;
+  }
   function textLines(node, s, alpha, out, clip) {
     var raw = node.data;
     if (!raw.trim()) return;
@@ -318,7 +347,7 @@
     var sc = el.offsetHeight > 0 ? (el.getBoundingClientRect().height / el.offsetHeight) : 1;
     var ls = (s.letterSpacing === 'normal' ? 0 : px(s.letterSpacing)) * sc;
     var tnum = /tabular-nums/.test(s.fontVariantNumeric), tt = s.textTransform, sh = shadows(s.textShadow, alpha);
-    var own = OWN[family(s)] === 1;
+    var own = OWN[family(s)] === 1, fb = own ? fontBase(s) : null;
     lines.forEach(function (ln) {
       var t = raw.slice(ln.from, ln.to).replace(/\s+/g, ' ');
       if (!t.trim()) return;
@@ -336,6 +365,8 @@
       if (s.fontStyle === 'italic') item.it = 1;
       if (sh) item.sh = sh[0];
       if (clip) item.clip = clip;
+      // (its baseline, where the page has it: scaled as the line is)
+      if (fb) item.by = Math.round((ln.top + fb[0] * (ln.bottom - ln.top) / fb[1]) * 100) / 100;
       out.push(item);
     });
   }
