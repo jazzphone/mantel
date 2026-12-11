@@ -175,8 +175,6 @@
       if (cv.height !== H) cv.height = H;
       var k = Math.max(W / nw, H / nh), sw = W / k, sh = H / k;
       cv.getContext('2d', { alpha: false }).drawImage(src, (nw - sw) / 2, (nh - sh) / 2, sw, sh, 0, 0, W, H);
-      // (no change to the page: Mantel for Android's drawing reads it again -- hk-appdraw.js)
-      if (window.hkAppDraw) window.hkAppDraw.painted(cv);
       return true;
     } catch (e) { return false; }
   }

@@ -188,10 +188,6 @@
     // hands one step of a busy sky to an app that draws it under a see-through page (a Promise of the app's answer),
     // or null where nothing can. Mantel: Mantel for Android's bridge, when the app offers it. Home Assistant: none.
     skyPlayer: nil,
-    // THE TABLET APP'S PAGE PAINTER (phase 41, web/hk/modules/hk-appdraw.js): an object whose post(json) hands the app
-    // the page's drawing (the app draws the page and its swipes), or null where nothing can. Mantel: Mantel for
-    // Android's bridge, when the app offers it. Home Assistant: none.
-    pagePainter: nil,
     // THE PRODUCT'S NAME where HK's screens and settings speak of themselves
     // ("Drawn By: … | HK Frontend", "the photos that come with HK Frontend"):
     // HK Frontend in Home Assistant, the host's own name elsewhere (Mantel).
@@ -268,7 +264,7 @@
    'defined', 'showNotifications', 'keepAwake', 'sidebarData', 'haNav', 'haNavigate', 'openHaMenu', 'hostMenu', 'hostPage', 'settingsHost', 'screensaverEditor', 'settingsLink', 'holdWrites',
      'menuButton',
    'hostDetail', 'openHostDetail', 'hostToast', 'dialogRoot', 'serviceUrl', 'photoUrl', 'photoSource', 'listPhotos', 'artSized', 'productName', 'settingsName', 'settingsPlace', 'haPlace',
-   'haName', 'docsUrl', 'notHouseCameraPlatforms', 'kioskAppName', 'unrecorded', 'watched', 'wholeHouse', 'tabletRoom', 'atTablet', 'skyPlayer', 'pagePainter'].forEach(function (name) {
+   'haName', 'docsUrl', 'notHouseCameraPlatforms', 'kioskAppName', 'unrecorded', 'watched', 'wholeHouse', 'tabletRoom', 'atTablet', 'skyPlayer'].forEach(function (name) {
     shell[name] = function () {
       try { return get(name).apply(shell, arguments); } catch (e) {
         return name === 'onDashboard' ? true : FALSE[name] ? false : WORDS[name] ? NONE[name].apply(shell, arguments) : null;

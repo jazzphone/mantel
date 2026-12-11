@@ -1,5 +1,15 @@
 # Phase 41: Pages drawn by the tablet app (plan, 2026-12-10)
 
+> **Removed, 2026-12-11.** The owner, after trying fast swipes on the Kitchen tablet with every fix below: "it is still
+> hitching when it swipes ... as you swipe from page to page, elements and text on the page seems to change and it
+> looks really bad." The app's drawing is a second rendering of the page (Android's text and shapes, not Chromium's),
+> and every swipe changes between the two: at the start, at the landing and when the page is shown again. However close
+> the copy, each change shows, so the approach was taken out rather than tuned further: the page's side in one commit
+> back to how it was before `5084aebc` (this file and `House-releases.md` kept as the record), and the app's
+> (`nativehome/`, `docs/PAGES.md`, `tools/native-home/`) the same in jazzphone/mantel-android. What it found that
+> still holds: the swipe's frames are the page's own work on the slowest tablet (see the table below), not the GPU's.
+> Phase 29's sky drawn by the app is unaffected.
+
 ## Why
 
 Swiping between pages on a wall tablet runs at about 30 frames a second on the slowest tablet in the house, with

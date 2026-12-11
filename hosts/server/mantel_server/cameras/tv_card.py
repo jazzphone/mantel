@@ -84,15 +84,6 @@ class Fonts:
             mark.write_text(made_from)
         return out
 
-    def truetype(self) -> Path | None:
-        """The home's SF Pro as TrueType (its WOFF2 unpacked once into the cache), or None: for what reads TrueType
-        only -- resvg here, and Mantel for Android's drawing of the pages (phase 41, /hk/fonts/SF-Pro.ttf)."""
-        src = self._source()
-        if src is None or (src.suffix == ".woff2" and self.cache_dir is None):
-            return None
-        with self._lock:
-            return self._truetype(src)
-
     def refresh(self) -> None:
         src = self._source()
         try:

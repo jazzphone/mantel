@@ -392,14 +392,9 @@
     var el = it.el;
     if (dir) { el.style.transform = ''; el.classList.add(dir < 0 ? 'gone-l' : 'gone-r'); }
     else { el.style.transform = ''; el.classList.add('leave'); }
-    if (host && host.hasAttribute('hk-still')) gone(el);
-    else setTimeout(function () { gone(el); }, 420);
+    if (host && host.hasAttribute('hk-still')) { if (el.parentNode) el.parentNode.removeChild(el); }
+    else setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 420);
     setTimeout(layout, fan ? 120 : 0);
-  }
-  // (off the page: the tablet app draws the page again once none is up -- hk-appdraw.js, which shows the page under one)
-  function gone(el) {
-    if (el.parentNode) el.parentNode.removeChild(el);
-    try { window.dispatchEvent(new Event('hk-note-gone')); } catch (e) { /* no window events */ }
   }
   function clearAll() {
     fan = false;
@@ -615,8 +610,6 @@
     },
     show: function (n) { return show(n); },
     shown: function () { return stack.map(function (it) { return it.n; }); },
-    // a banner on the screen, coming or going: the tablet app's drawing has none, so it shows the page (hk-appdraw.js)
-    up: function () { return !!(layer && layer.querySelector('.nb')); },
     clear: clearAll,
     dismissId: dismissId,
     // true: none shown (and those up cleared), false: as the screen decides

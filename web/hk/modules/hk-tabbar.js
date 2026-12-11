@@ -1935,15 +1935,6 @@
       markHere(true);
     }
     window.hkTabBar.pages = swipePages;
-    // THE TAB OF A PAGE, ITS BOX ON THE SCREEN [x, y, w, h] (null: the page shown's): where the highlight goes on a swipe
-    // toward it, for the tablet app that draws the swipe (hk-appdraw.js). Null where the bar doesn't slide it (follow).
-    window.hkTabBar.tabRect = function (path) {
-      if (!S.on || S.mode !== 'full' || S.tight || calm() || !S.pill) return null;
-      var el = path == null ? S.pill.querySelector('.tab.here') : tabOf(path);
-      if (!el) return null;
-      var r = el.getBoundingClientRect();
-      return [r.left, r.top, r.width, r.height];
-    };
     window.hkTabBar.follow = follow;
     window.hkTabBar.land = land;
     // WITH THE SIDE PANE, UNDER THE FINGER (hk-sidepane.js follow): the row `px` from its place, null back in it. Its

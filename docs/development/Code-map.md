@@ -172,7 +172,6 @@ Mantel's pages and the code both hosts share: HK's cards, modules, panels and th
 - **web/hk/iconset/**
   - `hk-icons.js` — the hk
 - **web/hk/modules/**
-  - `hk-appdraw.js` — PAGES DRAWN BY THE TABLET APP (phase 41, docs/phase41/PLAN.md).
   - `hk-campost.js` — give the cameras page a poster it already has.
   - `hk-charts.js` — the drawing half of the pop-up charts.
   - `hk-dishwasher.js` — THE DISHWASHER, READ AND DRAWN (phase 39, 2026-11-30; docs/phase39/DISHWASHER.md).

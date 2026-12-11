@@ -126,101 +126,9 @@
       // (white words on dark: below ~0.18 relative luminance dark words lose more contrast than white ones gain)
       setGround(luma(base[0], base[1], base[2]) > 0.18 ? 'light' : 'dark');
     }
-    // what Flat's ground shows for a page's want: its choice, its color, its picture and the tint over it (renderFlat draws
-    // it; skyLooks() tells two pages' apart by it)
-    function flatShows(client, opts, policy) {
-      var en = opts.enable && client && client.states[opts.enable];
-      var bg = (en && en.state === 'off') ? { color: 'auto' } : (opts.flat || { color: 'auto' });
-      var C = window.hkCards, page = opts.page || 'home';
-      var ground = C && C.flatColorHex ? C.flatColorHex(bg.color || 'auto', policy.theme, page, policy.automatic)
-                 : policy.theme === 'light' ? '#EEECE6' : '#17181A';
-      // (a seed's ground in place of Automatic's -- a photo still waiting, or
-      // gone, falls back to it too, its choice kept)
-      if ((bg.color || 'auto') === 'auto' && opts.seed) ground = opts.seed;
-      if (bg.photo) ground = opts.seed || (C && C.flatGround ? C.flatGround('home', policy.theme) : ground);
-      var accent = opts.accent || (C && C.flatAccentHex ? C.flatAccentHex() : null);
-      var tint = bg.tint === 'accent' ? accent : /^#[0-9a-f]{6}$/i.test(bg.tint || '') ? bg.tint : null;
-      var il = bg.imageLook;
-      return { bg: bg, ground: ground, src: bg.photo || '', accent: accent, tint: tint,
-               lookColor: il && il.mode !== 'legacy' ? (il.color === 'accent' ? accent || '#64798e' : il.color) : null };
-    }
-    // WHAT A PAGE'S BACKGROUND LOOKS LIKE, as far as tells two apart (hkSky.sameSky: the tablet app draws only a swipe
-    // between two the same, hk-appdraw.js): resolve()'s want, less what draws nothing different -- the page's name, but for
-    // the Weather page's sky, which keys off it, and Flat's, whose ground is drawn from it (flatShows); the falling leaves
-    // where no seasonal effect shows
-    function skyLooks(path) {
-      var want = resolve(path);
-      if (!want || typeof want !== 'object') return want;
-      var P = window.hkSettings, policy = P && P.rendering ? P.rendering() : { flat: false };
-      var effects = P && P.seasonalEffects && P.seasonalEffects();
-      var out = Object.assign({}, want);
-      if (!effects) delete out.fallingLeaves;
-      if (policy.flat && !want.underFlat) {
-        var f = flatShows(clientNow(), want, policy);
-        return { flat: f.bg, ground: f.src ? null : f.ground, src: f.src, tint: f.src ? f.tint : null, lookColor: f.src ? f.lookColor : null,
-                 leaves: out.fallingLeaves, enable: want.enable || null };
-      }
-      if (out.page !== 'weather') delete out.page;
-      return out;
-    }
-    // FLAT'S GROUND ON ANY PAGE, AS A PICTURE (hkSky.groundPicture; hk-appdraw.js: the tablet app fades one page's into the
-    // next as a swipe goes, as swipeCover does here): drawn as renderFlat draws it -- its color, the photo (or its treated
-    // picture, one the sky keeps where it has it), the tint and the fade over it. A promise of a canvas w x h, or of null
-    // where a page's ground isn't Flat's own (the Live Sky or a Wallpaper under Flat, a glass look)
-    function drawsGround(path) {
-      var want = resolve(path), P = window.hkSettings, policy = P && P.rendering ? P.rendering() : { flat: false };
-      return !!(want && typeof want === 'object' && policy.flat && !want.underFlat);
-    }
-    var groundPhoto = null;
-    function photoFor(src) {
-      var pic = ST.mounted && ST.mounted._hkFlat && ST.mounted.firstChild;
-      if (pic && pic.getAttribute && pic.getAttribute('src') === src && pic.complete && pic.naturalWidth) return Promise.resolve(pic);
-      if (groundPhoto && groundPhoto.src === src) return groundPhoto.p;
-      var img = new Image();
-      groundPhoto = { src: src, p: new Promise(function (ok) { img.onload = function () { ok(img); }; img.onerror = function () { ok(null); }; img.src = src; }) };
-      return groundPhoto.p;
-    }
-    function coverDraw(g, src, w, h) {
-      var iw = src.naturalWidth || src.width, ih = src.naturalHeight || src.height;
-      if (!iw || !ih) return;
-      var k = Math.max(w / iw, h / ih), dw = iw * k, dh = ih * k;
-      g.drawImage(src, (w - dw) / 2, (h - dh) / 2, dw, dh);
-    }
-    function groundPicture(path, w, h) {
-      if (!drawsGround(path)) return Promise.resolve(null);
-      var P = window.hkSettings, policy = P.rendering(), want = resolve(path), C = window.hkCards;
-      var f = flatShows(clientNow(), want, policy), bg = f.bg, il = bg.imageLook, FI = window.hkFlatImage;
-      var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
-      var g = c.getContext('2d');
-      g.fillStyle = f.ground; g.fillRect(0, 0, c.width, c.height);
-      if (!f.src) return Promise.resolve(c);
-      return photoFor(f.src).then(function (img) {
-        if (!img) return c;
-        var looked = il && il.mode !== 'legacy' && FI;
-        if (looked) {
-          var key = f.src + '|' + [il.mode, il.strength, il.depth, il.brightness, f.lookColor].join('|');
-          var kept = (ST.mounted && ST.mounted._hkImageKept || []).filter(function (e) { return e.key === key && e.painted; })[0], src = kept && kept.canvas;
-          if (!src) { src = document.createElement('canvas'); if (!FI.paint(src, img, il, f.lookColor)) src = img; }
-          coverDraw(g, src, c.width, c.height);
-        } else {
-          coverDraw(g, img, c.width, c.height);
-          var k = Math.max(0, Math.min(100, bg.tintAmount == null ? 60 : +bg.tintAmount || 0)) / 100;
-          var lb = Math.max(-1, Math.min(1, ((bg.tintLight == null ? 50 : +bg.tintLight) - 50) / 50));
-          if (f.tint && k) {
-            g.save(); g.globalCompositeOperation = 'color'; g.globalAlpha = k; g.fillStyle = f.tint; g.fillRect(0, 0, c.width, c.height); g.restore();
-          }
-          if (f.tint && lb) {
-            g.fillStyle = lb > 0 ? 'rgba(255,255,255,' + (lb * 0.6).toFixed(3) + ')' : 'rgba(0,0,0,' + (-lb * 0.6).toFixed(3) + ')';
-            g.fillRect(0, 0, c.width, c.height);
-          }
-        }
-        var fade = looked ? FI.fade(il.fade, policy.theme) : C && C.flatFade ? C.flatFade(bg.fade, policy.theme) : 'transparent';
-        if (fade && fade !== 'transparent') { g.fillStyle = fade; g.fillRect(0, 0, c.width, c.height); }
-        return c;
-      });
-    }
     function renderFlat(client, card, opts, policy) {
-      var shows = flatShows(client, opts, policy), bg = shows.bg;
+      var en = opts.enable && client.states[opts.enable];
+      var bg = (en && en.state === 'off') ? { color: 'auto' } : (opts.flat || { color: 'auto' });
       if (!ST.mounted || !ST.mounted.isConnected) {
         var host = container(card); if (!host) return;
         // position:fixed, like the SHEET: the element covers the VIEWPORT.
@@ -237,7 +145,7 @@
         img.onerror = function () {
           img.style.display = 'none'; img.removeAttribute('src');
           var layer = img.parentNode;
-          if (layer) { layer._hkFlatScrim._hkFade = 'transparent'; layer._hkFlatScrim.style.background = 'transparent'; if (layer._hkImageCanvas) layer._hkImageCanvas.style.display = 'none'; }
+          if (layer) { layer._hkFlatScrim.style.background = 'transparent'; if (layer._hkImageCanvas) layer._hkImageCanvas.style.display = 'none'; }
         };
         var scrim = document.createElement('div');
         scrim.style.cssText = 'position:absolute;inset:0;pointer-events:none';
@@ -257,7 +165,13 @@
         watch();
       }
       ST.mountedPath = location.pathname;
-      var C = window.hkCards, ground = shows.ground;
+      var C = window.hkCards, page = opts.page || 'home';
+      var ground = C && C.flatColorHex ? C.flatColorHex(bg.color || 'auto', policy.theme, page, policy.automatic)
+                 : policy.theme === 'light' ? '#EEECE6' : '#17181A';
+      // (a seed's ground in place of Automatic's -- a photo still waiting, or
+      // gone, falls back to it too, its choice kept)
+      if ((bg.color || 'auto') === 'auto' && opts.seed) ground = opts.seed;
+      if (bg.photo) ground = opts.seed || (C && C.flatGround ? C.flatGround('home', policy.theme) : ground);
       ST.mounted.style.background = ground;
       var pic = ST.mounted.firstChild, src = bg.photo || '';
       if (ST.mounted._hkPhoto !== src) {
@@ -268,13 +182,12 @@
       // THE FADE: the theme's own ground washed over the photo (Sky /
       // Background -> Fade, 0-100): Light's limestone, Dark's near-black. A
       // fixed flat layer -- no sampled color, no brightness filter.
-      // (written once, at the end, and only when it changes: this runs every few seconds, and a fade set to one value
-      // and back to the other was a change to the page each time -- a whole drawing for Mantel for Android, hk-appdraw.js)
       var scrim = ST.mounted._hkFlatScrim;
-      var fade = src && pic.getAttribute('src') ? (C && C.flatFade ? C.flatFade(bg.fade, policy.theme) : 'transparent') : 'transparent';
+      scrim.style.background = src && pic.getAttribute('src') ? (C && C.flatFade ? C.flatFade(bg.fade, policy.theme) : 'transparent') : 'transparent';
       // THE TINT over the photo (the page's accent, or the user's own: Sky /
       // Background -> Tint), its strength and brightness
-      var accent = shows.accent, tint = shows.tint;
+      var accent = opts.accent || (C && C.flatAccentHex ? C.flatAccentHex() : null);
+      var tint = bg.tint === 'accent' ? accent : /^#[0-9a-f]{6}$/i.test(bg.tint || '') ? bg.tint : null;
       var tl = ST.mounted.children[1], ll = ST.mounted.children[2];
       if (tl && ll) {
         var on = !!(tint && src && pic.getAttribute('src'));
@@ -288,14 +201,13 @@
       var imageLook = bg.imageLook;
       if (imageLook && imageLook.mode !== 'legacy' && src && pic.getAttribute('src')) {
         tl.style.display = 'none'; ll.style.display = 'none';
-        fade = window.hkFlatImage ? window.hkFlatImage.fade(imageLook.fade, policy.theme) : 'transparent';
+        scrim.style.background = window.hkFlatImage ? window.hkFlatImage.fade(imageLook.fade, policy.theme) : 'transparent';
         if (window.hkFlatImage) renderFlatImage(ST.mounted, pic, imageLook, imageLook.color === 'accent' ? accent || '#64798e' : imageLook.color);
       } else {
         ST.mounted._hkImageRequest = null; pic.onload = null;
         if (ST.mounted._hkImageCanvas) ST.mounted._hkImageCanvas.style.display = 'none';
         if (src && pic.getAttribute('src')) pic.style.display = 'block';
       }
-      if (scrim._hkFade !== fade) { scrim._hkFade = fade; scrim.style.background = fade; }
       var layer0 = ST.mounted, scrimCss = scrim.style.background, again = function () { if (ST.mounted === layer0) groundOf(layer0, ground, scrimCss); };
       groundOf(layer0, ground, scrimCss);
       layer0._hkGroundAgain = again;
@@ -443,6 +355,5 @@
 
     // what the shell and the later parts use of this one
     K.renderFlat = renderFlat; K.renderFlatImage = renderFlatImage; K.selfDrive = selfDrive; K.setGround = setGround; K.swipeCover = swipeCover;
-    K.skyLooks = skyLooks; K.groundPicture = groundPicture; K.drawsGround = drawsGround;
   };
 })();

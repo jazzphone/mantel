@@ -97,12 +97,6 @@ interface HkShellMethods {
   atTablet(client?: HKClient | null): boolean;
   /** The tablet app's sky player (phase 29), or null where nothing can draw the sky (Home Assistant: none). */
   skyPlayer(): HkSkyPlayer | null;
-  pagePainter(): HkPagePainter | null;
-}
-
-/** The page's drawing handed to the tablet app (web/hk/modules/hk-appdraw.js). */
-interface HkPagePainter {
-  post(json: string): void;
 }
 
 /** One step of a busy sky handed to the tablet app (web/hk/sky-parts/hk-sky-handover.js "THE PLAYER"). */
@@ -136,7 +130,7 @@ interface HkShell extends HkShellMethods {
 type HkShellBoth =
   'root' | 'overlayRoot' | 'panel' | 'viewContainer' | 'viewSlot' | 'view' | 'dashboardConfig' | 'onDashboard' |
   'isDashboard' | 'sidebarData' | 'holdWrites' | 'menuButton' | 'hostDetail' | 'openHostDetail' | 'hostToast' |
-  'showNotifications' | 'tabletRoom' | 'atTablet' | 'skyPlayer' | 'pagePainter';
+  'showNotifications' | 'tabletRoom' | 'atTablet' | 'skyPlayer';
 // Home Assistant only (Mantel has no HA elements, no toolbar, no socket to keep awake, and its overlays mount in
 // its own root, so the facade's default dialogRoot does).
 type HkShellHaOnly =
@@ -177,7 +171,7 @@ type HkHaShellHost = HkShellHost & {
 // which TypeScript cannot follow against a declared type: while it is being built these are optional. Their
 // signatures are still checked where they are assigned; that none is forgotten is not (the list below is the whole
 // of them, and test_shell_boundary.py's text checks cover the rest).
-type HkHaShellLate = 'tabletRoom' | 'atTablet' | 'skyPlayer' | 'pagePainter' | 'sidebarData' | 'holdWrites' | 'menuButton' | 'hostDetail' |
+type HkHaShellLate = 'tabletRoom' | 'atTablet' | 'skyPlayer' | 'sidebarData' | 'holdWrites' | 'menuButton' | 'hostDetail' |
                      'openHostDetail' | 'hostToast' | 'dialogRoot' | 'ownPanel' | 'lovelace' | 'currentMode';
 type HkHaShellBuilding = Omit<HkHaShellHost, HkHaShellLate> & Partial<Pick<HkHaShellHost, HkHaShellLate>>;
 

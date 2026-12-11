@@ -555,63 +555,10 @@ ok('...the page two away stays where it waited, parked: the host keeps it unfed,
   stub.hold = holdWas; stub.peek = peekWas; slot.appendChild = addWas;
   ok('...on again to the page after it', location.pathname === '/dashboard-hall/climate' && made.security.parentNode === slot && made.home.parentNode === slot, location.pathname);
 })();
-// ------------------------------------------------------------ the tablet app draws it (phase 41, hk-appdraw.js)
-print('=== a swipe the tablet app draws ===');
-(function () {
-  var claims = [], answer = true, paneWas = window.hkSidePane;
-  window.hkAppDraw = { drawing: function () { return true; }, claim: function (id, dir) { claims.push([id, dir]); return answer; } };
-  var pg = P.pages();
-  ok('the pages the app draws: the page shown and the two beside it, as this file holds them',
-     pg && pg.el === made.climate && pg.nb[-1] && pg.nb[-1].el === made.lights && pg.nb[1] && pg.nb[1].el === made.security && pg.nb[1].real,
-     pg && [pg.el && pg.el.__name, pg.nb[-1] && pg.nb[-1].el.__name, pg.nb[1] && pg.nb[1].el.__name]);
-  ok('...a swipe either way is one it can draw', P.plain(1) === '' && P.plain(-1) === '', [P.plain(1), P.plain(-1)]);
-  navTo = [];
-  // (the capture a touch takes on what it touched: the app's cancel ends it for the page as a touchcancel only)
-  var released = [];
-  tile.hasPointerCapture = function (id) { return id === 3 && !released.length; };
-  tile.releasePointerCapture = function (id) { released.push(id); };
-  fire('pointerdown', ev(600, 400, path(made.climate)));
-  fire('pointermove', ev(596, 400, path(made.climate)));
-  ok('a finger starting sideways makes no layer for a swipe the app will draw', !made.climate.style.getPropertyValue('will-change'));
-  fire('pointermove', ev(560, 400, path(made.climate)));
-  ok('where this page would begin it, the swipe is handed over: the app asked for that finger, that way, and the page moves nothing',
-     JSON.stringify(claims) === '[[3,1]]' && !P._.state().G && !made.climate.style.transform && P._.state().why === 'the app', [claims, P._.state().why]);
-  ok('...and lets go of the capture the touch took (else the next finger goes to this page, which a landing leaves)', released.join() === '3', released);
-  delete tile.hasPointerCapture; delete tile.releasePointerCapture;
-  fire('pointermove', ev(300, 400, path(made.climate)));
-  fire('pointerup', ev(300, 400, path(made.climate)));
-  run();
-  ok('...and the page lands nowhere itself', !navTo.length && location.pathname === '/dashboard-hall/climate' && !P._.state().A);
-  ok('the app lands it: the page goes there as one of its own swipes lands, at once', P.jump(1) === '' && location.pathname === '/dashboard-hall/security' &&
-     navTo.join() === '/dashboard-hall/security' && !P._.state().A && !P._.state().L, [location.pathname, navTo]);
-  ok('...the page it left waits beside it, as after a swipe of its own', made.climate.parentNode === slot && made.climate.hasAttribute('inert') &&
-     P._.state().ST.nb[-1] && P._.state().ST.nb[-1].el === made.climate);
-  ok('...and back again', P.jump(-1) === '' && location.pathname === '/dashboard-hall/climate', location.pathname);
-  ok('nothing beyond the last page to land on', P.jump(5) !== '');
-  run(); drainPromises(); P.plan(); drainPromises(); run(); drainPromises();
-  ok('...and at rest again, the pages beside it made ready', P.plain(-1) === '' && P.plain(1) === '', [P.plain(-1), P.plain(1)]);
-  answer = false; claims = [];
-  fire('pointerdown', ev(600, 400, path(made.climate)));
-  fire('pointermove', ev(560, 400, path(made.climate)));
-  ok('a swipe the app turns down is this page\'s own', claims.length === 1 && P._.state().G && P._.state().G.live);
-  fire('pointercancel', ev(560, 400, path(made.climate)));
-  run();
-  window.hkSky = { sameSky: function (p) { return p !== '/dashboard-hall/lights'; } };
-  ok('a page with another background: this file fades it, so the swipe is not the app\'s', P.plain(-1) === 'background' && P.plain(1) === '');
-  window.hkSky = null;
-  window.hkSidePane = { swipeOf: function () { return { going: 1, shift: 0, fade: true }; } };
-  ok('...nor one where the Side Pane fades in its place', P.plain(1) === 'pane');
-  window.hkSidePane = { swipeOf: function () { return { going: 1, shift: 120, fade: false }; } };
-  ok('...but one where it rides with its page is', P.plain(1) === '');
-  window.hkSidePane = paneWas;
-  window.hkAppDraw = null;
-})();
-
 // a tab tap to the page beside it
 navTo = [];
 window.hkShell.navigate('/dashboard-hall/security');
-ok('shown some other way, a page waiting beside it is simply the page', !made.security.hasAttribute('inert') && !made.security.style.transform && !made.security.style.position,
-  [made.security.hasAttribute('inert'), made.security.style.transform, made.security.style.position, location.pathname]);
+ok('shown some other way, a page waiting beside it is simply the page', !made.security.hasAttribute('inert') && !made.security.style.transform && !made.security.style.position);
 ok('...the others go', made.lights.parentNode !== slot || !made.lights.style.position);
 // a page not ready (the host still making it): a finger on the settle heading there, well on its way, lets it land
 stub.warm = function () { return new Promise(function () {}); };

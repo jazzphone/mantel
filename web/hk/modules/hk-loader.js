@@ -126,15 +126,8 @@
     return ready ? ready.catch(function () { /* the loader says so */ }) : Promise.resolve();
   }
 
-  // PAGES DRAWN BY THE TABLET APP (hk-appdraw.js, phase 41): only where the page's host has an app to hand them to
-  // (hkShell.pagePainter: Mantel for Android) -- nothing on any other screen
-  function wanted() {
-    var SH = window.hkShell, P = null;
-    try { P = SH && typeof SH.pagePainter === 'function' ? SH.pagePainter() : null; } catch (e) { P = null; }
-    return P ? MODULES.concat(['hk-appdraw.js']) : MODULES;
-  }
   function load(stamp) {
-    return Promise.all(wanted().map(function (m) {
+    return Promise.all(MODULES.map(function (m) {
       // Import order is not significant: hk-charts.js reaches for
       // window.hkStats only when a card calls it, never at load time. So these
       // go in parallel.

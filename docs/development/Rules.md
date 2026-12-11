@@ -213,18 +213,3 @@ to a page, the server's side, and what fooled the measuring.
 
 **Checked by** `tests/test_shim_reads.py` (what is taken down, a walk told from a card's reads, the gate, what is read
 outside any card) and `tests/test_fixed_inside.py` (every file with a fixed rule says where what it fixes lives).
-
-## 14. The page swipe and the tablet app's copy of it move together
-
-Mantel for Android moves the pages under the finger itself when the page hands it a swipe (phase 41,
-`docs/phase41/PLAN.md`), and it must land where the page's own would, with everything that goes along. So:
-
-- **The let-go is one set of numbers**, the page's (`hk-drag.js` speed, untwitch, lands, spring and its constants;
-  `hk-pageswipe.js` EDGE and START). The app's copy, `nativehome/NhPhysics.kt` in jazzphone/mantel-android, names the
-  fingerprint it follows; `tests/test_appdraw.py` (`PHYSICS_FINGERPRINT`) fails when those lines change, until the
-  copy, its `NhPhysicsTest.kt` values (worked out by `hk-drag.js` in node) and the fingerprint are brought along.
-- **A companion of the page swipe** (anything that moves or fades with a page) is the page's to refuse:
-  `hkPageSwipe.plain()` gives the reason the app may not draw that swipe until the app draws it as the page does,
-  with a case in `test_pageswipe.js`.
-- **What the page sends the app is versioned** (`hk-appdraw.js` `VERSION`): a change the app must understand raises it,
-  and the app's `NhModelTest.kt` reads the new shape.

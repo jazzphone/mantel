@@ -223,17 +223,6 @@
     return skyBridge;
   }
 
-  // PAGES DRAWN BY THE TABLET APP (hkShell.pagePainter, phase 41; hk-appdraw.js): Mantel for Android's bridge, when the
-  // app on this tablet offers it (jazzphone/mantel-android nativehome/). Whether this tablet's app draws its pages is
-  // its own setting (Wall Tablets -> Pages Drawn by the App), which hk-appdraw.js reads.
-  let pageBridge = null;
-  function pagePainter() {
-    const N = global.mantelNative;
-    if (!N || N.platform !== 'android' || typeof N.pages !== 'function') return null;
-    if (!pageBridge) pageBridge = { post: (json) => { N.pages(String(json)); } };
-    return pageBridge;
-  }
-
   /** @type {HkShellHost} */
   const MANTEL = {
     kind: 'mantel',
@@ -306,7 +295,6 @@
     tabletRoom,
     atTablet,
     skyPlayer,
-    pagePainter,
     // Mantel's own docs (/docs, docs_pages.py: HK's pages and Mantel's), under the page's prefix
     docsUrl: (page, anchor) => (global.__mantelBase || '') + '/docs/' + encodeURIComponent(page) + (anchor ? '#' + encodeURIComponent(anchor) : ''),
     tags: { viewContainer: 'hk-view-container' },

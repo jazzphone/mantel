@@ -52,10 +52,6 @@ TABLET_DEFAULTS: dict[str, Any] = {
     # snow, flybys) itself, under a see-through page, at 30 frames a second; calm skies stay the page's. Per tablet, off
     # until asked for; only Mantel for Android can (sky_by_app).
     "app_sky": False,
-    # PAGES DRAWN BY THE APP (phase 41, docs/phase41/PLAN.md): Mantel for Android draws the page the web app laid out,
-    # and moves it under the finger itself (hk-appdraw.js). Per tablet, on unless turned off; only Mantel for Android
-    # can (pages_by_app).
-    "app_pages": True,
     # MANTEL FOR ANDROID'S OPTIONS, this tablet's own (app_options): each one set here wins over All Tablets'
     "app_options": {},
     "uid": "",
@@ -116,7 +112,6 @@ def tablet(data: Mapping[str, Any] | None, tid: str = "") -> dict[str, Any]:
     out["sleep"] = SR.sleep_options(d.get("sleep")) or SR.sleep_options(None)
     out["sleep"]["kiosk"] = out["device"] if out["app"] in SLEEP_APPS else ""
     out["app_sky"] = d.get("app_sky") is True
-    out["app_pages"] = d.get("app_pages") is not False
     out["app_options"] = app_options(d.get("app_options"))
     uid = str(d.get("uid") or "").strip()
     out["uid"] = uid if re.fullmatch(r"[a-z0-9_-]{1,80}", uid) else (f"tablet_{tid}" if tid else "")
@@ -131,16 +126,6 @@ def sky_by_app(t: Mapping[str, Any] | None) -> bool:
     """Does this tablet's app draw its busy skies (Sky Drawn by the App)? Its own switch, and an app that can: the
     switch is kept through a change of Kiosk App, and means nothing under any other."""
     return t is not None and t.get("app_sky") is True and t.get("app") in SKY_APPS
-
-
-# the kiosk apps that can draw the pages themselves (hk-appdraw.js; hkShell.pagePainter)
-PAGES_APPS = ("android_app",)
-
-
-def pages_by_app(t: Mapping[str, Any] | None) -> bool:
-    """Does this tablet's app draw its pages and their swipes (Pages Drawn by the App)? On unless its switch is off,
-    under an app that can: the switch is kept through a change of Kiosk App, and means nothing under any other."""
-    return t is not None and t.get("app_pages") is not False and t.get("app") in PAGES_APPS
 
 
 def tablets(stored: Stored | None) -> dict[str, dict[str, Any]]:

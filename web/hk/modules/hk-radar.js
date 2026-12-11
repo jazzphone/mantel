@@ -651,8 +651,6 @@
     function play(on) {
       if (on && (S.frames.length < 2 || !awake())) return;
       S.playing = !!on;
-      // (a frame a second, by script: the app shows the page while it plays, its drawing once it stops)
-      if (window.hkAppDraw && window.hkAppDraw.moving) window.hkAppDraw.moving(E.rc, S.playing);
       clearTimeout(S.playT);
       S.playT = null;
       E.pl.setAttribute('aria-label', on ? 'Pause radar history' : 'Play radar history');
@@ -984,7 +982,6 @@
     }
     function detach() {
       S.alive = false;
-      if (S.playing && window.hkAppDraw && window.hkAppDraw.moving) window.hkAppDraw.moving(E.rc, false);
       S.gen++;
       if (S.ctl) S.ctl.abort();
       clearTimeout(S.playT); clearTimeout(S.refreshT); clearTimeout(moveT); clearTimeout(wheelT);
