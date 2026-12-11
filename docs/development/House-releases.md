@@ -1871,3 +1871,16 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Stopped after the restart: about a minute later the Proxmox host's guests (the LXC, Home Assistant, Music Assistant, the proxy) all went down at once, twice, and Home Assistant's add-ons did not start again until the owner started them. The release's Mantel check could not reach the LXC, so the tag and the publish were done by hand with the tool's own functions (release_component has no --retry).
 - Mantel 0.1.172 on the LXC came through healthy; HK Frontend and Mantel Link linked to it again at 15:21 UTC.
 - Published to jazzphone/hk-frontend main as `05872ab`, untagged. The Wiki had no changes.
+
+## Hotfixes 0.1.172-main.29550bdbc through 0.1.172-main.5bfc4d41a (2026-12-10 to 2026-12-11)
+
+- Pages drawn by the app (phase 41), the page's side, one hotfix each as it was found on the Kitchen tablet:
+  `29550bdbc` (a finger after a landing), `c76141e2a` (a sky write that changes nothing), `1affa3e99` (a block the
+  drawing lacks), `9dedc1529` (a card in a long animation), `1c13b1e55` (the screensaver's Side Pane), `de2fd076b`
+  (a scaled text's optical size), `25fca14c9` (a drawing without its page), `2ec9ff80c` (a picture or a card filled
+  after the drawing), `b9598b2dc` (a canvas painted by script), `5bfc4d41a` (a navigation the swipe does not land;
+  includes `9e488e9b`, a drawing without its page made again). `docs/phase41/PLAN.md` has each.
+- Each read the pin first (`docker ps`), went on with `/root/mantel-hotfix.sh <sha>`, healthy within a minute.
+  `app_sky_check` (three sizes) and `tests/test_appdraw.py` passed on each; `quick` on each push.
+- Mantel for Android 0.1.34 (1069) published to the house (`latest.json`), so every Mantel for Android tablet is
+  offered it; on the Kitchen tablet by adb.

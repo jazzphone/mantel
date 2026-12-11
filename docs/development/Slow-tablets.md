@@ -201,6 +201,11 @@ the page decides everything, so a change to the web app stays right on the table
   own (an animation that never ends, a video) keeps the page shown. A new card needs nothing new in the app.
 - **A card that changes says so the usual way** (its DOM changes): the page sends its block again. Nothing a card
   draws is known to the app by name.
+- **What changes with no change to the page says so itself.** A canvas painted by script (a camera's frame) calls
+  `hkAppDraw.painted(canvas)` after it paints (when `window.hkAppDraw` is there); otherwise the app keeps the picture it
+  read, as the Side Pane's camera stayed black after the screensaver (`tests/test_appdraw.py` holds the camera mosaic
+  and player to it). A picture still loading, and a block empty when the drawing was made, are read again by the page
+  on their own. A navigation goes through `hkShell.navigate` (its `onNavigate` makes a new drawing).
 - **Something new that goes with a page swipe** (moves or fades with the page) is refused in `hkPageSwipe.plain()`
   until the app draws it too (`nativehome/NhPager.kt`), with a case in `test_pageswipe.js` "a swipe the tablet app
   draws". Otherwise the app's swipe would leave it behind.

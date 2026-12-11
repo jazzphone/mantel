@@ -134,3 +134,38 @@ The app's copy is held to the page's by checks, so neither drifts without a fail
   drawing is ~270 ms of the page and puts the page itself on screen till it is out. The mount now writes the fade once,
   when it changes, and the page's drawing lets a sky write that ends where it began go. Its sky watcher also follows
   the sky element there now (one made after the drawing started was never watched).
+- **2026-12-11, what the page shows that the drawing missed.** On the Kitchen tablet, night after night of `verify.py`:
+  - a block made after the drawing (a card that came late) is not in the app's drawing, so it comes in a whole one
+    (`1affa3e9`);
+  - a card in a long animation (a timer's progress) is read where it is: `settling` waits only for an animation that
+    ends within 1.2 s (`9dedc152`; the washer card was never read again, and cost ~16 ms a second);
+  - only the screen's own Side Pane (`mode="dash"`) is drawn: the screensaver's copy, still there in its fade, stayed
+    as a ghost under the band (`1c13b1e5`);
+  - a scaled text's own font size (`os`) goes with it, for the font's optical size: Chrome sets `opsz` from the
+    computed size before the transform, and the app's date came out wider than the page's and was clipped
+    (`de2fd076`; the app's `NhText.opsz`, HarfBuzz widths matched);
+  - a drawing without its page (made as the page loaded) is never at rest (`25fca14c`), and is made again, slower each
+    time, till it has its page (`9e488e9b`: on the emulator's Weather after a reload it said `drawing` for good);
+  - a picture that loads after its block was read, and a block empty when drawn (the clock's face, made in a shadow
+    root after the walk as the screensaver lifts), are read again (`2ec9ff80`);
+  - a canvas painted by script says so: `hkAppDraw.painted(el)`, called by the camera mosaic and the camera player
+    after each paint (`b9598b2d`). The Side Pane's camera was black in the app after the screensaver: Chrome drops a
+    hidden page's canvases and the mosaic paints the frame back on `contextrestored`, no change to the page;
+  - a navigation the page's swipe does not land (from Weather, off the swipe's order, back to Home) makes a drawing:
+    `hkShell.onNavigate`, and a flush on another page than the drawing's is whole (`5bfc4d41`).
+  Each has its `app_sky_check` case, each case seen to fail without its fix. All on the house as hotfixes, the last
+  `0.1.172-main.5bfc4d41a`.
+- **2026-12-11, the app.** A swipe goes by the page's latest word (the state's `swipe`), not the drawing's `ok`, which
+  was stale after a late claim (a rubber band); a drawing is shown only with its page in it (0.1.33). Its text's
+  optical size from `os` (0.1.32). 0.1.34 (1069), the same code, published to the house; on the Kitchen tablet.
+- **2026-12-11, verify and the house's night.** The house's Sleep Screen, with nobody in the kitchen, dims and blackens
+  the screen soon after the last touch, and at night a touch does not lift it: `verify.py` touches before each shot,
+  redoes a section the screen went dark in, checks its shots are of a lit screen and that the app's shot is the app's
+  drawing, and leaves out what changes by itself (the page shot twice) and live pictures (a camera's canvas or video).
+  It touches and flicks only at a place the page says nothing is pressed (the fictional house's Home has a link to
+  Weather in its top band). Results: the Kitchen 0.1.33, every way to a page passing in 9 of 15 runs, the others
+  the Sleep Screen's dark; the drawing 2.6% of pixels clearly different without the camera (text edges). The
+  emulator 0.1.34: every way passing, 1.17%.
+- **iOS.** The same build is not worth porting before a measurement: in headless WebKit at an iPad's size a Flat look
+  swipes at 60 fps with no late frames and a live sky at 48.8; the house's wall tablets are Android, and there is no
+  swipe measured on an Apple device yet. The owner's iPad, with a real finger, decides it.
