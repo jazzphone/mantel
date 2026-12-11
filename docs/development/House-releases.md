@@ -1884,3 +1884,19 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   `app_sky_check` (three sizes) and `tests/test_appdraw.py` passed on each; `quick` on each push.
 - Mantel for Android 0.1.34 (1069) published to the house (`latest.json`), so every Mantel for Android tablet is
   offered it; on the Kitchen tablet by adb.
+
+## Hotfixes 0.1.172-main.f5253f242 through 0.1.172-main.ef4f9428b (2026-12-11)
+
+- Pages drawn by the app, from the Kitchen tablet lit in daylight: `f5253f242` (another site's picture, a card moving
+  by script, a fade in a card), `80e6a629a` (a card read again alone -- none had been -- and the tab icons' inherited
+  color), `67623185f` (a card's endless loop leaves the page at rest), `0764a8716` (what is under a pixel), `bcb0f8ce1`
+  (a notification's banner shows the page).
+- Fast swipes on the Kitchen tablet (the owner: a page swiped to with nothing on it, a swipe stopped half-way):
+  `2e563249c` (the page says when it is there and painted), `56fa04c18` (the page beside drawn where it lands: every
+  app swipe had stopped 138 px short), `1487e21a2` (a kept block with its pictures; the Side Pane's slide waited for),
+  `ef4f9428b` (each line of text on the page's baseline). `docs/phase41/PLAN.md` has each.
+- Mantel for Android 0.1.35 published to the house as 1074 (one above a 1073 test build on the Kitchen tablet; the
+  commit count gives 1072, so the next publish needs `--code` above 1074 till the count passes it); on the Kitchen by
+  adb.
+- Each read the pin first, went on with `/root/mantel-hotfix.sh <sha>`, healthy within a minute; the Kitchen page
+  reloaded after each. `app_sky_check` (three sizes) and `hk-frontend-js` passed on each, `quick` on each push.

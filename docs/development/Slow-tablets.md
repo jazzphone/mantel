@@ -197,8 +197,9 @@ the page decides everything, so a change to the web app stays right on the table
 
 - **A card is drawn from what the page lays out**: boxes (a fill, a gradient, corners, shadows, borders), text (one
   font, SF Pro, its weight and size), pictures (an `<img>`, a canvas, a CSS background image). What the drawing can't
-  read (`hkAppDraw.stats().unread` counts it) is a picture of that element; a card with something that moves on its
-  own (an animation that never ends, a video) keeps the page shown. A new card needs nothing new in the app.
+  read (`hkAppDraw.stats().unread` counts it) is a picture of that element. A fade in a card is waited for and the
+  card read when it ends; an endless loop in a card (the weather glyph's twinkle) is drawn still; a video, or an
+  endless animation outside the cards, keeps the page shown. A new card needs nothing new in the app.
 - **A card that changes says so the usual way** (its DOM changes): the page sends its block again. Nothing a card
   draws is known to the app by name.
 - **What changes with no change to the page says so itself.** A canvas painted by script (a camera's frame) calls
@@ -212,8 +213,12 @@ the page decides everything, so a change to the web app stays right on the table
 - **The swipe's numbers are the page's** (`hkDrag` speed, lands, spring; `hk-pageswipe.js` START, TURN, FLICK, GIVE).
   The app keeps a copy (`NhPhysics.kt`), and `tests/test_appdraw.py` fingerprints the lines it copies: change them and
   the test says to bring the app's copy along (`PHYSICS_FINGERPRINT`).
-- **A page that isn't at rest says why** (`hkAppDraw._.restWhy`): the app shows the page itself then. Something new
-  that moves on the page without an animation the browser knows of (a timer redrawing a canvas) needs a reason there.
+- **A page that isn't at rest says why** (`hkAppDraw._.restWhy`): the app shows the page itself then. A card that
+  moves by script, with no animation the browser knows of (the radar's history), calls `hkAppDraw.moving(el, on)`
+  while it plays and when it stops. Anything shown above the page outside the view, the pane and the bar (on the
+  document's body: a notification's banner) is in no drawing, so it needs a reason there too (`hkNotify.up()`) and a
+  refusal in `hkPageSwipe.plain()`, and says when it has gone (`hk-note-gone`). The same holds outside the cards: the
+  Side Pane's slide after a landing is a tween of its own and says it moves.
 - **A write that changes nothing must not look like a change.** A change the drawing can't place in one card (the sky,
   the view host, the bar) is a whole drawing: ~270 ms of the Kitchen tablet's page, and the app shows the page itself
   till it is out. Code on a timer writes a style or a class only when it differs, and never sets a value and then

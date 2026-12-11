@@ -166,6 +166,57 @@ The app's copy is held to the page's by checks, so neither drifts without a fail
   Weather in its top band). Results: the Kitchen 0.1.33, every way to a page passing in 9 of 15 runs, the others
   the Sleep Screen's dark; the drawing 2.6% of pixels clearly different without the camera (text edges). The
   emulator 0.1.34: every way passing, 1.17%.
+- **2026-12-11, the Kitchen in daylight.** With the screen lit and the Sleep Screen only watching (`decided_by:
+  shadow` for the morning), `verify.py` and the app's drawing set beside the page's (`PAGES --ez on false`) found:
+  - the radar's street map empty: its tiles are another site's, and a picture read without asking that site taints
+    the canvas; it is loaded again asking (`crossOrigin`), and sent (`f5253f24`);
+  - the radar's history plays a frame a second by script, no animation the browser knows of: `hkAppDraw.moving(el,
+    on)` says so, and the card is read when it stops (`f5253f24`);
+  - a fade inside a card was never waited for: `document.getAnimations()` leaves out a shadow root's, so they are
+    asked too (`f5253f24`). That made the weather glyph's endless twinkle keep Home and Weather from rest: every swipe
+    began and ended with the page and the app changing places. A card's endless loop is drawn still again, as it was
+    before; a fade is waited for (`67623185`);
+  - **no card had ever been read again alone**: the flush copied its Sets with `[].slice.call`, always empty for a
+    Set, so a card's change waited for the next whole drawing. After the screensaver the app's Home had half its
+    cards in their loading state and the timer's countdown stood still. `Array.from` (`80e6a629`); the app counted
+    166 block updates in the first minutes after, 0 before. A card read alone is put in its page's coordinates (one
+    on the page beside came a page's width off);
+  - the tab bar's lit icon was the page before's: each tab's icon is a block, and a class on its tab changes only the
+    color it inherits. A class change, and a fade's end, mark the blocks inside changed (`80e6a629`);
+  - a card's 1 px dividers (the calendar's, the door rows') were missing and the washer card's screen-reader "1 of 2"
+    was drawn: at 0.95 a 1 px box is 0.95 px, and the walk drew and clipped only from 1 px. Any box the browser paints
+    is drawn, any overflow box clips, a CSS `clip` is read (`0764a871`);
+  - a calendar reminder's banner was under the app's drawing: it is on the document's body, in no drawing. While one
+    is up the page is shown (`notice`) and swipes by itself (`hkNotify.up()`, `hk-note-gone`).
+  The drawing beside the page after these: 2.9% of pixels clearly different without the camera (a countdown that
+  moved between the two shots, text edges).
+- **2026-12-11, fast swipes on the Kitchen** (the owner: "sometimes the page swipes and no content appears on the new
+  page, or the swipe stops half way through"). Screen recordings of a run of 14 flicks, each frame matched to the page
+  it shows (`screenrecord`, the app's log, the page's messages):
+  - after a landing the app held its drawing of the page beside till the page's drawing of where it landed was out
+    (~1.2 s, a landing's whole drawing ~740 ms): the Pages screen laid out for beside, Weather's cards blank and
+    filling. The page now says when it is there and painted (`landed`, two frames on), and is shown from then
+    (`2e563249`; app 0.1.35);
+  - a run of flicks handed back to the page before it had gone where the app landed showed the page it had left: a
+    flash back, a swipe begun from the wrong page, stopped part-way. The app's drawing stays up till the page is there
+    (or 500 ms) (app 0.1.35);
+  - a flick handed over toward a page the page's older state refused (the Pages screen settling: 'ground') was pulled
+    back as a swipe toward no page. The way a finger is handed over is the latest word (app 0.1.35);
+  - **every swipe the app moved stopped 138 px short**, held, and jumped when the page took over: the page parks its
+    neighbors further out than their places (`park`: 48 px and a tenth of the window), and the drawing read them from
+    their places. Each is read from where it is, the Side Pane beside from its place (`56fa04c1`);
+  - with blocks now kept across a landing, the Pages tiles came back without glyphs: pictures both sides let go while
+    a page was in no drawing were never sent again. A block is kept only with its pictures (`1487e21a`);
+  - Home's band under Pages and Weather: the Side Pane slides away after a landing by script, and a drawing made then
+    had it mid-way. The slide says it moves (`hkAppDraw.moving`), and no finger is handed over while the drawing is
+    known to be stale as a whole (`1487e21a`);
+  - text a pixel above or below the page's: Chrome's baseline is the font's ascent rounded in the page's own layout
+    pixels (1.5 a CSS pixel on the Kitchen), then scaled with its card. The page measures each font's baseline once
+    and sends each line's (`by`); the app draws it on a whole pixel (`ef4f9428`; app 0.1.35). Text regions that were
+    off by a pixel now match; what is left is the two rasterizers' anti-aliasing.
+  After: 8 of 8 flicks drawn by the app and landed, no frame held on a wrong or empty page, no jump, frames every
+  20 ms (the recording's own) with a few at 40-70 ms. `verify.py`: every way to a page passes but the idle return,
+  where `hkSaver.stop()` left the screensaver running (a real touch ends it and the app draws again within 2 s).
 - **iOS.** The same build is not worth porting before a measurement: in headless WebKit at an iPad's size a Flat look
   swipes at 60 fps with no late frames and a live sky at 48.8; the house's wall tablets are Android, and there is no
   swipe measured on an Apple device yet. The owner's iPad, with a real finger, decides it.
