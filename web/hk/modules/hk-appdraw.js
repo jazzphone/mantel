@@ -424,7 +424,7 @@
   // drawing kept, not read again -- a landing reads only what is new
   var memo = new WeakMap(), changed = new Set(), reused = 0;
   function newBlock(el, alpha, clip) {
-    var b = { el: el, id: idOf(el), alpha: alpha, clip: clip, items: [] };
+    var b = { el: el, id: idOf(el), alpha: alpha, clip: clip, items: [], dx: ctx.left };
     ctx.blocks.push(b);
     return b;
   }
@@ -481,7 +481,7 @@
       var m = memo.get(el), id = idOf(el);
       if (m && !changed.has(id) && m.alpha === alpha && Math.abs(m.box[0] - (r.left - ctx.left)) < 0.5 && Math.abs(m.box[1] - r.top) < 0.5 &&
           Math.abs(m.box[2] - r.width) < 0.5 && Math.abs(m.box[3] - r.height) < 0.5) {
-        m.b.pre = true; ctx.blocks.push(m.b); [].push.apply(ctx.roots, m.roots); reused++;
+        m.b.pre = true; m.b.dx = ctx.left; ctx.blocks.push(m.b); [].push.apply(ctx.roots, m.roots); reused++;
         return;
       }
       opened = ctx.cur = newBlock(el, alpha, clip);
@@ -591,12 +591,25 @@
   var blockOf = new WeakMap(); // a block's element -> its id
   var lastSent = new Map();    // block id -> what was sent last
   var observer = null;
-  function walkPage(el, left, extra) {
+  // `left`: where the page's element is now (a page beside waits parked further out than its place, hk-pageswipe.js
+  // park); `at`: its place, where the Side Pane beside it is -- each read from where it is, sent from its page's corner
+  function walkPage(el, left, extra, at) {
     ctx = { blocks: [], cur: null, roots: [], rest: null, left: left };
     ctx.rest = { el: el, id: idOf(el), alpha: 1, clip: null, items: [], rest: true };
     walk(el, 1, null);
-    (extra || []).forEach(function (x) { walk(x, 1, null); });
+    (extra || []).forEach(function (x) {
+      var n0 = ctx.rest.items.length;
+      ctx.left = at;
+      walk(x, 1, null);
+      ctx.left = left;
+      shift(ctx.rest.items.slice(n0), at - left);
+    });
     return ctx;
+  }
+  // (the X a page's element is moved to: the page beside, parked)
+  function placed(el, at) {
+    var m = /translateX\((-?[\d.]+)px\)/.exec(el.style.transform || '');
+    return m ? +m[1] : at;
   }
   function physics() {
     var P = PS(), D = window.hkDrag, n = (P && P._ && P._.NUMBERS) || {};
@@ -610,8 +623,9 @@
     var P = PS(), st = P && P.pages ? P.pages() : null, W = vw(), roots = [];
     var views = [];
     if (st) {
-      views.push({ rel: 0, el: st.el, at: 0, span: 0, path: location.pathname });
-      [-1, 1].forEach(function (d) { var N = st.nb[d]; if (N && N.real && N.el.isConnected) views.push({ rel: d, el: N.el, at: N.off, span: N.span, path: N.path }); });   // (off is signed: d * span)
+      views.push({ rel: 0, el: st.el, at: 0, dx: 0, span: 0, path: location.pathname });
+      // (off is signed: d * span)
+      [-1, 1].forEach(function (d) { var N = st.nb[d]; if (N && N.real && N.el.isConnected) views.push({ rel: d, el: N.el, at: N.off, dx: placed(N.el, N.off), span: N.span, path: N.path }); });
     }
     // the Side Pane: with the page it is beside (where its middle is); a pane waiting off the screen, beside the page
     // that brings it (hk-sidepane.js beside). Only the screen's own (mode dash): the screensaver's copy, in its fade as
@@ -623,12 +637,12 @@
         var pr = p.getBoundingClientRect(), mid = pr.left + pr.width / 2;
         return pr.width > 0 && getComputedStyle(p).display !== 'none' && mid >= v.at && mid < v.at + W;
       });
-      var c = walkPage(v.el, v.at, mine);
+      var dx = v.dx, c = walkPage(v.el, dx, mine, v.at);
       var blocks = [c.rest].concat(c.blocks);
-      blocks.forEach(function (b) { where.set(b.id, { rel: v.rel, b: b, dx: v.at }); if (!b.rest) blockOf.set(b.el, b.id); });
+      blocks.forEach(function (b) { where.set(b.id, { rel: v.rel, b: b, dx: b.rest ? dx : b.dx }); if (!b.rest) blockOf.set(b.el, b.id); });
       c.roots.forEach(function (x) { rootOf.set(x[0], x[1] ? x[1].id : ''); roots.push(x[0]); });
       var page = { rel: v.rel, at: Math.round(v.at), span: Math.round(v.span || 0), path: v.path, left: round(left),
-                   blocks: blocks.map(function (b) { var o = blockOut(b, v.at); lastSent.set(b.id, JSON.stringify(o)); return o; })
+                   blocks: blocks.map(function (b) { var o = blockOut(b, b.rest ? dx : b.dx); lastSent.set(b.id, JSON.stringify(o)); return o; })
                      .filter(function (b) { return b.items.length; }) };
       if (v.rel) { page.ok = P.plain(v.rel) || ''; page.bar = barShift(v.path); }
       var g = groundKey(v.path);
@@ -989,6 +1003,8 @@
   function send() {
     if (live) skyWatch();
     return extract().then(function (m) {
+      // (one begun before the screensaver came, read once it was up: kept till it lifts, as a flush under it is)
+      if (covered()) { held = true; whole = true; because('covered'); return; }
       post({ op: 'model', model: m }); lastState = '';
       inModel = new Set();
       if (m) {

@@ -236,6 +236,9 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         const tag = size + ' pages';
         await until(page, () => { const d = window.__drawn(); return d.models > 0 && d.state && d.state.rest && d.pages.length > 1 && d.pages[0].blocks > 0 &&
                                          !d.missing.length && d.state.swipe[1] === ''; }, null, 30000);
+        // (once the drawing is quiet: a whole drawing still to come takes a change with it)
+        const quiet = () => until(page, () => { const n = window.__draw.length, t = performance.now();
+          if (window.__qn !== n || window.hkAppDraw._.restWhy()) { window.__qn = n; window.__qt = t; return false; } return t - window.__qt > 700; }, null, 10000);
         let d = await page.evaluate(() => window.__drawn());
         say(d.hello && d.hello.v === 2 && d.hello.font === '/hk/fonts/SF-Pro.ttf', tag + ': the page says hello to the app, with its font', d.hello);
         say(d.pages.some((p) => p.rel === 0 && p.blocks > 2) && d.pages.some((p) => p.rel === 1 && p.path && p.blocks > 0) && d.texts > 5 && d.boxes > 2,
@@ -249,6 +252,11 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         say(d.state && d.state.swipe && d.state.swipe[1] === '' && next.ok === '', tag + ': the page beside it is one the app can swipe to', d.state);
         // a swipe: where the page would begin it, the app is asked, and the page moves nothing; landed, the page goes there
         const home = await page.evaluate(() => location.pathname);
+        // (each block of the page beside, where it is drawn: it lands there -- the page parks it further out, and the
+        // app's swipe stopped short by that gap, then jumped; 2026-12-11)
+        const xsOf = (rel) => { const m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === rel);
+                                const o = {}; (p ? p.blocks : []).forEach((b) => { if (b.w > 40 && b.w < 2000) o[b.id] = b.x; }); return o; };
+        const besideXs = await page.evaluate(xsOf, 1);
         // (where the page would begin its own swipe: on the page, off anything that keeps its own sideways swipe -- on a
         // phone, Home's middle is a row of its own)
         const x0 = Math.round(width * 0.6);
@@ -279,6 +287,9 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         const left = d.pages.find((p) => p.rel === -1);
         say(there && left && left.at < 0 && left.path === home && !d.stats.landing, tag + ': ...the page goes there, and draws again with the page it left on its left',
             { path: d.path, pages: d.pages, landing: d.stats.landing });
+        const hereXs = await page.evaluate(xsOf, 0), same = Object.keys(besideXs).filter((id) => id in hereXs);
+        const off = same.filter((id) => Math.abs(besideXs[id] - hereXs[id]) > 1.5).map((id) => [id, besideXs[id], hereXs[id]]);
+        say(same.length > 0 && !off.length, tag + ': ...each of its blocks where it was drawn beside', { same: same.length, off: off.slice(0, 4) });
         // (and says so once there and painted: the app shows the page till that drawing is out)
         const said = await page.evaluate((p) => window.__draw.some((m) => m.op === 'landed' && m.path === p), next.path);
         say(said, tag + ': ...and says it is there, painted (landed), before its drawing', { said });
@@ -290,13 +301,15 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         // under the screensaver nothing is drawn (the background changing under it: a whole drawing each time); when it
         // lifts, one drawing, and the page not at rest till it is out
         await until(page, () => { const d = window.__drawn(); return d.state && d.state.rest && d.path === location.pathname; }, null, 15000);
-        await page.evaluate(() => { window.__hkAsleep = true; window.dispatchEvent(new Event('hk-asleep')); });   // (the Sleep Screen's; blocked(): 'saver')
+        await quiet();
+        // (the screensaver up: blocked() 'saver'. Not __hkAsleep alone: the sky sets that from what it sees, and took it back)
+        await page.evaluate(() => { const S = window.hkSaver; window.__mzRun = S.running; S.running = () => true; window.dispatchEvent(new Event('hk-saver')); });
         const saver = await until(page, () => { const d = window.__drawn(); return d.state && d.state.why === 'saver'; }, null, 15000);
         const under = await page.evaluate(() => { window.__drawMark = window.__draw.length; return window.__drawn().models; });
         await page.evaluate(() => { const el = document.getElementById('hk-sky'); el.setAttribute('class', (el.getAttribute('class') || '') + ' mz-under'); });
         const held = await until(page, () => window.hkAppDraw.stats().held, null, 15000);
         const drewUnder = (await page.evaluate(() => window.__drawn().models)) - under;
-        await page.evaluate(() => { window.__hkAsleep = false; window.dispatchEvent(new Event('hk-asleep')); });
+        await page.evaluate(() => { window.hkSaver.running = window.__mzRun; window.dispatchEvent(new Event('hk-saver')); });
         const lifted = await until(page, () => { const d = window.__drawn(); return d.state && d.state.rest && !window.hkAppDraw.stats().held; }, null, 20000);
         const after = await page.evaluate(() => window.__draw.slice(window.__drawMark).filter((m) => m.op === 'model' || (m.op === 'state' && m.rest)).map((m) => m.op));
         say(saver && held && drewUnder === 0 && lifted && after[0] === 'model', tag + ': under the screensaver nothing is drawn; lifted, one drawing before it rests',
@@ -426,6 +439,7 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         say(late && lateIn, tag + ': a block empty when drawn is read again a moment on', { late, lateIn });
         // a card that changes is read again alone, and sent as that block (the app had only whole drawings: a Set copied
         // with [].slice.call is empty)
+        await quiet();
         const alone = await page.evaluate(async () => {
           const A = window.hkAppDraw, m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 0);
           const b = p && p.blocks.find((q) => !A._.rest(q.id) && q.w > 60 && q.h > 40);
@@ -475,6 +489,7 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         const noteGone = noteShown && await until(page, () => { const d = window.__drawn(); return !window.hkNotify.up() && d.state && d.state.why !== 'notice'; }, null, 8000);
         say(noteShown && noteGone, tag + ': a notification\'s banner: the page shown and swiped by itself till it has gone', { note, noteShown, noteGone });
         // ...one on the page beside too, in that page's coordinates, as a whole drawing has it (it came a page's width off)
+        await quiet();
         const beside = await page.evaluate(async () => {
           const A = window.hkAppDraw, m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 1);
           const b = p && p.blocks.find((q) => !A._.rest(q.id) && q.w > 60 && q.h > 40 && q.items.some((i) => i.k === 'box'));
@@ -548,6 +563,7 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         const faded = fade && await until(page, (c) => (window.hkAppDraw.stats().why.settled || 0) > c.n, fade, 8000);
         say(fade && faded, tag + ': what fades as a whole drawing is read is read again when it ends', { fade, faded });
         // a card moving by script (the radar playing): the page shown while it moves, its block read when it stops
+        await quiet();
         const mover = await page.evaluate(() => {
           const m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 0);
           const b = p && p.blocks.find((q) => !window.hkAppDraw._.rest(q.id) && q.w > 60 && q.h > 40);
