@@ -583,8 +583,9 @@
       [-1, 1].forEach(function (d) { var N = st.nb[d]; if (N && N.real && N.el.isConnected) views.push({ rel: d, el: N.el, at: N.off, span: N.span, path: N.path }); });   // (off is signed: d * span)
     }
     // the Side Pane: with the page it is beside (where its middle is); a pane waiting off the screen, beside the page
-    // that brings it (hk-sidepane.js beside)
-    var panes = deepAll(document.body, function (e) { return e.tagName === 'HK-SIDE-PANE'; }, []);
+    // that brings it (hk-sidepane.js beside). Only the screen's own (mode dash): the screensaver's copy, in its fade as
+    // it lifts, came in this drawing too, and stayed in the app's under the page's band when the saver let it go
+    var panes = deepAll(document.body, function (e) { return e.tagName === 'HK-SIDE-PANE' && e.getAttribute('mode') === 'dash'; }, []);
     var pages = views.map(function (v) {
       var r = v.el.getBoundingClientRect(), left = r.left;
       var mine = panes.filter(function (p) {

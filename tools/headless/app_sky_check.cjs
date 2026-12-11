@@ -336,6 +336,22 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
           return { waitsLong, waitsShort };
         });
         say(anim && !anim.waitsLong && anim.waitsShort, tag + ': a card in a long animation is read at once; one about to end is waited for', anim);
+        // the screensaver's copy of the Side Pane (still there in its fade as it lifts) is no part of the page's drawing
+        const saverPane = await page.evaluate(async () => {
+          const SP = window.hkSidePane, kind = SP && SP.ORDER && SP.ORDER.find((k) => SP.section(k, 'less', { w: 300, h: 200 }));
+          if (!kind) return null;
+          const el = SP.section(kind, 'less', { w: 300, h: 200 });
+          el.style.cssText = 'position:fixed;left:40px;top:120px;width:300px;height:200px;z-index:5';
+          document.body.appendChild(el);
+          el.setAttribute('mode', 'saver');
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const drawn = ((el.shadowRoot && el.shadowRoot.textContent) || '').trim().length;
+          const m = await window.hkAppDraw._.extract();
+          const inside = m.pages.find((q) => q.rel === 0).blocks.filter((b) => b.x >= 30 && b.y >= 110 && b.x + b.w <= 350 && b.y + b.h <= 330 && !b.rest);
+          el.remove();
+          return { kind, drawn, inside: inside.length };
+        });
+        say(saverPane && saverPane.drawn > 0 && saverPane.inside === 0, tag + ': the screensaver\'s Side Pane is not drawn with the page', saverPane);
         await shot(page, 'app-pages');
         say(!errors.length, tag + ': no page errors', errors.slice(0, 3));
         await ctx.close();
