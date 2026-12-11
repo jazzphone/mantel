@@ -733,9 +733,12 @@
     changed.delete(id);
     var r0 = b.el.getBoundingClientRect(), m0 = memo.get(b.el);
     var rootsAll = new Set((m0 ? m0.roots.map(function (x) { return x[0]; }) : []).concat(ctx.roots.map(function (x) { return x[0]; })));
-    memo.set(b.el, { b: fresh, alpha: b.alpha, box: [r0.left - w.dx, r0.top, r0.width, r0.height], roots: [].slice.call(rootsAll).map(function (rt) { return [rt, fresh]; }) });
+    memo.set(b.el, { b: fresh, alpha: b.alpha, box: [r0.left - w.dx, r0.top, r0.width, r0.height], roots: Array.from(rootsAll).map(function (rt) { return [rt, fresh]; }) });
     var roots = ctx.roots;
     return Promise.all(pending.map(function (p) { return p.p; })).then(function () {
+      // (into its page's coordinates, as a whole drawing's blockOut and a text's retext put them: a block of the page beside
+      // was sent a page's width off)
+      shift(fresh.items, w.dx);
       w.b = fresh;
       sweep();
       roots.forEach(function (x) { if (!rootOf.has(x[0])) { rootOf.set(x[0], id); if (observer) observer.observe(x[0], OPTS); } });
@@ -850,11 +853,28 @@
 
   // ------------------------------------------------------------ what changes
   var OPTS = { subtree: true, childList: true, characterData: true, attributes: true };
-  var dirty = new Set(), textDirty = new Set(), whole = false, timer = 0, busy = false, why = {};
+  var dirty = new Set(), textDirty = new Set(), whole = false, timer = 0, busy = false, why = {}, waited = false;
   function because(k) { why[k] = (why[k] || 0) + 1; }
+  // THE BLOCKS INSIDE AN ELEMENT whose class changed (or whose fade ended): what it gives them by inheritance
+  // (a color, a custom property) changes nothing in them the walk would notice -- each tab's icon is a block, and the
+  // whole drawing kept each icon as it was drawn, the page before's lit (the Kitchen's tablet, 2026-12-11)
+  function blocksIn(el, out) {
+    where.forEach(function (w, id) {
+      for (var n = w.b.el; n && n !== document; n = n.parentNode || n.host) { if (n === el) { out.add(id); return; } }
+    });
+    return out;
+  }
   function watch(H, roots) {
     if (observer) observer.disconnect();
     observer = new MutationObserver(function (list) {
+      var styled = new Set();
+      // (a class: a style attribute is where a swipe moves the view, every frame -- every block read again at each landing)
+      list.forEach(function (m) { if (m.type === 'attributes' && m.attributeName === 'class' && m.target.nodeType === 1) styled.add(m.target); });
+      if (styled.size) {
+        var inside = new Set();
+        styled.forEach(function (el) { blocksIn(el, inside); });
+        inside.forEach(function (id) { changed.add(id); dirty.add(id); });
+      }
       list.forEach(function (m) {
         // the block it is in: up through elements and shadow hosts; none (a page's own, the view host): the whole screen
         /** @type {any} */
@@ -927,11 +947,16 @@
       return;
     }
     // (a block a card moves by script is read when it stops: setMoving)
+    // (Array.from: [].slice.call of a Set is always empty -- no block was ever read again alone, only in whole drawings,
+    // and the app's drawing kept a card's loading state till the next one, 2026-12-11)
     var still = moverEls().map(blockUp).filter(Boolean);
-    var ids = [].slice.call(dirty).filter(function (id) { return still.indexOf(id) < 0; }), wait = settling(ids);
-    if (wait) { busy = false; wait.then(function () { soon(0); }); return; }
+    var ids = Array.from(dirty).filter(function (id) { return still.indexOf(id) < 0; });
+    // (waited for once: a card whose animations come again as fast as they end was never read)
+    var wait = waited ? null : settling(ids);
+    if (wait) { busy = false; waited = true; wait.then(function () { soon(0); }); return; }
+    waited = false;
     dirty.clear();
-    var tes = [].slice.call(textDirty); textDirty.clear();
+    var tes = Array.from(textDirty); textDirty.clear();
     var patched = new Map();
     tes.forEach(function (te) {
       var rec = txtOf.get(te), id = rec && rec.id;
@@ -994,12 +1019,13 @@
       if (id && !where.has(id)) return;
       ends.push(an.finished);
       if (id) ids.add(id); else any = true;
+      blocksIn(el, ids);
     });
     if (!ends.length) return;
     Promise.race([Promise.all(ends).catch(function () { /* canceled */ }), new Promise(function (r) { setTimeout(r, 1500); })]).then(function () {
       if (!live) return;
       because('settled');
-      ids.forEach(function (id) { dirty.add(id); });
+      ids.forEach(function (id) { changed.add(id); dirty.add(id); });
       if (any) whole = true;
       soon(0);
     });

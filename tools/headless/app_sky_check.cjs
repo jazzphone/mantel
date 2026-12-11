@@ -413,13 +413,75 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
           const b = p && p.blocks.find((q) => !window.hkAppDraw._.rest(q.id) && q.items.length);
           if (!b) return null;
           window.hkAppDraw._.inModel().delete(b.id);
-          const n = window.hkAppDraw.stats().why['empty again'] || 0;
+          const w = window.hkAppDraw.stats().why, n = w['empty again'] || 0, nb = w['new block'] || 0;
           window.hkAppDraw._.emptyAgain();
-          return { n };
+          return { n, nb };
         });
-        // (read, filled, it comes in a whole drawing: the case of a block the app's drawing lacks, above)
-        const lateIn = late && await until(page, (c) => (window.hkAppDraw.stats().why['empty again'] || 0) > c.n, late, 8000);
+        // (read, filled, it comes in a whole drawing: the case of a block the app's drawing lacks, above. A read of that
+        // card for another reason may find it first: 'new block')
+        const lateIn = late && await until(page, (c) => { const w = window.hkAppDraw.stats().why; return (w['empty again'] || 0) > c.n || (w['new block'] || 0) > c.nb; }, late, 8000);
         say(late && lateIn, tag + ': a block empty when drawn is read again a moment on', { late, lateIn });
+        // a card that changes is read again alone, and sent as that block (the app had only whole drawings: a Set copied
+        // with [].slice.call is empty)
+        const alone = await page.evaluate(async () => {
+          const A = window.hkAppDraw, m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 0);
+          const b = p && p.blocks.find((q) => !A._.rest(q.id) && q.w > 60 && q.h > 40);
+          const host = b && A._.blockEl(b.id), root = host && host.shadowRoot;
+          if (!root) return null;
+          const n = window.__draw.filter((x) => x.op === 'block' && x.block.id === b.id).length;
+          const sp = document.createElement('span');
+          sp.textContent = 'mz alone';
+          sp.style.cssText = 'position:absolute;left:8px;top:8px;color:#fff';
+          root.appendChild(sp);
+          return { id: b.id, n, sp: true };
+        });
+        const sentAlone = alone && await until(page, (c) => window.__draw.filter((x) => x.op === 'block' && x.block.id === c.id).length > c.n, alone, 8000);
+        await page.evaluate((c) => { const h = c && window.hkAppDraw._.blockEl(c.id); const sp = h && [...h.shadowRoot.querySelectorAll('span')].find((e) => e.textContent === 'mz alone');
+          if (sp) sp.remove(); }, alone);
+        say(alone && sentAlone, tag + ': a card that changes is read again alone and sent as its block', { alone, sentAlone });
+        // ...one on the page beside too, in that page's coordinates, as a whole drawing has it (it came a page's width off)
+        const beside = await page.evaluate(async () => {
+          const A = window.hkAppDraw, m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 1);
+          const b = p && p.blocks.find((q) => !A._.rest(q.id) && q.w > 60 && q.h > 40 && q.items.some((i) => i.k === 'box'));
+          const host = b && A._.blockEl(b.id), root = host && host.shadowRoot;
+          if (!root) return null;
+          const n = window.__draw.length;
+          const sp = document.createElement('span');
+          sp.textContent = 'mz beside';
+          sp.style.cssText = 'position:absolute;left:8px;top:8px;color:#fff';
+          root.appendChild(sp);
+          const t0 = performance.now();
+          let got = null;
+          while (!got && performance.now() - t0 < 6000) {
+            await new Promise((r) => setTimeout(r, 100));
+            got = window.__draw.slice(n).filter((x) => x.op === 'block' && x.block.id === b.id).pop() || null;
+          }
+          sp.remove();
+          const box0 = b.items.find((i) => i.k === 'box'), box1 = got && got.block.items.find((i) => i.k === 'box');
+          return { id: b.id, at: p.at, was: box0 && box0.x, now: box1 && box1.x };
+        });
+        say(beside && beside.now != null && Math.abs(beside.now - beside.was) < 2, tag + ': ...and one on the page beside in its page\'s coordinates', beside);
+        // a class on a tab (the page landed on) changes the color its icon inherits: the icon's block is read again, not kept
+        const tabCls = await page.evaluate(() => {
+          const A = window.hkAppDraw, bar = document.getElementById('hk-tabbar'), r = bar && bar.shadowRoot, tab = r && r.querySelector('.tab');
+          if (!tab) return null;
+          const m = window.__draw.filter((x) => x.op === 'model').pop().model;
+          const inTab = m.fixed.filter((b) => { const e = A._.blockEl(b.id); for (let n = e; n; n = n.parentNode || n.host) if (n === tab) return true; return false; });
+          if (!inTab.length) return { none: true };
+          const st = document.createElement('style'); st.id = 'mz-red'; st.textContent = '.tab.mz-red{color:rgb(255,0,0)!important;transition:none!important}';
+          r.appendChild(st);
+          tab.classList.add('mz-red');
+          return { gen: m.gen, ids: inTab.map((b) => b.id), pics: inTab.map((b) => JSON.stringify(b.items.map((i) => i.p || ''))) };
+        });
+        const recolored = tabCls && tabCls.ids && await until(page, (c) => {
+          const m = window.__draw.filter((x) => x.op === 'model').pop().model;
+          const blocks = window.__draw.filter((x) => x.op === 'block' && c.ids.indexOf(x.block.id) >= 0).map((x) => x.block);
+          const now = (m.gen > c.gen ? m.fixed.filter((b) => c.ids.indexOf(b.id) >= 0) : []).concat(blocks);
+          return now.some((b) => c.pics.indexOf(JSON.stringify(b.items.map((i) => i.p || ''))) < 0);
+        }, tabCls, 8000);
+        await page.evaluate(() => { const r = document.getElementById('hk-tabbar').shadowRoot; r.querySelector('.tab').classList.remove('mz-red'); const st = r.getElementById('mz-red');
+          if (st) st.remove(); });
+        say(tabCls && tabCls.ids && recolored, tag + ': a class on a tab: the icon inside it drawn again in the color it now inherits', { tabCls, recolored });
         // another site's picture the page may not read (the radar's street map): loaded again asking that site, and sent
         const foreign = await page.evaluate(async () => {
           const m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 0);
