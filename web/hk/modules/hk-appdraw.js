@@ -488,6 +488,8 @@
         if (tag === 'img' && el.complete && el.naturalWidth) {
           var u = el.currentSrc || el.src;
           out.push(withClip(picture(el, r, a, u, !/\.svg|svg\+xml/.test(u), filter), clip));
+        } else if (tag === 'img') {
+          loadWatch(el);
         } else if (tag === 'canvas') {
           // (a canvas drawn by script changes with no change to the page: its picture is read each time its block is)
           out.push(withClip(picture(el, r, a, 'canvas' + idOf(el) + ':' + (++nextId), true, filter), clip));
@@ -753,8 +755,48 @@
   // (a block the app's drawing hasn't got -- empty when it was drawn, a clock's face mounted after the screensaver lifted
   // -- has nowhere to go in the app: a whole drawing instead, else it stayed missing till the next one, a minute on)
   var inModel = new Set();
+  // A PICTURE STILL LOADING when its block was read (a camera's, as the page comes back) is no change to the page when it
+  // has: its block is read again then -- the app's drawing kept a black box where the camera was
+  var loading = new WeakSet();
+  function loadWatch(img) {
+    if (loading.has(img)) return;
+    loading.add(img);
+    img.addEventListener('load', loaded, { once: true });
+  }
+  function loaded(e) {
+    loading.delete(e.target);
+    if (!live) return;
+    var n = e.target, id = null;
+    while (n && n !== document) {
+      if (n.nodeType === 1 && blockOf.has(n)) { id = blockOf.get(n); break; }
+      n = n.parentNode || n.host;
+    }
+    because('loaded');
+    if (id) dirty.add(id); else whole = true;
+    soon();
+  }
+  // A BLOCK EMPTY WHEN DRAWN, read again a moment on and once more later: what fills it may come where nothing watches
+  // (a clock's face in a card's shadow root made after the walk, as the screensaver lifts), and the app's drawing went
+  // without the clock till the next whole one. Filled, it comes in a whole drawing (sendBlock); still empty, nothing
+  var emptyT = 0, EMPTY_AGAIN = [700, 2500];
+  function emptyAgain() {
+    clearTimeout(emptyT);
+    var k = 0;
+    var go = function () {
+      emptyT = 0;
+      if (!live || whole) return;
+      var ids = [];
+      where.forEach(function (w, id) { if (w.rel === 0 && !w.b.rest && !inModel.has(id)) ids.push(id); });
+      if (!ids.length) return;
+      because('empty again');
+      ids.forEach(function (id) { dirty.add(id); });
+      soon();
+      if (++k < EMPTY_AGAIN.length) emptyT = setTimeout(go, EMPTY_AGAIN[k]);
+    };
+    emptyT = setTimeout(go, EMPTY_AGAIN[0]);
+  }
   function sendBlock(id, w, pr) {
-    if (!inModel.has(id)) { whole = true; because('new block'); soon(0); return; }
+    if (!inModel.has(id)) { if (w.b.items.length) { whole = true; because('new block'); soon(0); } return; }
     var out = Object.assign({ id: id }, bounds(w.b.items), { items: w.b.items }), key = JSON.stringify(out);
     if (lastSent.get(id) === key) return;
     lastSent.set(id, key);
@@ -868,6 +910,7 @@
       if (m) {
         m.pages.forEach(function (p) { p.blocks.forEach(function (b) { inModel.add(b.id); }); });
         (m.fixed || []).forEach(function (b) { inModel.add(b.id); });
+        emptyAgain();
       }
       if (m && m.path === location.pathname) landing = false;
       return m;
@@ -997,6 +1040,7 @@
     window.removeEventListener('scroll', onScroll, { capture: true });
     if (skyObs) { skyObs.disconnect(); skyObs = null; }
     skyEl = null;
+    clearTimeout(emptyT); emptyT = 0;
     if (observer) observer.disconnect();
     observer = null;
     clearTimeout(timer); clearTimeout(stateT); clearTimeout(scrollT); timer = 0;
@@ -1061,7 +1105,8 @@
                state: lastState ? JSON.parse(lastState) : null };
     },
     _: { color: color, hex: hex, shadows: shadows, radii: radii, gradient: gradient, bounds: bounds, extract: extract, restWhy: restWhy,
-         reblock: reblock, settling: settling, drawn: drawn, inModel: function () { return inModel; },
+         reblock: reblock, settling: settling, drawn: drawn, emptyAgain: emptyAgain,
+         rest: function (id) { var w = where.get(id); return !!(w && w.b.rest); }, inModel: function () { return inModel; },
          blockEl: function (id) { var w = where.get(id); return w ? w.b.el : null; } }
   };
   var HS = window.hkSettings;

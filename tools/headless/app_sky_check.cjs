@@ -87,6 +87,9 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         // (the readers, in the page from the start: its CSP refuses a string to evaluate, so a wait on one never waited)
         await ctx.addInitScript({ content: 'window.__state = ' + state + ';\nwindow.__drawn = ' + drawn + ';' });
         const page = await ctx.newPage();
+        // (a picture that takes a while: loaded after its block was read)
+        const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64');
+        await page.route('**/mz-slow-picture.png', (r) => setTimeout(() => r.fulfill({ status: 200, contentType: 'image/png', body: PNG }), 4000));
         const errors = []; page.on('pageerror', (e) => { if (!/^ResizeObserver loop/.test(e.message)) errors.push(e.message); });
         await page.goto(input.origin + '/' + (screen || input.screen) + '/home?hk_tablet=' + tablet);
         await page.waitForFunction(() => window.__mantelReady === true && !!window.hkSky && !!window.hkGlass, null, { timeout: 30000 });
@@ -336,6 +339,37 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
           return { waitsLong, waitsShort };
         });
         say(anim && !anim.waitsLong && anim.waitsShort, tag + ': a card in a long animation is read at once; one about to end is waited for', anim);
+        // a picture still loading when its block was read: read again once it has (its load is no change to the page)
+        const slowPic = await page.evaluate(async () => {
+          const m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 0);
+          const b = p && p.blocks.find((q) => !window.hkAppDraw._.rest(q.id) && q.w > 60 && q.h > 40);
+          const host = b && window.hkAppDraw._.blockEl(b.id);
+          const el = host && (host.shadowRoot ? host.shadowRoot.querySelector('div') || host.shadowRoot : host);
+          if (!el) return null;
+          const img = document.createElement('img');
+          img.style.cssText = 'position:absolute;left:4px;top:4px;width:24px;height:24px';
+          img.src = '/mz-slow-picture.png';
+          el.appendChild(img);
+          const loaded = window.hkAppDraw.stats().why.loaded || 0;
+          await window.hkAppDraw._.reblock(b.id);         // (read now, while it loads)
+          return { id: b.id, loaded };
+        });
+        // (its block read again on its load: the count, as a whole drawing for another reason, the sky's, may draw it first)
+        const gotPic = slowPic && await until(page, (c) => (window.hkAppDraw.stats().why.loaded || 0) > c.loaded, slowPic, 12000);
+        say(slowPic && gotPic, tag + ': a picture that loads after its block was read: its block read again', { slowPic, gotPic });
+        // a block empty when drawn, filled where nothing watches: read again a moment on, in a whole drawing
+        const late = await page.evaluate(() => {
+          const m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 0);
+          const b = p && p.blocks.find((q) => !window.hkAppDraw._.rest(q.id) && q.items.length);
+          if (!b) return null;
+          window.hkAppDraw._.inModel().delete(b.id);
+          const n = window.hkAppDraw.stats().why['empty again'] || 0;
+          window.hkAppDraw._.emptyAgain();
+          return { n };
+        });
+        // (read, filled, it comes in a whole drawing: the case of a block the app's drawing lacks, above)
+        const lateIn = late && await until(page, (c) => (window.hkAppDraw.stats().why['empty again'] || 0) > c.n, late, 8000);
+        say(late && lateIn, tag + ': a block empty when drawn is read again a moment on', { late, lateIn });
         // the screensaver's copy of the Side Pane (still there in its fade as it lifts) is no part of the page's drawing
         const saverPane = await page.evaluate(async () => {
           const SP = window.hkSidePane, kind = SP && SP.ORDER && SP.ORDER.find((k) => SP.section(k, 'less', { w: 300, h: 200 }));
