@@ -321,6 +321,21 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         const whole = card && await until(page, (c) => window.__draw.filter((x) => x.op === 'model').length > c.n &&
           (window.hkAppDraw.stats().why['new block'] || 0) > c.nb, card, 15000);
         say(card && whole, tag + ': a block the app\'s drawing lacks, read again, comes in a whole drawing', { card, whole });
+        // a card changed while a long animation runs in it (a timer's progress) is read where it is, not when it ends; one
+        // about to end is waited for
+        const anim = await page.evaluate(() => {
+          const m = window.__draw.filter((x) => x.op === 'model').pop().model, p = m.pages.find((q) => q.rel === 0), b = p && p.blocks[0];
+          const A = window.hkAppDraw._, el = b && A.blockEl(b.id);
+          if (!el || !el.animate) return null;
+          const long = el.animate([{ opacity: 1 }, { opacity: 0.999 }], { duration: 60000 });
+          const waitsLong = !!A.settling([b.id]);
+          long.cancel();
+          const short = el.animate([{ opacity: 1 }, { opacity: 0.999 }], { duration: 400 });
+          const waitsShort = !!A.settling([b.id]);
+          short.cancel();
+          return { waitsLong, waitsShort };
+        });
+        say(anim && !anim.waitsLong && anim.waitsShort, tag + ': a card in a long animation is read at once; one about to end is waited for', anim);
         await shot(page, 'app-pages');
         say(!errors.length, tag + ': no page errors', errors.slice(0, 3));
         await ctx.close();

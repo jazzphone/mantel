@@ -802,10 +802,19 @@
     ids.forEach(function (id) {
       var w = where.get(id), el = w && w.b.el;
       if (!el || !el.getAnimations) return;
-      try { el.getAnimations({ subtree: true }).forEach(function (an) { if (finite(an)) anims.push(an.finished); }); } catch (e) { /* none */ }
+      try { el.getAnimations({ subtree: true }).forEach(function (an) { if (finite(an) && endsSoon(an)) anims.push(an.finished); }); } catch (e) { /* none */ }
     });
     if (!anims.length) return null;
     return Promise.race([Promise.all(anims).catch(function () { /* canceled */ }), new Promise(function (r) { setTimeout(r, 1500); })]);
+  }
+  // (only one about to end: a timer's progress runs the whole countdown, and waiting for it, the card was never read
+  // again while a timer ran -- its drawing in the app stood still, and the wait came round each second, ~16 ms of the
+  // Kitchen tablet's page each time. A long one is read where it is)
+  var SETTLE_MS = 1200;
+  function endsSoon(an) {
+    var t = an.effect && an.effect.getComputedTiming ? an.effect.getComputedTiming() : null;
+    var left = t ? Number(t.endTime) - Number(t.localTime || 0) : Infinity;
+    return isFinite(left) && left <= SETTLE_MS;
   }
   function finite(an) {
     var t = an.effect && an.effect.getComputedTiming ? an.effect.getComputedTiming() : null;
@@ -1041,7 +1050,9 @@
                flushMs: Math.round(flushMs), flushes: flushes, held: held, landing: landing, texts: texts, reused: reused, unread: unread, lastMs: model && model.ms,
                state: lastState ? JSON.parse(lastState) : null };
     },
-    _: { color: color, hex: hex, shadows: shadows, radii: radii, gradient: gradient, bounds: bounds, extract: extract, restWhy: restWhy, reblock: reblock, inModel: function () { return inModel; } }
+    _: { color: color, hex: hex, shadows: shadows, radii: radii, gradient: gradient, bounds: bounds, extract: extract, restWhy: restWhy,
+         reblock: reblock, settling: settling, inModel: function () { return inModel; },
+         blockEl: function (id) { var w = where.get(id); return w ? w.b.el : null; } }
   };
   var HS = window.hkSettings;
   if (HS && HS.onChange) HS.onChange(setting);
