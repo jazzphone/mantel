@@ -11,7 +11,30 @@ function bridge() {
     platform: 'android', notifications: false, drawn() {},
     status: () => Promise.resolve('{}'), command: () => Promise.resolve('{"ok":true}'),
     sky: (op, data) => { window.__skyOps.push([op, data == null ? null : JSON.parse(JSON.stringify(data))]); return Promise.resolve(true); },
+    // PAGES DRAWN BY THE APP (phase 41, hk-appdraw.js): what the page hands over, kept (window.__draw); started on hello,
+    // as the app starts it
+    pages: (json) => {
+      const m = JSON.parse(json);
+      (window.__draw = window.__draw || []).push(m);
+      if (m.op === 'hello') setTimeout(() => window.hkAppDraw.app('start'), 0);
+    },
   });
+}
+// THE PAGE'S DRAWING, as the app has it: the last model, every picture sent, the last state, what was claimed
+function drawn() {
+  const d = window.__draw || [], pics = {};
+  d.forEach((m) => { Object.assign(pics, (m.model || m).pics || {}); });
+  const models = d.filter((m) => m.op === 'model'), m = models.length ? models[models.length - 1].model : null;
+  const items = m ? [].concat(...m.pages.map((p) => [].concat(...p.blocks.map((b) => b.items)))) : [];
+  const fixed = m ? [].concat(...m.fixed.map((b) => b.items)) : [];
+  const missing = items.concat(fixed).filter((it) => it.p && !(it.p in pics)).map((it) => it.p);
+  const states = d.filter((x) => x.op === 'state');
+  return { hello: d.find((x) => x.op === 'hello') || null, models: models.length, path: m && m.path,
+           pages: m ? m.pages.map((p) => ({ rel: p.rel, at: p.at, path: p.path, blocks: p.blocks.length, ok: p.ok, bg: p.bg })) : [],
+           texts: items.filter((it) => it.k === 'text').length, boxes: items.filter((it) => it.k === 'box').length,
+           pics: items.filter((it) => it.k === 'pic').length, missing, fixed: fixed.length, hl: m ? m.hl : null, sky: m && m.sky,
+           physics: m && m.physics, state: states.length ? states[states.length - 1] : null,
+           claims: d.filter((x) => x.op === 'claim'), sent: Object.keys(pics), blocksSent: d.filter((x) => x.op === 'block').length, stats: window.hkAppDraw && window.hkAppDraw.stats() };
 }
 
 // what the page shows of it now
@@ -61,6 +84,8 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         await ctx.addCookies([{ name: 'mantel_session', value: input.cookie, url: input.origin }]);
         await ctx.route('**/*', (r) => new URL(r.request().url()).origin === input.origin ? r.continue() : r.abort());
         if (withBridge) await ctx.addInitScript(bridge);
+        // (the readers, in the page from the start: its CSP refuses a string to evaluate, so a wait on one never waited)
+        await ctx.addInitScript({ content: 'window.__state = ' + state + ';\nwindow.__drawn = ' + drawn + ';' });
         const page = await ctx.newPage();
         const errors = []; page.on('pageerror', (e) => { if (!/^ResizeObserver loop/.test(e.message)) errors.push(e.message); });
         await page.goto(input.origin + '/' + (screen || input.screen) + '/home?hk_tablet=' + tablet);
@@ -81,9 +106,8 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         const played = await until(page, () => window.hkSkyHandover.status().state === 'playing', null, 40000);
         // (the glass and the tab bar take the frost picture a few frames after it plays: waited for on the page, not a
         // clock -- 800 ms read the bar bare under a full run's load, twice, 2026-11-25)
-        await until(page, '(() => { const s = (' + state + ')(); return !!(s.bar && s.bar.pic && s.layers.length && s.layers.every((L) => L.pic)); })()',
-                    null, 15000);
-        let s = await page.evaluate(state);
+        await until(page, () => { const s = window.__state(); return !!(s.bar && s.bar.pic && s.layers.length && s.layers.every((L) => L.pic)); }, null, 15000);
+        let s = await page.evaluate(() => window.__state());
         say(played && s.status.busy, tag + ': pouring rain is handed over (busy: ' + (s.status && s.status.busy) + ')', s.status);
         const ops = s.ops.join(' ');
         say(/^switch .*begin( sheet)+ play shown$/.test(ops), tag + ': the app is told the setting, then begin, the sheets, play, shown', ops);
@@ -106,7 +130,7 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         await until(page, () => { const deep = (r) => [...r.querySelectorAll('*')].flatMap((e) => [e, ...(e.shadowRoot ? deep(e.shadowRoot) : [])]);
                                   return deep(document).some((e) => e.matches && e.matches('.hkd.open .sheet')); }, null, 10000);
         await sleep(600);
-        s = await page.evaluate(state);
+        s = await page.evaluate(() => window.__state());
         say(s.sheet && !s.sheet.live && s.sheet.pic && s.sheet.att === 'fixed' && s.sheet.tf === 'none', tag + ': a sheet wears the picture under its plate, no blur',
             { sheet: s.sheet, state: s.status.state, why: s.status.why, ops: s.ops.slice(-3) });
         await shot(page, 'app-sky-sheet');
@@ -130,7 +154,7 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
             tag + ': through a swipe the picture stays in line, and is fixed to the screen again after', swipe);
         // SOMETHING ELSE ON THE PAGE MOVES (a washer spinning on the Laundry block): the page makes every frame anyway,
         // and has its sky back; still again, the app has it again
-        let before = (await page.evaluate(state)).ops.length;
+        let before = (await page.evaluate(() => window.__state())).ops.length;
         await page.evaluate(() => {
           const d = document.createElement('div'); d.id = 'spin';
           d.style.cssText = 'position:fixed;left:0;top:0;width:10px;height:10px;background:#fff;opacity:.01';
@@ -139,7 +163,7 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
           window.hkSkyHandover.again();
         });
         const moved = await until(page, () => window.hkSkyHandover.status().state === 'page moves', null, 30000);
-        s = await page.evaluate(state);
+        s = await page.evaluate(() => window.__state());
         // (ONE GLASS: the frost picture stays on while the page has the sky back -- all in, 2026-11-13)
         say(moved && s.ops.slice(before).indexOf('stop') >= 0 && !s.clipped && s.glass.frost && s.frostVar === '1',
             tag + ': something else moving on the page: the sky is the page\'s again, the glass still the frost picture',
@@ -154,14 +178,14 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         await page.evaluate(() => window.hkSkyHandover.again(true));
         await sleep(6000);
         await until(page, () => window.hkSkyHandover.status().state === 'playing', null, 30000);
-        s = await page.evaluate(state);
+        s = await page.evaluate(() => window.__state());
         say(s.status.state === 'playing' && s.clipped && s.glass.frost, tag + ': a clear day is the app\'s too', { state: s.status.state, busy: s.status.busy });
         await shot(page, 'app-sky-clear');
         await page.evaluate((c) => { window.hkSky._pin(Object.assign({}, c, { animations: false, cover: 0, wind: 0 })); }, CLEAR);
         await sleep(1500);
         await page.evaluate(() => window.hkSkyHandover.again(true));
         await until(page, () => { const t = window.hkSkyHandover.status(); return t.state === 'playing' && t.still === true && !t.baking; }, null, 30000);
-        s = await page.evaluate(state);
+        s = await page.evaluate(() => window.__state());
         say(s.status.state === 'playing' && s.status.still === true && s.clipped, tag + ': ...and a sky with nothing moving in it', { state: s.status.state, still: s.status.still });
         // THE GUARD: an animation the app can't play (here `translate`) keeps the sky the page's; gone again, the app's
         before = s.ops.length;
@@ -175,7 +199,7 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
           window.hkSkyHandover.again(true);
         }, CLEAR);
         const kept = await until(page, () => window.hkSkyHandover.status().state === 'page keeps', null, 30000);
-        s = await page.evaluate(state);
+        s = await page.evaluate(() => window.__state());
         say(kept && /translate/.test(s.status.cannot || '') && s.ops.slice(before).indexOf('stop') >= 0 && !s.clipped && s.glass.frost,
             tag + ': an animation the app can\'t play keeps the sky the page\'s (the glass still the frost picture)',
             { state: s.status.state, cannot: s.status.cannot, ops: s.ops.slice(before) });
@@ -201,6 +225,48 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         say(!errors.length, tag + ': no page errors', errors.slice(0, 3));
         await ctx.close();
       }
+      // ---- PAGES DRAWN BY THE APP (phase 41, hk-appdraw.js), on a Flat screen as the Kitchen's: each page its own ground
+      {
+        const { ctx, page, errors } = await open('loft', true, input.flat);
+        const tag = size + ' pages';
+        await until(page, () => { const d = window.__drawn(); return d.models > 0 && d.state && d.state.rest && d.pages.length > 1 && d.pages[0].blocks > 0 &&
+                                         !d.missing.length && d.state.swipe[1] === ''; }, null, 30000);
+        let d = await page.evaluate(() => window.__drawn());
+        say(d.hello && d.hello.v === 1 && d.hello.font === '/hk/fonts/SF-Pro.ttf', tag + ': the page says hello to the app, with its font', d.hello);
+        say(d.pages.some((p) => p.rel === 0 && p.blocks > 2) && d.pages.some((p) => p.rel === 1 && p.path && p.blocks > 0) && d.texts > 5 && d.boxes > 2,
+            tag + ': its drawing: the page shown and the page beside it, in blocks of boxes and text', { pages: d.pages, texts: d.texts, boxes: d.boxes, pics: d.pics });
+        say(!d.missing.length, tag + ': ...every picture it draws sent', d.missing.slice(0, 5));
+        say(d.fixed > 0 && d.hl && d.hl.to && d.hl.to[1], tag + ': ...the tab bar over them, its highlight and where it goes', d.hl);
+        const here = d.pages.find((p) => p.rel === 0), next = d.pages.find((p) => p.rel === 1);
+        say(here && next && here.bg && next.bg && here.bg !== next.bg && d.sky === here.bg && d.sent.indexOf(next.bg) >= 0,
+            tag + ': ...each page\'s own ground, pictured, the one beside it to fade into', { here: here && here.bg, next: next && next.bg, sky: d.sky });
+        say(d.physics && d.physics.START === 10 && d.physics.OMEGA === 0.028 && d.physics.TURN === 0.2, tag + ': ...and the swipe\'s numbers', d.physics);
+        say(d.state && d.state.swipe && d.state.swipe[1] === '' && next.ok === '', tag + ': the page beside it is one the app can swipe to', d.state);
+        // a swipe: where the page would begin it, the app is asked, and the page moves nothing; landed, the page goes there
+        const home = await page.evaluate(() => location.pathname);
+        const x0 = Math.round(width * 0.6), y0 = Math.round(height * 0.5);
+        await page.mouse.move(x0, y0);
+        await page.mouse.down();
+        for (let i = 1; i <= 6; i++) await page.mouse.move(x0 - i * 12, y0);
+        d = await page.evaluate(() => window.__drawn());
+        const still = await page.evaluate(() => { const P = window.hkPageSwipe._.state(); return !P.G && !P.A; });
+        await page.mouse.up();
+        say(d.claims.length === 1 && d.claims[0].dir === 1 && still, tag + ': a swipe is handed to the app, the page moving nothing', { claims: d.claims, still });
+        say(await page.evaluate((p) => window.hkAppDraw.app('landed', 1, p), next.path) === 'ok', tag + ': the app lands it');
+        const there = await until(page, (was) => { const d = window.__drawn(); return location.pathname !== was && d.path === location.pathname &&
+                                                     d.state && d.state.path === location.pathname; }, home, 15000);
+        d = await page.evaluate(() => window.__drawn());
+        const left = d.pages.find((p) => p.rel === -1);
+        say(there && left && left.at < 0 && left.path === home, tag + ': ...the page goes there, and draws again with the page it left on its left', { path: d.path, pages: d.pages });
+        console.log('INFO ' + tag + ': drawing ' + JSON.stringify({ lastMs: d.stats.lastMs, reused: d.stats.reused, unread: d.stats.unread, flushes: d.stats.flushes }));
+        // a run of flicks: the app lands on the page it drew, though the page beside this one is another -- as a tab tap would
+        const back = await page.evaluate((h) => window.hkAppDraw.app('landed', 1, h), home);
+        const gone = await until(page, (h) => location.pathname === h, home, 15000);
+        say(back === 'not that page' && gone, tag + ': a landing on a page that isn\'t beside it goes to the page the app drew', { back, at: await page.evaluate(() => location.pathname) });
+        await shot(page, 'app-pages');
+        say(!errors.length, tag + ': no page errors', errors.slice(0, 3));
+        await ctx.close();
+      }
       // ---- the Den: Sky Drawn by the App off -- nothing handed over, the app told so
       {
         const { ctx, page, errors } = await open('den', true);
@@ -209,7 +275,7 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         await sleep(1500);
         await page.evaluate(() => window.hkSkyHandover.again(true));
         await sleep(4000);
-        const s = await page.evaluate(state);
+        const s = await page.evaluate(() => window.__state());
         say(s.status.state === 'off' && s.ops.join(' ') === 'switch' && !s.clipped && !s.glass.frost, tag + ': setting off: nothing handed over, the app told so',
             { state: s.status.state, ops: s.ops });
         const sw = await page.evaluate(() => window.__skyOps[0]);
@@ -223,7 +289,7 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
         const tag = size + ' browser';
         await page.evaluate((s) => { window.hkSky._pin(s); }, RAIN);
         await sleep(2500);
-        const s = await page.evaluate(state);
+        const s = await page.evaluate(() => window.__state());
         say(s.status.state === 'off' && !s.styled && !s.clipped && !s.glass.frost, tag + ': no bridge: nothing of it runs', s.status);
         say(!errors.length, tag + ': no page errors', errors.slice(0, 3));
         await ctx.close();

@@ -462,7 +462,7 @@
       // line, `reload` when the host draws its kiosk app's own Reload rows, and `onRoom` for what else changes with its Room.
       tabCtx(tid, hostRows) {
         var self = this, t = this.tabs()[tid], house = (this.data.settings && this.data.settings.tablets) || {};
-        var X = { tablet: tid, name: t.name, app: t.app, app_sky: t.app_sky === true, set: function (ch) { return self.setT(tid, ch); },
+        var X = { tablet: tid, name: t.name, app: t.app, app_sky: t.app_sky === true, app_pages: t.app_pages !== false, set: function (ch) { return self.setT(tid, ch); },
                  app_options: t.app_options || {}, house_app: house.app || {}, room: t.room || '',
                  rows: { place: [], display: [], access: [], reload: [], danger: [] }, status: [], onRoom: [], reload: false };
         var hx = this.host();

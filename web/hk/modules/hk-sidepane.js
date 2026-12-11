@@ -649,6 +649,16 @@
       create: function (mode) { var el = document.createElement('hk-side-pane'); el.setAttribute('mode', mode || 'saver'); return el; },
       // a swipe between pages (hk-pageswipe.js): how far toward `toPath`, and where it landed (null: back); the room
       // the page there will have, so it comes in laid out as it lands
+      // WHAT A SWIPE TO `toPath` DOES WITH THE PANE (the tablet app draws such a swipe itself, hk-appdraw.js; hk-pageswipe.js
+      // plain): going 1 (it goes with this page), -1 (it comes with that one), 0 (it stays); `shift` the bar's px at the
+      // far end (barShift); `fade` when it would fade in its own place rather than ride (Reduce Motion: no page rides)
+      swipeOf: function (toPath) {
+        var k = 0;
+        try { k = paneChange(toPath); } catch (e) { k = 0; }
+        if (!k || !dash) return { going: 0, shift: 0, fade: false };
+        var w = parseFloat(dash.style.width) || dash.getBoundingClientRect().width || 0, side = dash.getAttribute('side');
+        return { going: k, shift: k * (side === 'band' ? 0 : (side === 'left' ? -1 : 1) * w / 2), fade: reduced() };
+      },
       follow: function (p, toPath, move) { try { follow(p, toPath, move); } catch (e) { /* not drawn */ } },
       land: function (path, motion, move) { try { land(path, motion, move); } catch (e) { /* not drawn */ } },
       beside: function (toPath, move) { try { beside(toPath, move); } catch (e) { /* not drawn */ } },

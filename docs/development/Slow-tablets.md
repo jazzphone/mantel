@@ -15,7 +15,8 @@ states, keep fewer layers, and never make the page wait.
 | a card or a block | "What a card reads", "Anything that moves", "A card beside the screen" |
 | something that animates or loops | "Anything that moves" |
 | a surface with glass behind it | "Glass" |
-| something that goes with a page (a pane, a bar, a ground) | "Every way to a page" |
+| something that goes with a page (a pane, a bar, a ground) | "Every way to a page", "Pages the app draws" |
+| a card's look (anything drawn), or a change to the page swipe | "Pages the app draws" |
 | a listener on a swipe, a landing or a resize | "A landing is one layout" |
 | a server overlay or a cache over the house's states | "The server's side" |
 | a setting that trades looks for speed | "A switch of its own" |
@@ -187,6 +188,30 @@ A page is reached by a swipe, a tab tap, Back, the idle return under the screens
 Reduce Motion). What goes with a page must be right after each. The Side Pane rode a swipe correctly and was lost on
 the other four, and every swipe check passed with the bug in. A check for anything that follows a page has a case for
 each way (`tools/headless/side_pane_check.cjs` is the model).
+
+## Pages the app draws
+
+On Mantel for Android the app draws the pages at rest and moves them under the finger itself (phase 41,
+`docs/phase41/PLAN.md`): the Kitchen's swipe frames went from 36 ms to 11. It draws only what the page hands it, and
+the page decides everything, so a change to the web app stays right on the tablet if it keeps to this:
+
+- **A card is drawn from what the page lays out**: boxes (a fill, a gradient, corners, shadows, borders), text (one
+  font, SF Pro, its weight and size), pictures (an `<img>`, a canvas, a CSS background image). What the drawing can't
+  read (`hkAppDraw.stats().unread` counts it) is a picture of that element; a card with something that moves on its
+  own (an animation that never ends, a video) keeps the page shown. A new card needs nothing new in the app.
+- **A card that changes says so the usual way** (its DOM changes): the page sends its block again. Nothing a card
+  draws is known to the app by name.
+- **Something new that goes with a page swipe** (moves or fades with the page) is refused in `hkPageSwipe.plain()`
+  until the app draws it too (`nativehome/NhPager.kt`), with a case in `test_pageswipe.js` "a swipe the tablet app
+  draws". Otherwise the app's swipe would leave it behind.
+- **The swipe's numbers are the page's** (`hkDrag` speed, lands, spring; `hk-pageswipe.js` START, TURN, FLICK, GIVE).
+  The app keeps a copy (`NhPhysics.kt`), and `tests/test_appdraw.py` fingerprints the lines it copies: change them and
+  the test says to bring the app's copy along (`PHYSICS_FINGERPRINT`).
+- **A page that isn't at rest says why** (`hkAppDraw._.restWhy`): the app shows the page itself then. Something new
+  that moves on the page without an animation the browser knows of (a timer redrawing a canvas) needs a reason there.
+- **Check it on the tablet's screen**: `tools/headless/app_sky_check.py` reads a real page's drawing; on the tablet,
+  adb's `am broadcast -a com.jazzphone.mantel.android.PAGES -n com.jazzphone.mantel.android/.AdbControl` says what
+  the app is doing, `--ez on false` turns it off for an A/B.
 
 ## The server's side
 

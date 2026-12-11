@@ -1787,6 +1787,7 @@ TABLET: dict[str, Callable[[Any], Any]] = {
     "black_screen": _choice(S.BLACK_SCREENS),
     "sleep": _sleep,
     "app_sky": _bool,
+    "app_pages": _bool,
     "app_options": S.app_options,
 }
 

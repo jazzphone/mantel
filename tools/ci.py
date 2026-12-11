@@ -161,6 +161,8 @@ FEATURES: dict[str, tuple[str, ...]] = {
     "grid": ("hk_core/settings/home_grid.py", "hosts/server/mantel_server/hk_cards.py"),
     # how a page is reached and what it is seen through: read by the checks that swipe, or look through the glass
     "swipe": ("web/hk/modules/hk-pageswipe.js", "web/hk/layout/hk-layout-pager.js"),
+    # the pages the tablet app draws (phase 41): the page's drawing and the shell that hands it over
+    "appdraw": ("web/hk/modules/hk-appdraw.js", "web/shim/mantel-shell.js"),
     "glass": ("web/hk/modules/hk-glass.js", "web/hk/modules/hk-frosttint.js"),
     "sky": ("web/hk/modules/hk-sky.js", "web/hk/sky-parts/", "web/hk/sky/", "web/hk/modules/hk-skyshot.js",
             "web/hk/modules/hk-skylab.js", "web/hk/modules/hk-wallpapers.js", "tools/split_manifests/sky.json"),
@@ -185,7 +187,7 @@ READS: dict[str, tuple[str, ...]] = {
     "alert_check": ("server", "alert", "laundry", "house-status", "grid"),
     "laundry_check": ("laundry", "grid"),
     "custom_sheet_check": ("server", "settings", "glass", "grid"),
-    "app_sky_check": ("server", "swipe", "glass", "sky", "grid"),
+    "app_sky_check": ("server", "swipe", "appdraw", "glass", "sky", "grid"),
     "side_strip_check": ("music", "swipe", "grid"),
     "page_swipe_check": ("server", "music", "sidepane", "swipe", "glass", "sky", "grid"),
     "pager_edges_check": ("swipe", "glass", "sky", "grid"),

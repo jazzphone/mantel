@@ -343,6 +343,17 @@ class UserFiles:
                            "glyphs": glyphs is not None},
                 "usage": self.usage(), "quota": QUOTA}
 
+    def sf_pro_truetype(self) -> Path | None:
+        """SF Pro for what reads TrueType only (Mantel for Android draws the pages with it, phase 41): the uploaded
+        SF-Pro.ttf is served as it is; an uploaded SF-Pro.woff2 is unpacked once into the cache beside the data
+        (``<data>/cache/fonts``, as the TV card's: rule 5, never anywhere else) and that is served."""
+        from ..cameras.tv_card import Fonts
+        try:
+            return Fonts(self.hk, self.root.parent / "cache" / "fonts").truetype()
+        except Exception:  # noqa: BLE001 -- a font that won't unpack: none (the app draws nothing of its own)
+            log.warning("user files: SF-Pro.woff2 would not unpack to TrueType", exc_info=True)
+            return None
+
     # -- the licensed assets ------------------------------------------------------------------------
     def import_assets(self, folder: Path) -> ImportReport:
         """Pick exactly the Apple-licensed files HK asks for out of ``folder`` (a copy of HA's www/hk or
@@ -586,6 +597,9 @@ async def image_serve(request: web.Request) -> web.StreamResponse:
     return _send(path)
 
 
+TRUETYPE_URL = "/hk/fonts/SF-Pro.ttf"     # asked for by the tablet app's drawing; made from the WOFF2 when only that is here
+
+
 @web.middleware
 async def serve_user_files(request: web.Request, handler):
     """Answer /hk/<path> and /local/<path> from the uploaded files when they have it; otherwise pass on
@@ -600,6 +614,8 @@ async def serve_user_files(request: web.Request, handler):
         else:
             return await handler(request)
         found = UserFiles.resolve(base, rel)
+        if found is None and path == TRUETYPE_URL:
+            found = await asyncio.to_thread(request.app["user_files"].sf_pro_truetype)
         if found is not None:
             return _send(found)
     return await handler(request)

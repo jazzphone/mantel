@@ -1,0 +1,110 @@
+# Phase 41: Pages drawn by the tablet app (plan, 2026-12-10)
+
+## Why
+
+Swiping between pages on a wall tablet runs at about 30 frames a second on the slowest tablet in the house, with
+long frames at every landing ([Building for slow tablets](../development/Slow-tablets.md): about 85 ms of CPU a
+frame). A prototype on the Kitchen tablet (Mantel for Android, branch `native-home`, 2026-12-10) had the app draw the
+page it was given and move it under the finger itself:
+
+| Kitchen tablet, 12 swipes Home ⇄ Pages, two rounds | The page draws it | The app draws it |
+|---|---|---|
+| Swipe frames, median | 36 ms | 11 ms |
+| Swipe frames over 33 ms (of 120) | 68-72 | 1-3 |
+| The page's process (WebView renderer), swipes | 0.40 cores | 0.43 |
+| The page's process at rest | 0.12-0.13 | 0.12-0.13 |
+| The app's process at rest | 0.08-0.09 | 0.07 |
+
+Phase 26's decision 1 ("a native renderer? No: a native shell around the web app") stood against a third copy of
+every card and sheet. This is not that: the web app still builds, lays out and decides every card, and the app draws
+only what the page hands it, as boxes, text and pictures. **The owner, 2026-12-10:** "since it seems like the prototype
+has made a huge difference, we should go ahead and proceed to full deployment/full implementation."
+
+## What it is
+
+**The page hands the app a drawing, and the swipes it can draw. Everything else, every decision included, is the page's.**
+
+- **The drawing** (`web/hk/modules/hk-appdraw.js`, the page's): the page shown and the pages either side of it, as the
+  page laid them out, read into a list of boxes (fills, gradients, corners, shadows, borders), lines of text and
+  pictures, cut into blocks (one per card) and the bar fixed over them (the tab bar). A card that changes sends its
+  block again; a text that changes and moves nothing sends only that text; a landing reads only the cards that are new.
+  With each page: how far a swipe to it goes (`span`), why the app may not swipe there (`ok`, from
+  `hkPageSwipe.plain`), the tab bar's shift as it comes (`bar`: the Side Pane coming or going), and its own ground
+  (`bg`: Flat's picture of it). With the whole: the tab highlight and where it goes toward each page (`hl`), the swipe's
+  numbers (`physics`). The protocol is versioned (`v`), and nothing about a card is known to the app: a new card needs
+  nothing new in the app.
+- **The state** the page sends whenever it changes: at rest or why not (`hkPageSwipe.blocked()` -- a sheet, a pop-up,
+  the menu, the screensaver, the curtain -- live glass, a running sky the app doesn't draw, an animation, a video, a
+  scroll still going, a drawing not yet of this page), and why the app may not swipe each way. A reason that sends no
+  word when it ends is asked again, less often each time (1, 2, 4, 8 s).
+- **What the app shows**: the page itself while a finger is down that the app doesn't hold and whenever the page is not
+  at rest; its own drawing only when the page says it is at rest on what was drawn, 400 ms after the last finger.
+- **A swipe is handed over, never taken** (`claim`). Every touch goes to the page. Where `hk-pageswipe.js` would begin
+  its own swipe (`begin`, after every rule of its own -- what keeps its own sideways swipe, the edges, a sheet, a grid's
+  views), it asks `hkAppDraw.claim`; the app takes the finger from there, cancels it on the page, and moves its layers
+  on the page's own physics (`hkDrag` speed, untwitch, lands, spring; START, TURN, FLICK, GIVE). Landed, it tells the
+  page (`hkAppDraw.app('landed', dir, path)`), which goes there without moving (`hkPageSwipe.jump`), or as a tab tap
+  would when the page beside it is another (a run of flicks), and draws anew. A finger on the app's settle is caught
+  as the page catches its own (a settle on its way to a page has landed there; a flick on the way it was going goes on).
+- **What goes with a swipe** is drawn by the app only where it draws it as the page does: the tab highlight (from this
+  page's tab toward the next's), the bar's shift, and each page's Flat ground faded into the next's (the page's
+  `swipeCover`). Anything else that goes with a page swipe (a per-page sky that differs, a page's own ground not Flat's,
+  a pane that fades, Motion off) makes `plain()` refuse, and the page swipes itself, as before.
+- **The app** (`jazzphone/mantel-android`, `nativehome/`): `NativeHome` (the modes WEB, APP, SWIPE, LANDING and the
+  finger), `NhPager` (a hardware layer per block, drawn ahead while hidden; the pages side by side and what goes with
+  them), `NhPhysics` (the page's let-go, a copy held to it), `NhDraw` (the items), `NhModel` (what the page sends). The
+  page under the app's drawing is made see-through, never hidden, so Chromium keeps it live.
+- **The font** is the house's own SF Pro (Apple's: never in a repository or the APK), fetched by the app from
+  `/hk/fonts/SF-Pro.ttf` with the page's sign-in; Mantel unpacks an uploaded `SF-Pro.woff2` into its cache for it
+  (`UserFiles.sf_pro_truetype`, as the TV card's). Without SF Pro the app draws nothing.
+- **The switch**: Wall Tablets → the tablet → **Pages Drawn by the App** (`app_pages`, `hk_core` tablet_rules.py), on
+  by default for Mantel for Android (`PAGES_APPS`); the page loads `hk-appdraw.js` only where the shell has a painter
+  (`hkShell.pagePainter()`: Mantel for Android with `mantelNative.pages`). adb's `PAGES --ez on false` turns it off on
+  one tablet until the app starts again (an A/B).
+
+## Every way to a page
+
+| Way | Who draws the move | Then |
+|---|---|---|
+| A swipe | the app, when the page hands it over; else the page | the page goes there (`jump`); the app shows its drawing once the page is at rest there |
+| A tab tap, Back, the idle return | the page (shown at the touch, or by the screensaver) | the app draws again once the page is quiet |
+| A cross-fade (Motion off) | the page (`plain` refuses 'calm') | the same |
+
+## Keeping the page and the app in step
+
+The app's copy is held to the page's by checks, so neither drifts without a failing test:
+
+- **The physics**: `tests/test_appdraw.py` fingerprints the lines of `hk-drag.js` and `hk-pageswipe.js` the app copies
+  (`PHYSICS_FINGERPRINT`). Changing them fails the test until `NhPhysics.kt` follows: work its golden values out again
+  from the new `hk-drag.js` (node) into `NhPhysicsTest.kt`, and write the new fingerprint in both.
+- **A new companion of the page swipe** (something else that moves or fades with a page) is refused in `plain()` until
+  the app draws it too; `test_pageswipe.js` "a swipe the tablet app draws" has a case per companion.
+- **What the page sends** is versioned (`VERSION`, `hello.v`); `NhModelTest.kt` reads a drawing as the page writes it.
+- **The browser check** `app_sky_check` (Flat screen, "PAGES DRAWN BY THE APP") reads a real page's drawing, a claim,
+  a landing and a landing on a page that isn't beside it.
+
+## The build, in steps
+
+1. **The page's side**: `hk-appdraw.js`, the claim in `hk-pageswipe.js` (`plain`, `toApp`, `jump`, `pages`), the
+   companions' numbers (`hkSidePane.swipeOf`, `hkTabBar.tabRect`, `hkSky.groundPicture`), the setting.
+2. **The app's side**: the prototype made whole, with JVM tests.
+3. **On the Kitchen tablet**: every way to a page, taps, holds and scrolls, the curtain, the screensaver, a sheet, a
+   pop-up; the A/B again; a soak for memory.
+4. **The rules** in `CLAUDE.md`, [Rules](../development/Rules.md) and [Building for slow tablets](../development/Slow-tablets.md).
+5. **The house**: Mantel (a hotfix, then the next release) and the app (published, test tablet first).
+6. **iOS**: measured, and built there only if a swipe there misses frames.
+
+## Build log
+
+- **2026-12-10, the page's side.** `hk-appdraw.js`; the claim in `hk-pageswipe.js`; `jump()` saves the page's own
+  style before it settles (the page it left kept its transform otherwise). The early design (the app takes a swipe at
+  its own threshold) was dropped for the claim: the page's every rule about what keeps its swipe stays the page's.
+  Bright Glass pages refuse (`background`: each has its own sky variant); on Flat, each page's accent tints the same
+  photo, so each page's ground is sent as a picture and faded as the page fades it (`flatShows`, `groundPicture` in
+  `hk-sky-mount.js`). `app_sky_check` found every string `waitForFunction` silently failing under the page's CSP
+  (`script-src 'self'`): its waits are functions now (`timer_slide_check.cjs` still has string ones).
+- **2026-12-10, the app's side.** NativeHome as above; the left neighbor was drawn on the right (`N.off` is signed: the
+  page sent `d * off`), found writing the app. A scrolling page is not at rest (a fling went on after the finger, and
+  the app would have shown a drawing from before it). The landing names the page the app drew (a second flick landed
+  before the page had drawn anew went one page too far otherwise). SF Pro: the house has only the WOFF2, so Mantel
+  serves a TrueType unpacked from it.

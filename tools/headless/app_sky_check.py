@@ -16,7 +16,11 @@ Chromium only: the app's page is Android's WebView. On a Bright Glass screen wit
     transform, not the number it moves by on other screens); an animation it can't play (`translate`) keeps the sky the
     page's (the guard);
   * Sky Drawn by the App off: nothing handed over, the app told so;
-  * no bridge (a browser, Home Assistant): nothing of it runs at all.
+  * no bridge (a browser, Home Assistant): nothing of it runs at all;
+  * PAGES DRAWN BY THE APP (phase 41, hk-appdraw.js), on a Flat screen as the Kitchen tablet's: the page says hello with
+    its font and hands the app its drawing (the page and the one beside it in blocks, every picture, the tab bar and its
+    highlight, each page's own ground to fade between, the swipe's numbers); a swipe is handed to the app where the page would begin it, the page moving nothing; landed
+    by the app, the page goes there and draws again.
 
 Prints PASS / FAIL lines. Without PLAYWRIGHT_PATH or Node it says why and exits 0.
 """
@@ -51,6 +55,9 @@ async def main():
     gallery.SETTINGS['boards'][SCREEN + '-wall'] = {
         **gallery.SETTINGS['boards'][SCREEN], 'title': 'App Sky Wall', 'sky_background': 'wallpaper',
         'sky_wallpaper': 'pinwheel', 'sky_wallpaper_color': 'amber', 'sky_wallpaper_motion': 'fast'}
+    # (the pages the app draws, phase 41: Flat, as the Kitchen's, each page its own ground, and pages to swipe to)
+    gallery.SETTINGS['boards'][SCREEN + '-flat'] = {**gallery.SETTINGS['boards'][SCREEN], 'title': 'App Pages', 'flat': True,
+                                                   'pages': ['lights', 'climate']}
     if args.shots:
         args.shots.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
@@ -65,7 +72,7 @@ async def main():
             proc = await asyncio.create_subprocess_exec(
                 args.node, str(Path(__file__).with_suffix('.cjs')), stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
             out, _ = await proc.communicate(json.dumps({
-                'origin': str(server.make_url('')).rstrip('/'), 'cookie': cookie, 'screen': SCREEN, 'wall': SCREEN + '-wall', 'sizes': SIZES,
+                'origin': str(server.make_url('')).rstrip('/'), 'cookie': cookie, 'screen': SCREEN, 'wall': SCREEN + '-wall', 'flat': SCREEN + '-flat', 'sizes': SIZES,
                 'shots': str(args.shots) if args.shots else None}).encode())
     bad = [line for line in out.decode().splitlines() if print(line, flush=True) or line.startswith('FAIL')]
     if proc.returncode and not bad:

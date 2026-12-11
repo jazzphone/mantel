@@ -148,7 +148,7 @@
       moves, NARROW_HALF, NARROW_SOLID, NEAR_ART, nearFlat, paint, paintAlbum, paintPhoto, paintRealClouds,
       paintSeasonalEffects, paintStatic, paintWall, pct, PHOTO_UNDER, plannedFor, preview, rcLight, rcPlan, rcTidy, read, register,
       renderFlat, setGround, resolve, rng, scene, schedule, selfDrive, selfRender, SH, showNow, skySig, sleeping, SLEIGH, stateTick,
-      STATIC, sunKelvin, SURPRISE, surpriseFor, swipeCover, swiping, teardown, tintStops, treatedPhoto, VER, watch, flatImage,
+      STATIC, sunKelvin, SURPRISE, surpriseFor, swipeCover, skyLooks, groundPicture, drawsGround, swiping, teardown, tintStops, treatedPhoto, VER, watch, flatImage,
       WEB_IMG, WITCH_CYCLE, WITCH_FADE, WITCH_FLIGHT, WITCH_IMG, witchPath, XDECOR, XGLOW;
 
   // THE TEXTURES EVERY SKY DRAWS, asked for under the build's id (Mantel's hkV, 2026-12-01): bare, each load asked the server
@@ -385,7 +385,8 @@
     renderFlat = K.renderFlat; setGround = K.setGround; rng = K.rng; scene = K.scene; schedule = K.schedule; selfDrive = K.selfDrive;
     selfRender = K.selfRender; SH = K.SH; showNow = K.showNow; skySig = K.skySig; sleeping = K.sleeping;
     SLEIGH = K.SLEIGH; stateTick = K.stateTick; STATIC = K.STATIC; sunKelvin = K.sunKelvin; SURPRISE = K.SURPRISE;
-    surpriseFor = K.surpriseFor; swipeCover = K.swipeCover; flatImage = K.renderFlatImage; swiping = K.swiping; teardown = K.teardown;
+    surpriseFor = K.surpriseFor; swipeCover = K.swipeCover; skyLooks = K.skyLooks; groundPicture = K.groundPicture; drawsGround = K.drawsGround; flatImage = K.renderFlatImage; swiping = K.swiping;
+      teardown = K.teardown;
     tintStops = K.tintStops; treatedPhoto = K.treatedPhoto; VER = K.VER; watch = K.watch; WEB_IMG = K.WEB_IMG;
     WITCH_CYCLE = K.WITCH_CYCLE; WITCH_FADE = K.WITCH_FADE; WITCH_FLIGHT = K.WITCH_FLIGHT; WITCH_IMG = K.WITCH_IMG;
     witchPath = K.witchPath; XDECOR = K.XDECOR; XGLOW = K.XGLOW;
@@ -1655,6 +1656,17 @@
       get previewing() { return ST.PREVIEW; },
       // a swipe between pages heading for `path` (hk-pageswipe.js): its background under a still copy of this one (above)
       swipeCover: function (path) { try { return swipeCover(path); } catch (e) { console.error('[hk-sky]', e); return null; } },
+      // the same background as here on page `path`? (hk-pageswipe.js plain: the tablet app draws only a swipe that keeps
+      // it -- hk-appdraw.js; another one is this file's to fade, swipeCover)
+      sameSky: function (path) {
+        if (!ST.mounted || !ST.mounted.isConnected) return true;
+        try { return JSON.stringify(skyLooks(path)) === JSON.stringify(skyLooks(swiping())); } catch (e) { return false; }
+      },
+      // what page `path`'s background looks like, as a key (the same for two that look the same), and Flat's ground there
+      // as a picture (hk-sky-mount.js groundPicture: a promise of a canvas, or null where it isn't Flat's own)
+      looksKey: function (path) { try { return JSON.stringify(skyLooks(path)); } catch (e) { return null; } },
+      drawsGround: function (path) { try { return drawsGround(path); } catch (e) { return false; } },
+      groundPicture: function (path, w, h) { try { return groundPicture(path, w, h); } catch (e) { return Promise.resolve(null); } },
       swipeBack: function () { ST.SWIPE = null; ST.snapNext = true; try { selfRender(); } catch (e) { console.error('[hk-sky]', e); } },
       _read: read,                // tests: what the sky reads, pins included
       _resolve: function (path) { return resolve(path); },     // tests: what a page asks of the sky (selfRender's want)

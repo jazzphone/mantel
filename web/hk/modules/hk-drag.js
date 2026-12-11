@@ -358,19 +358,21 @@
     }
     setPan(el, panOf(el, el.__hkPanMax));
   }
+  // ONE ELEMENT: does it keep a sideways swipe that starts in it? (`cs`: its computed style, when the caller has it --
+  // the tablet app's drawing of the page reads every element's anyway, hk-appdraw.js, and marks these for the app)
+  function keeps(n, cs) {
+    if (!n || n.nodeType !== 1 || !n.matches) return false;
+    // a block that swipes its own pages, when it has more than one
+    if (n.localName === 'hk-pager-card') return (n._pages || []).length > 1;
+    if (n.matches(SIDEWAYS)) return true;
+    // a row that really scrolls sideways (the scenes row, a camera strip):
+    // the browser pans it
+    cs = cs || style(n);
+    return claimsSideways(n, cs) || scrollsSideways(n, cs);
+  }
   function sideways(path, stop) {
     var list = path || [];
-    for (var i = 0; i < list.length && list[i] !== stop; i++) {
-      var n = list[i];
-      if (!n || n.nodeType !== 1 || !n.matches) continue;
-      // a block that swipes its own pages, when it has more than one
-      if (n.localName === 'hk-pager-card') { if ((n._pages || []).length > 1) return true; continue; }
-      if (n.matches(SIDEWAYS)) return true;
-      // a row that really scrolls sideways (the scenes row, a camera strip):
-      // the browser pans it
-      var cs = style(n);
-      if (claimsSideways(n, cs) || scrollsSideways(n, cs)) return true;
-    }
+    for (var i = 0; i < list.length && list[i] !== stop; i++) if (keeps(list[i])) return true;
     return false;
   }
 
@@ -542,8 +544,12 @@
   global.hkDrag = { HOLD_MS: HOLD_MS, SLOP_TOUCH: SLOP_TOUCH, SLOP_MOUSE: SLOP_MOUSE,
                     motion: { begin: moBegin, end: moEnd, take: moTake },
                     press: press, holdStill: holdStill, slider: slider, ghost: ghost, classify: classify,
-                    sideways: sideways, sidewaysRow: sidewaysRow, rowTakes: rowTakes, panRow: panRow, EDGE_PAN: EDGE_PAN, SIDEWAYS: SIDEWAYS,
-                    speed: speed, lands: lands, spring: spring, easing: easing, curve: curve, glide: glide, viewSwipe: viewSwipe };
+                    sideways: sideways, keeps: keeps, sidewaysRow: sidewaysRow, rowTakes: rowTakes, panRow: panRow, EDGE_PAN: EDGE_PAN, SIDEWAYS: SIDEWAYS,
+                    speed: speed, lands: lands, spring: spring, easing: easing, curve: curve, glide: glide, viewSwipe: viewSwipe,
+                    // (the tablet app runs the same let-go itself, from these: hk-appdraw.js sends them, and
+                    // jazzphone/mantel-android nativehome/NhPhysics.kt has speed, untwitch, lands and spring -- change
+                    // one, change the other; tests/test_appdraw.py holds the two to each other)
+                    PHYSICS: { OMEGA: OMEGA, V_MAX: V_MAX, FLICK_WINDOW: FLICK_WINDOW, REST: REST, TWITCH: TWITCH, OVERSHOOT_MS: OVERSHOOT_MS } };
   // (a card wired before this file came in waits for it: window 'hk-drag')
   try { global.dispatchEvent(new Event('hk-drag')); } catch (e) { /* no events here */ }
 })(typeof window !== 'undefined' ? window : globalThis);

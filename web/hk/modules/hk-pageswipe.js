@@ -877,6 +877,85 @@
     if (heldTarget) ['pointermove', 'pointerup', 'pointercancel'].forEach(function (k) { heldTarget.addEventListener(k, onLost); });
   }
 
+  // ------------------------------------------------------------ the tablet app draws it (phase 41)
+  // PAGES DRAWN BY THE APP (hk-appdraw.js, docs/phase41/PLAN.md): Mantel for Android draws this page from what it laid
+  // out, and a swipe it can draw as this file would, it moves itself -- every layer already drawn, nothing for the page
+  // to draw again. Every touch is still the page's, and so is the decision: a swipe is handed over here, where it would
+  // begin (begin), after every rule above has had its say -- what keeps its own swipe, the edges, a sheet, a grid's
+  // views. The app lands it and says so (jump). WHAT IT CAN DRAW is plain(): a swipe with nothing on its way that only
+  // this file draws. A COMPANION ADDED TO A SWIPE HERE (a background, a ground, the pane, the bar) is refused there
+  // until the app draws it too (jazzphone/mantel-android nativehome/NhPager.kt).
+  function appHas() { var AD = window.hkAppDraw; try { return !!(AD && AD.drawing && AD.drawing()); } catch (e) { return false; } }
+  // why the app can't draw a swipe from stage `st` toward `dir` as this file would ('' when it can)
+  function plain(dir, st) {
+    st = st || ST;
+    if (!st || !st.view || !st.view.isConnected) return 'no page';
+    if (A || L) return 'moving';
+    if (reduced()) return 'calm';
+    var N = st.nb[dir];
+    if (!N && !(st.items && st.items[st.at + dir])) return 'no page';
+    if (!N || !N.real || !N.el || !N.el.isConnected) return 'not ready';
+    // (a page's own ground, the Pages screen's blur: a still layer of this file's, faded with the finger)
+    var HS = window.hkSettings, pol = null;
+    try { pol = HS && HS.rendering ? HS.rendering() : null; } catch (e) { pol = null; }
+    if (!(pol && pol.blur === false)) {
+      groundKnown(st.view); groundKnown(N.el);
+      if (st.view.__hkGroundOf || N.el.__hkGroundOf) return 'ground';
+    }
+    // (another background there: hk-sky's swipeCover, faded with the finger)
+    var K = window.hkSky, same = true;
+    try { same = !K || !K.sameSky || K.sameSky(N.item.path) !== false; } catch (e) { same = false; }
+    // (...but Flat's own ground the app fades itself, a picture of each page's: hk-sky.js groundPicture)
+    if (!same && !(K.drawsGround && K.drawsGround(N.item.path) && K.drawsGround(location.pathname))) return 'background';
+    // (the Side Pane fading rather than riding with its page)
+    var P = window.hkSidePane, sw = null;
+    try { sw = P && P.swipeOf ? P.swipeOf(N.item.path) : null; } catch (e) { sw = null; }
+    if (sw && sw.going && sw.fade) return 'pane';
+    return '';
+  }
+  // the page shown and those beside it, as this file holds them (null when it holds none)
+  function pages() {
+    var st = ST;
+    if (!st || !st.view || !st.view.isConnected) return null;
+    var out = { el: st.view, at: st.at, nb: {} };
+    [-1, 1].forEach(function (d) {
+      var N = st.nb[d];
+      if (N && N.el) out.nb[d] = { el: N.el, path: N.item && N.item.path, real: !!N.real, off: N.off || 0, span: span(st, d) };
+    });
+    return out;
+  }
+  // THE SWIPE IS THE APP'S, if it can draw it: it is asked (hkAppDraw.claim), and takes the finger from here
+  function toApp(dx) {
+    var AD = window.hkAppDraw, g = G;
+    if (!AD || !AD.claim || !g) return false;
+    var dir = dx < 0 ? 1 : -1;
+    if (plain(dir, g.stage)) return false;
+    var ok = false;
+    try { ok = !!AD.claim(g.id, dir); } catch (e) { ok = false; }
+    if (!ok) return false;
+    why = 'the app';
+    letGo();
+    return true;
+  }
+  // THE APP LANDED A SWIPE ON THE PAGE `dir` OF THIS ONE: this page goes there as one of its own swipes lands, at once
+  // (nothing to draw on the way: the app drew it). '' when it did, else why not.
+  function jump(dir) {
+    if ((G && G.live) || A || L) return 'moving';
+    var view = pageNow();
+    if (!view) return 'no page';
+    var st = stageFor(view), items = list(), nb = neighbors(items, location.pathname, isHere);
+    if (nb.at < 0) return 'not in the order';
+    st.items = items; st.at = nb.at;
+    var to = items[nb.at + dir];
+    if (!to) return 'no page';
+    G = null;
+    // (its own style kept before the settle moves it, as a finger's swipe keeps it: heat)
+    if (!st.saved) st.saved = saveEl(st.view);
+    measure(st);
+    settle(to, -dir * span(st, dir), 0);
+    return '';
+  }
+
   function onDown(e) {
     if (G && G.live) { if (e.pointerId !== G.id) settle(null, G.stage.x, 0); return; }      // a second finger: let it go
     if (A) {
@@ -927,13 +1006,14 @@
     if (!G.live) {
       // a Home Grid's views go first: it hands a swipe past its end over (hk-swipe-past)
       if (G.grid) return;
-      if (!G.calm && !G.stage.hot && Math.abs(dx) >= HEAT && Math.abs(dx) > Math.abs(dy)) heat(G.stage);
+      if (!G.calm && !G.stage.hot && !appHas() && Math.abs(dx) >= HEAT && Math.abs(dx) > Math.abs(dy)) heat(G.stage);
       var k = window.hkDrag.classify(dx, dy, { axis: 'x', slop: START, ratio: RATIO });
       if (k === 'press') return;
       if (k === 'scroll') { letGo(); return; }
       // (a row that can still scroll this way: the browser pans it)
       if (G.row && window.hkDrag.rowTakes && window.hkDrag.rowTakes(G.row, dx)) { letGo(); return; }
       begin(e, dx);
+      if (!G) return;                      // (handed to the tablet app: toApp)
     }
     // (each move the tablet coalesced into this one: the flick's speed from all of them)
     var all = null;
@@ -951,6 +1031,7 @@
   // THE PAGE SWIPE BEGINS: the finger is START px away by now, and the page starts from here rather than jumping that
   // far; the card under the finger lets go (as it would for a scroll)
   function begin(e, dx) {
+    if (!G.calm && toApp(dx)) return;
     G.live = true;
     var Dm = D();
     if (!G.calm && Dm && Dm.motion) Dm.motion.begin('page');          // its frames counted on this device (hk-drag.js motion)
@@ -1582,6 +1663,10 @@
     takes: takes,
     arm: arm,
     plan: plan,
+    // the tablet app (hk-appdraw.js): what it can draw, the pages it draws, and where it landed
+    plain: function (dir) { return plain(dir); },
+    pages: pages,
+    jump: jump,
     _: { enabled: enabled, order: order, leftOfHome: leftOfHome, noHome: noHome, neighbors: neighbors, atEdge: atEdge, travel: travel, lands: lands, speed: speed,
          viewSeg: viewSeg, ghost: ghost, slow: slow, park: park, keeps: keeps, restOk: restOk, fixedIn: fixedIn, untouched: untouched,
          NUMBERS: { EDGE: EDGE, START: START, RATIO: RATIO, TURN: TURN, FLICK: FLICK, FLICK_MIN: FLICK_MIN, GIVE: GIVE,

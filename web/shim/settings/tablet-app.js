@@ -337,6 +337,10 @@ export function drawTabletAppAdvanced(c, ctx) {
       rows.push(K().toggle({ label: 'Sky Drawn by the App', on: ctx.app_sky === true, fk: 'mx:app-sky:' + id,
                              sub: 'Bats, birds, rain, snow and the other busy skies drawn by the app itself, at 30 frames a second: about half the work for the tablet',
                              onChange: (on) => ctx.set({ app_sky: on }) }));
+      // PAGES DRAWN BY THE APP (phase 41): the same, hk_core tablet_rules.py app_pages -- on unless turned off here
+      rows.push(K().toggle({ label: 'Pages Drawn by the App', on: ctx.app_pages !== false, fk: 'mx:app-pages:' + id,
+                             sub: 'The app draws the page and moves it under your finger itself, for smooth swipes between pages',
+                             onChange: (on) => ctx.set({ app_pages: on }) }));
     }
     rows.push(info('App', [st.owner ? 'Device owner' : st.admin ? 'Device admin' : 'No device role', st.esphome_port ? 'ESPHome port ' + st.esphome_port : null,
                            st.model || null].filter(Boolean).join(' · '), updateSays(st.update)));

@@ -63,6 +63,7 @@
   "web/hk/media/hk-media-speakers.js",
   "web/hk/media/hk-media-tv.js",
   "web/hk/menu/hk-menu-css.js",
+  "web/hk/modules/hk-appdraw.js",
   "web/hk/modules/hk-campost.js",
   "web/hk/modules/hk-drag.js",
   "web/hk/modules/hk-flat-image.js",
