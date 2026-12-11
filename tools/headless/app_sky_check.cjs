@@ -352,6 +352,22 @@ const CLEAR = { season: '', cond: 'sunny', wet: { kind: 'none', rate: 0 }, fog: 
           return { kind, drawn, inside: inside.length };
         });
         say(saverPane && saverPane.drawn > 0 && saverPane.inside === 0, tag + ': the screensaver\'s Side Pane is not drawn with the page', saverPane);
+        // a text in a scaled card: the size it shows at, and its own (the font's optical size is taken from that, as Chrome's)
+        const scaled = await page.evaluate(async () => {
+          const P = window.hkPageSwipe, st = P && P.pages ? P.pages() : null;
+          if (!st || !st.el) return null;
+          const box = document.createElement('div');
+          box.style.cssText = 'position:absolute;left:40px;top:140px;transform:scale(0.95);transform-origin:0 0;font-size:22px;font-weight:700;color:#fff';
+          box.textContent = 'Scaled date 11';
+          (st.el.shadowRoot || st.el).appendChild(box);
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const m = await window.hkAppDraw._.extract();
+          box.remove();
+          let it = null;
+          m.pages.find((q) => q.rel === 0).blocks.forEach((b) => b.items.forEach((i) => { if (i.t === 'Scaled date 11') it = i; }));
+          return it && { size: it.size, os: it.os };
+        });
+        say(scaled && Math.abs(scaled.size - 20.9) < 0.2 && scaled.os === 22, tag + ': a scaled text: the size it shows at and its own', scaled);
         await shot(page, 'app-pages');
         say(!errors.length, tag + ': no page errors', errors.slice(0, 3));
         await ctx.close();

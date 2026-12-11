@@ -313,6 +313,10 @@
       var item = { k: 'text', x: round(ln.left), y: round(ln.top), w: round(ln.right - ln.left), h: round(ln.bottom - ln.top), t: t,
                    size: round(px(s.fontSize) * sc), wt: Number(s.fontWeight) || 400, c: hex(col, alpha) };
       if (ls) item.ls = round(ls);
+      // (scaled, its own size too: Chrome takes the font's optical size from that, not from the size it shows at -- a
+      // card at 0.95 has its 22 px date in the 22 cut, the clock's 15 px AM scaled up in the 17; the app's, from the
+      // size shown, drew the date wider than its box and lost its last letter)
+      if (Math.abs(sc - 1) > 0.005) item.os = round(px(s.fontSize));
       if (tnum) item.tnum = 1;
       if (ell) item.ew = round(er.right - ln.left - px(s.paddingRight));
       if (s.fontStyle === 'italic') item.it = 1;
