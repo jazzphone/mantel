@@ -2,7 +2,8 @@
 // hk-laundry-history.js -- THE LAUNDRY PAGE'S HISTORY ROW (phase 37, 2026-11-29; docs/phase37/PLAN.md, the mockup the owner approved).
 //
 //   hk-laundry-load-card   This Load: what the load running now has used (kWh), the watts now, its power colored by step (hkLaundry.trace),
-//                          when it started, the door and the leak sensor. Draws nothing while no machine runs (its grid cell goes with it).
+//                          when it started, the door and the leak sensor. While no machine runs, Last Load in the same place: how long the
+//                          last one ran, its cycle and when it finished (the row never changes, the owner 2026-12-11).
 //   hk-laundry-week-card   This Week: seven days of bars, minutes washing under minutes drying (a washer's and a dryer's where there are two),
 //                          the loads and their hours; hover, touch or the arrow keys read a day (hkCards.scrub), as the vacuums' week does.
 //   hk-laundry-last-card   Last Loads: the cycle, when, how long; Run Again puts that load's cycle and the settings the controls' own history
@@ -40,6 +41,7 @@
     '.ttl b{' + type('headline') + ';flex:none}.ttl span{' + type('body') + ';min-width:0;overflow:hidden;text-overflow:ellipsis}',
     '.fig{display:flex;align-items:baseline;gap:6px;margin-top:4px;flex:none;min-width:0}',
     '.fig .n{' + type('figure') + '}.fig .u{' + type('headline') + '}.fig .x{' + type('body') + ';color:' + v('ink-2') + ';margin-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.lst{' + type('body') + ';color:' + v('ink-2') + ';margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.sec{' + type('caption') + ';font-weight:600;color:' + v('ink-2') + '}',
     '.foot{margin-top:auto;font-size:13px;font-weight:600;color:' + v('ink-2') + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     // THIS LOAD: its power, a step's color at a time
@@ -139,9 +141,7 @@
       if (!L || !client) return;
       var now = Date.now(), looks = this._all().map(function (m) { return L.look(client, m, now); }), self = this;
       var o = looks.filter(function (x) { return x.runs && x.machine !== 'delayed'; })[0];
-      // nothing running: nothing drawn, and its cell goes (the week takes the room, hk-laundry-week-card)
-      this.style.display = o ? '' : 'none';
-      if (!o) { this._last = null; if (this._card) { this._card.innerHTML = ''; } return; }
+      if (!o) return this._lastLoad(looks, now);
       var m = L.byId(client, o.id), tr = m && m.power ? L.trace(client, m, o, this, now) : null, h, started = '';
       var head = function () { return '<div class="ttl"><b>This Load</b><span>' + esc(started) + '</span></div>'; };
       if (tr && !tr.wait && !tr.bare) {
@@ -155,10 +155,28 @@
       } else {
         h = head() + '<div class="fig"><span class="n num">' + esc(o.left != null ? L.dur(o.left) : o.title) + '</span><span class="x">' + (o.left != null ? 'left' : '') + '</span></div>';
       }
+      this._plate(h + this._facts(o, m), 'load');
+    }
+    // the door and the leak sensor, at the foot
+    _facts(o, m) {
       var facts = [];
       if (o.door) facts.push('Door ' + o.door.toLowerCase());
       if (m && m.leak) facts.push(o.leak ? 'Leak sensor wet' : 'Leak sensor dry');
-      this._plate(h + (facts.length ? '<div class="foot">' + esc(facts.join(' · ')) + '</div>' : ''), 'load');
+      return facts.length ? '<div class="foot">' + esc(facts.join(' · ')) + '</div>' : '';
+    }
+    // NOTHING RUNNING: the last load, in the same place -- how long it ran, its cycle, when it finished
+    _lastLoad(looks, now) {
+      var L = window.hkLaundry, ls = this._loads(now), x = ls ? ls.filter(function (y) { return !y.r.on; })[0] : null;
+      var o = looks[0], m = o ? L.byId(this.client, o.id) : null, h;
+      if (ls === null) h = '<div class="ttl"><b>Last Load</b></div><div class="wait">Loading…</div>';
+      else if (!x) h = '<div class="ttl"><b>Last Load</b></div><div class="wait">No loads in the past week</div>';
+      else {
+        var mi = Math.max(1, Math.round(x.r.mins)), hh = Math.floor(mi / 60), mm = mi % 60, kind = x.m.kind;
+        h = '<div class="ttl"><b>Last Load</b><span>Finished ' + esc(when(x.r.end, now)) + '</span></div><div class="fig">' +
+          (hh ? '<span class="n num">' + hh + '</span><span class="u">h</span>' : '') + (mm || !hh ? '<span class="n num">' + mm + '</span><span class="u">min</span>' : '') + '</div>' +
+          '<div class="lst">' + esc((x.r.cycle || (kind === 'dryer' ? 'Dry' : 'Wash')) + (kind === 'combo' && x.r.dry === 0 && x.r.wash > 0 ? ' · washed only' : '')) + '</div>';
+      }
+      this._plate(h + (o ? this._facts(o, m) : ''), 'load');
     }
     // its watts since it started, each stretch the color of the step it was in, a dashed line on to the finish and a mark at now
     _graph(t, o) {
@@ -208,9 +226,6 @@
       var L = window.hkLaundry, client = this.client;
       if (!L || !client) return;
       var now = Date.now(), all = this._all(), self = this;
-      // This Load is in the row beside it while a machine runs; without it the week takes two columns (the vacuums' week and last runs)
-      var runs = all.some(function (m) { var o = L.look(client, m, now); return o.runs && o.machine !== 'delayed'; });
-      this.style.gridColumn = runs ? 'auto' : 'var(--hk-energy-hero, span 2)';
       var pair = all.length > 1, title = pair ? 'Laundry This Week' : 'This Week', ttl = '<div class="ttl"><b>' + title + '</b><span>Last 7 days</span></div>';
       var loads = this._loads(now);
       if (loads === null) return this._plate(ttl + '<div class="wait">Loading the week…</div>', 'week');

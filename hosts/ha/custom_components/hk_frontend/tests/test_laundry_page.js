@@ -118,6 +118,20 @@ function () {
     /data-role="light"[^>]*aria-pressed="false"/.test(h) &&
      /When It’s Done/.test(h) && /Notify the phones/.test(h));
   ok('...no Next Load while it runs', !/Next Load/.test(h) && !/data-act="start"/.test(h));
+  // THE SAME TWO PLATES IN EVERY STATE (the owner, 2026-12-11: "The layout should remain the same"): the machine across two columns with
+  // its readings, the side plate one column -- running, paused, ready, Done, off, a leak, Needs Help -- so nothing under them moves
+  var shape = function (html) {
+    return (html.match(/<hk-plate class="lp [a-z ]+"/g) || []).map(function (x) { return x.replace(/<hk-plate class="lp |"/g, '').replace(/^(ctl|nl) side$/, 'side'); }).join('|') +
+      (/class="rd"/.test(html) ? '+readings' : '') + (/class="steps/.test(html) ? '+steps' : '') + (/class="lockn/.test(html) ? '+lock' : '');
+  };
+  var heldD = { combo: { since: Math.floor(NOW / 1000) - 60, words: 'Done' } }, states = {
+    running: h, paused: row({}, hassOf([rows('combo', 'pause', 'drying', 24)]))._html, ready: row({}, hassOf([rows('combo', 'stop', 'none', 114)]))._html,
+    done: row({}, hassOf([rows('combo', 'stop', 'finish', 0)], heldD))._html, off: row({}, hassOf([rows('combo', 'stop', 'none', 0, { off: true })]))._html,
+    leak: row({}, running({ leak: true }))._html, error: row({}, hassOf([rows('combo', 'error', 'none', 0)]))._html
+  };
+  var shapes = Object.keys(states).map(function (k) { return k + ': ' + shape(states[k]); });
+  ok('the same plates in every state: the machine (two columns, readings, the steps\' room, the lock\'s) and one side plate',
+     Object.keys(states).every(function (k) { return shape(states[k]) === 'mc two|side+readings+steps+lock'; }), shapes);
   watch(c);
   tap(c, h, 'pause');
   eq('Pause presses the machine\'s own pause', CALLS[0], ['button', 'press', { entity_id: 'button.combo_pause' }]);
@@ -147,37 +161,44 @@ function () {
   ok('...a dimmed key asks nothing', (tap(dis, dis._html, 'pause'), CALLS.length === 0));
 },
 function () {
-  H.section('ready: the machine plate on its own, Next Load beside it -- cycles, temperature, dry level, spin, when, options, estimate and Start');
+  H.section('ready: the machine plate as ever, Next Load beside it in one column -- Start, then a cell for each setting that opens its list');
   MACHINES = [COMBO];
   var c = row({}, hassOf([rows('combo', 'stop', 'none', 114)])), h = c._html;
-  ok('Ready, in one column (the drawing over its words), and Next Load in two', />Ready</.test(h) && /class="lp mc one"/.test(h) && /class="lp nl side next"/.test(h) && !/Controls/.test(h),
-    h.slice(0, 300));
-  ok('Cycle: the one chosen first, as a key, the rest after it, "All 12" for the rest (nine shown, the ninth for a wide plate)',
-     /class="chip on"[^>]*data-val="AI OptiWash\+Dry"/.test(h) && count(h, /data-act="set" data-role="cycle"/g) === 9 && /class="chip x9"/.test(h) && />All 12</.test(h),
-       count(h, /data-role="cycle"/g));
-  ok('Temperature and Dry Level are segmented, Spin a menu, Start: Now', /aria-label="Temperature"/.test(h) && /aria-label="Dry Level"/.test(h) && /data-act="menu" data-role="spin"/.test(h) &&
-     /aria-label="When to start"/.test(h) && /data-act="when" data-w="now"[^>]*aria-pressed="true"/.test(h));
-  ok('...Options as keys, Wrinkle Prevent on', /data-act="live" data-role="extra_rinse"[^>]*aria-pressed="false"/.test(h) && /data-act="live" data-role="wrinkle"[^>]*aria-pressed="true"/.test(h));
-  ok('...the machine\'s own estimate, and Start enabled (Smart Control on)', /About 1 h 54 min/.test(h) && /Done at /.test(h) && /data-act="start"[^>]*>/.test(h) &&
-    !/data-act="start"[^>]*disabled/.test(h), h.slice(-500));
+  ok('Ready: the machine plate in its two columns, Next Load beside it in one, no Controls', />Ready</.test(h) && /class="lp mc two"/.test(h) && /class="lp nl side"/.test(h) &&
+     !/Controls/.test(h), h.slice(0, 300));
+  var cell = function (role, val, name) { return new RegExp('data-act="menu" data-role="' + role + '"[^>]*><b>' + val + '</b><span>' + name + '</span>').test(h); };
+  ok('each setting a cell, what it is set to over its name: Cycle across the plate, Temperature, Dry Level, Spin', cell('cycle', 'AI OptiWash\\+Dry', 'Cycle') &&
+     /class="cell w" data-act="menu" data-role="cycle"/.test(h) && cell('temperature', 'Cold', 'Temperature') && cell('dry_level', 'Normal', 'Dry Level') && cell('spin', 'Extra High', 'Spin'),
+     h.slice(h.indexOf('Next Load'), h.indexOf('Next Load') + 900));
+  ok('...Start (Now) and Options (the one on, by name)', /data-act="when-menu"[^>]*><b>Now<\/b><span>Start</.test(h) && /data-act="opts"[^>]*><b>Wrinkle Prevent<\/b><span>Options</.test(h));
+  ok('...no chips, segmented controls or menus of the old Next Load, and no 52 px Start', !/class="chip|class="sc"|class="menu"|class="est"/.test(h));
+  ok('...the machine\'s own estimate under the hero, and Start enabled in the title row (Smart Control on)', /class="sub">About 1 h 54 min · Done at /.test(h) &&
+    /<b>Next Load<\/b><button[^>]*data-act="start"/.test(h) && !/data-act="start"[^>]*disabled/.test(h), h.slice(0, 900));
   watch(c);
-  tap(c, h, 'set', 'data-val="Towels"');
-  eq('a cycle key selects it', CALLS[0], ['select', 'select_option', { entity_id: 'select.combo_cycle_name', option: 'Towels' }]);
-  tap(c, h, 'set', 'data-val="Warm"');
+  PICKED = null; tap(c, h, 'menu', 'data-role="cycle"');
+  ok('the Cycle cell lists every cycle, the one chosen first', PICKED && PICKED.title === 'Cycle' && PICKED.options.length === 12 && PICKED.options[0].name === 'AI OptiWash+Dry', PICKED);
+  PICKED.pick(PICKED.options.filter(function (o) { return o.name === 'Towels'; })[0]);
+  eq('...a pick selects it', CALLS[0], ['select', 'select_option', { entity_id: 'select.combo_cycle_name', option: 'Towels' }]);
+  PICKED = null; tap(c, h, 'menu', 'data-role="temperature"');
+  PICKED.pick(PICKED.options.filter(function (o) { return o.name === 'Warm'; })[0]);
   eq('a temperature too', CALLS[1], ['select', 'select_option', { entity_id: 'select.combo_temperature_name', option: 'Warm' }]);
   PICKED = null; tap(c, h, 'menu', 'data-role="spin"');
   ok('Spin opens its list', PICKED && PICKED.title === 'Spin' && PICKED.options.length === 5, PICKED);
   PICKED.pick(PICKED.options[3]);
   eq('...and a choice sets it', CALLS[2], ['select', 'select_option', { entity_id: 'select.combo_spin_name', option: 'High' }]);
-  PICKED = null; tap(c, h, 'all-cycles');
-  ok('"All 12" lists every cycle', PICKED && PICKED.options.length === 12 && PICKED.title === 'Cycle');
-  PICKED = null; tap(c, h, 'when', 'data-w="delay"');
+  PICKED = null; tap(c, h, 'when-menu');
+  ok('the Start cell: Now, then Delay… (the machine has a delay)', PICKED && PICKED.title === 'Start' && PICKED.options[0].name === 'Now' &&
+     PICKED.options.some(function (o) { return o.name === 'Delay…'; }), PICKED && PICKED.options);
+  PICKED.pick(PICKED.options.filter(function (o) { return o.name === 'Delay…'; })[0]);
   PICKED.pick(PICKED.options[1]);
   eq('Delay… asks for hours (a number control)', CALLS[3], ['number', 'set_value', { entity_id: 'number.combo_delay_start', value: 2 }]);
   tap(c, h, 'start');
   eq('Start presses the machine\'s start', CALLS[4], ['button', 'press', { entity_id: 'button.combo_start' }]);
-  tap(c, h, 'live', 'data-role="extra_rinse"');
-  eq('an option key turns it on', CALLS[5], ['switch', 'turn_on', { entity_id: 'switch.combo_extra_rinse' }]);
+  PICKED = null; tap(c, h, 'opts');
+  ok('the Options cell lists each option with whether it is on', PICKED && PICKED.title === 'Options' && PICKED.options.some(function (o) { return o.name === 'Extra Rinse: Off'; }) &&
+     PICKED.options.some(function (o) { return o.name === 'Wrinkle Prevent: On'; }), PICKED && PICKED.options);
+  PICKED.pick(PICKED.options.filter(function (o) { return o.name === 'Extra Rinse: Off'; })[0]);
+  eq('...a pick turns that one on', CALLS[5], ['switch', 'turn_on', { entity_id: 'switch.combo_extra_rinse' }]);
   var nosmart = row({}, hassOf([rows('combo', 'stop', 'none', 0, { smart: false })])), ns = nosmart._html;
   ok('Smart Control off: Start dimmed, with the reason; the estimate left out where the sensor says none', /data-act="start"[^>]*disabled/.test(ns) &&
     /Turn on Smart Control at the washer to start it here\./.test(ns) && !/About /.test(ns), ns.slice(-400));
@@ -196,7 +217,7 @@ function () {
   eq('Clear is the house server\'s script', CALLS[0], ['script', 'laundry_done_clear', { machine: 'combo' }]);
   var off = row({}, hassOf([rows('combo', 'stop', 'none', 0, { off: true })])), o = off._html;
   ok('off: "Off", the Power key dark (not pressed), the settings and Start dimmed, "Turn the washer on first."', />Off</.test(o) && /class="pwr"[^>]*aria-pressed="false"/.test(o) &&
-    /data-act="set" data-role="cycle"[^>]*disabled/.test(o) &&
+    /data-act="menu" data-role="cycle"[^>]*disabled/.test(o) &&
      /Turn the washer on first\./.test(o) && /data-act="start"[^>]*disabled/.test(o), o.slice(0, 500));
   watch(off); tap(off, o, 'power');
   eq('...the Power key turns it on (no asking: nothing is running)', CALLS[0], ['switch', 'turn_on', { entity_id: 'switch.combo_power' }]);
@@ -229,13 +250,13 @@ function () {
   MACHINES = [W, D];
   var held = { washer: { since: Math.floor(NOW / 1000) - 18 * 60, words: 'Done' } };
   var c = card('hk-laundry-machine-card', { layout: 'compact', machines: ['washer', 'dryer'] }, hassOf([rows('washer', 'stop', 'finish', 0), rows('dryer', 'run', 'drying', 52)], held)), h = c._html;
-  ok('two machine plates (and Next Load under the washer, the one that is ready)', count(h, /class="lp mc cp"/g) === 2 && count(h, /class="lp nl side next"/g) === 1 && /class="grid cmp"/.test(h),
+  ok('two machine plates (and Next Load under the washer, the one that is ready)', count(h, /class="lp mc cp"/g) === 2 && count(h, /class="lp nl side"/g) === 1 && /class="grid cmp"/.test(h),
     count(h, /<hk-plate /g));
   ok('the washer: Done, Clear, Drum Light; the dryer: Drying, Pause, Stop, Wrinkle Prevent', />Done</.test(h) && /data-act="clear" data-m="washer"/.test(h) && />Drying</.test(h) &&
     /data-act="pause" data-m="dryer"/.test(h) &&
      /data-act="stop" data-m="dryer"/.test(h) && /Wrinkle Prevent/.test(h) && /52 min left/.test(h));
   ok('...each with its Power key, a washer\'s three steps and a dryer\'s two', count(h, /class="pwr"/g) === 2 && />Rinse</.test(h) && />Cool</.test(h));
-  ok('...Next Load is the washer\'s (its cycles set the washer\'s select)', /data-act="set" data-role="cycle" data-m="washer"/.test(h));
+  ok('...Next Load is the washer\'s (its Cycle cell sets the washer\'s select)', /data-act="menu" data-role="cycle" data-m="washer"/.test(h));
   watch(c); tap(c, h, 'pause', 'data-m="dryer"');
   eq('Pause on the dryer presses the dryer\'s button', CALLS[0], ['button', 'press', { entity_id: 'button.dryer_pause' }]);
   var idle = card('hk-laundry-machine-card', { layout: 'compact', machines: ['washer', 'dryer'] }, hassOf([rows('washer', 'stop', 'none', 0), rows('dryer', 'stop', 'none', 0)])), ih = idle._html;
@@ -260,12 +281,18 @@ function () {
 },
 // -------------------------------------------------------------------------------------------------------------------- THE HISTORY ROW
 function () {
-  H.section('history: This Load only while one runs; its kWh, watts and a graph in the step\'s colors');
+  H.section('history: This Load while one runs -- its kWh, watts and a graph in the step\'s colors; Last Load in the same place while none does');
   MACHINES = [COMBO];
   var hass = running();
-  var idle = card('hk-laundry-load-card', { machines: ['combo'] }, hassOf([rows('combo', 'stop', 'none', 0)]));
-  ok('idle: nothing drawn, and its grid cell goes', idle.style.display === 'none' && !idle._last);
   var min = function (m) { return new Date(NOW - m * 60000); };
+  var HL = { 'sensor.combo_state': [{ t: min(300), s: 'run' }, { t: min(186), s: 'stop' }],
+    'sensor.combo_job': [{ t: min(300), s: 'wash' }, { t: min(200), s: 'drying' }, { t: min(186), s: 'none' }] };
+  window.hkStats.history = function (cl, id) { return HL[id] || []; };
+  var idle = card('hk-laundry-load-card', { machines: ['combo'] }, hassOf([rows('combo', 'stop', 'none', 0)])), il = idle._last || '';
+  ok('idle: Last Load in This Load\'s place -- how long it ran, when it finished, the leak sensor', idle.style.display !== 'none' && /<b>Last Load<\/b>/.test(il) &&
+     /class="n num">1<\/span><span class="u">h<\/span><span class="n num">54</.test(il) && /Finished Today /.test(il) && /Leak sensor dry/.test(il), il.slice(0, 500));
+  window.hkStats.history = function () { return []; };
+  ok('...no load in the week: said so, in the same place', /No loads in the past week/.test(card('hk-laundry-load-card', { machines: ['combo'] }, hassOf([rows('combo', 'stop', 'none', 0)]))._last));
   // the status said run 90 minutes ago, the step went wash, rinse, spin, drying; its power sampled every 10 minutes
   var H0 = {
     'sensor.combo_state': [{ t: min(95), s: 'run' }], 'sensor.combo_job': [{ t: min(95), s: 'wash' }, { t: min(55), s: 'rinse' }, { t: min(40), s: 'spin' }, { t: min(30), s: 'drying' }],
@@ -273,7 +300,7 @@ function () {
   };
   window.hkStats.history = function (cl, id, hours, cd, text) { return H0[id] || (text ? [] : []); };
   var c = card('hk-laundry-load-card', { machines: ['combo'] }, hass), h = c._last;
-  ok('running: the card is shown', c.style.display === '', c.style.display);
+  ok('running: the card is shown', c.style.display !== 'none', c.style.display);
   ok('This Load, when it started, the kWh and the watts now', /This Load/.test(h) && /Started \d+:\d\d (AM|PM)/.test(h) && /class="u">kWh</.test(h) && /1,840 W now/.test(h), h.slice(0, 400));
   ok('...a graph, each stretch the color of its step (wash blue, rinse, spin, dry)', count(h, /<path d="[^"]*" fill="none" stroke="#/g) >= 4 && /#0a84ff/.test(h) && /#ffb15c/.test(h),
     count(h, /stroke="#/g));
@@ -304,10 +331,10 @@ function () {
     /background:#0a84ff/.test(h) && /background:#ffb15c/.test(h));
   ok('...a day without a load is a thin line', /class="b nil"/.test(h));
   ok('...the legend says Washing and Drying (one machine does both)', />Washing</.test(h) && />Drying</.test(h) && !/>Washer</.test(h));
-  ok('...with no machine running it takes two columns (its cell grows)', /span 2/.test(c.style.gridColumn), c.style.gridColumn);
+  ok('...one column whether or not a machine runs (This Load keeps its place beside it)', !c.style.gridColumn, c.style.gridColumn);
   eq('...a day read says its loads (hover, touch, the arrow keys)', c._say(6).indexOf('Today') === 0 && /load/.test(c._say(6)), true);
   var runs = card('hk-laundry-week-card', { machines: ['combo'] }, running());
-  eq('...while one runs, This Load is beside it: one column', runs.style.gridColumn, 'auto');
+  ok('...while one runs too', !runs.style.gridColumn, runs.style.gridColumn);
   H1 = {};
   var none = card('hk-laundry-week-card', { machines: ['combo'] }, hassOf([rows('combo', 'stop', 'none', 0)]))._last;
   ok('no loads: "No loads in the past week"', /No loads in the past week/.test(none), none.slice(0, 200));

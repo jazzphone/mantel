@@ -372,10 +372,13 @@
       var value;
       if (n === 1) {
         var o = list[0], tail = o.runs && o.endsWords ? o.endsWords : o.runs && o.state !== 'delayed' && o.sub && o.sub !== o.title ? o.sub : '';
-        value = o.state === 'off' ? 'Ready' : o.title + (tail ? ' \u00b7 ' + tail : '');
+        // (the page's own words: Off while its Power is off, as the machine's plate says)
+        var mo = L.byId(client, o.id), pn = mo && L.panel ? L.panel(client, mo, o) : null;
+        value = o.state === 'off' ? (pn && pn.power && !pn.power.on ? 'Off' : 'Ready') : o.title + (tail ? ' \u00b7 ' + tail : '');
       } else if (!busy.length) value = list.every(function (o) { return o.state === 'offline'; }) ? 'Unavailable' : 'Ready';
       else value = busy.sort(function (a, b) { return L.rank(a) - L.rank(b); }).slice(0, 2).map(function (o) { return o.name + ' ' + o.short; }).join(' \u00b7 ');
-      return { kind: 'laundry', title: n === 1 ? list[0].name : n + ' Machines', value: value, ids: ids, machine: lead.id,
+      // (one machine by its kind where it is a washer-dryer, "Washer & Dryer", as the plate names it)
+      return { kind: 'laundry', title: n === 1 ? (list[0].kind === 'combo' ? L.KIND_NAMES.combo : list[0].name) : n + ' Machines', value: value, ids: ids, machine: lead.id,
                dim: !busy.length, on: busy.length, alert: alert };
     },
     vacuums: function (client, ids) {

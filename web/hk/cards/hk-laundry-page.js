@@ -3,9 +3,11 @@
 //
 //   hk-laundry-machine-card   One row of the page for the house's machines, in Energy's columns (--hk-energy-cols: three on a tablet, two in
 //       {machine, machines,   the iPad band, one on a phone). layout 'row' (one machine, a washer-dryer or a house with one): the machine's
-//        layout, height}      plate (two columns) with its Power key, and beside it by state -- Controls while it runs (Pause / Stop, Wrinkle
-//                             Prevent, Drum Light, When It's Done) or Next Load while it waits for one (cycle, temperature, dry level, spin,
-//                             when, options, the machine's own estimate and Start). layout 'compact' (two or more machines, a washer and
+//        layout, height}      plate (two columns) with its Power key, and beside it (one column) by state -- Controls while it runs (Pause /
+//                             Stop, Wrinkle Prevent, Drum Light, When It's Done) or Next Load while it waits for one (Start, and each setting
+//                             as a cell that opens its list: cycle, temperature, dry level, spin, dry time, when, options). The same two
+//                             plates in the same places in every state (the owner, 2026-12-11: "The layout should remain the same"): a load
+//                             starting or ending changes what they say, never where they are. layout 'compact' (two or more machines, a washer and
 //                             a dryer): one plate per machine with its keys inside, side by side where the row has room, and Next Load
 //                             opened under the plate that is ready. The card draws every state itself, so a machine that finishes does not
 //                             rebuild the page: the page builder (hk-strategy-pages.js) only says which machines.
@@ -67,12 +69,13 @@
     'hk-plate.lp{height:auto;position:relative;min-width:0}',
     '.grid{display:grid;grid-template-columns:var(--hk-energy-cols,repeat(3,minmax(0,1fr)));gap:var(--hk-gap,10px);align-items:stretch}',
     '.grid.cmp{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}',
-    '.mc.two{grid-column:var(--hk-energy-hero,span 2);min-height:var(--hk-lp-h,332px)}.mc.one{grid-column:var(--hk-energy-hl,auto)}',
-    '.side{grid-column:var(--hk-energy-hl,auto)}.side.next{grid-column:var(--hk-energy-hero,span 2)}',
-    '.cmp .next{grid-column:1/-1}.mc.cp{grid-column:auto;min-height:0}',
+    '.mc.two{grid-column:var(--hk-energy-hero,span 2);min-height:var(--hk-lp-h,332px)}.mc.empty{grid-column:1/-1;min-height:0}',
+    // (Controls and Next Load one height, on a phone too, where they stand under the machine: what is under them never moves)
+    '.side{grid-column:var(--hk-energy-hl,auto);min-height:var(--hk-lp-h,332px)}',
+    '.cmp .nl{grid-column:1/-1}.mc.cp{grid-column:auto;min-height:0}',
     '.ttl b{' + type('headline') + ';flex:none}.ttl span{' + type('body') + ';min-width:0;overflow:hidden;text-overflow:ellipsis}',
-    // (a plate a third of a small page wide, or a phone's Next Load: its title alone, the rows' second lines left out)
-    '@container (max-width:480px){.nl .ttl span{display:none}}@container (max-width:330px){.ctl .ttl span,.ln .tx span{display:none}}',
+    // (a plate a third of a small page wide: Controls' title alone, its rows' second lines left out)
+    '@container (max-width:330px){.ctl .ttl span,.ln .tx span{display:none}}',
     // the Power key: a 44 px circle at the plate's top right, white while on, the key's dark when off
     '.pwr{all:unset;box-sizing:border-box;position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:22px;display:grid;place-items:center;cursor:pointer;',
     '  background:' + v('key') + ';color:' + v('ink') + ';-webkit-tap-highlight-color:transparent}',
@@ -86,12 +89,13 @@
     '.lbl{' + C.labelCss('label') + ';line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.hero{' + type('hero') + ';line-height:52px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.hero.mint{color:' + MINT + '}.hero.red{color:' + RED + '}',
-    '.sub{' + type('headline') + ';font-weight:500;color:' + v('ink-2') + '}',
+    // (a line's room even when it says nothing -- Ready with no estimate -- so the plate is one height in every state)
+    '.sub{' + type('headline') + ';color:' + v('ink-2') + ';line-height:22px;min-height:22px}',
     '.sub2{' + type('body') + ';color:' + v('ink-2') + '}',
     '.steps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);column-gap:8px;margin-top:20px}',
     '.steps .b{height:6px;border-radius:3px;background:' + v('line-strong') + ';overflow:hidden}.steps .b i{display:block;height:100%}',
-    '.steps .n{' + type('body') + ';font-weight:600;color:' + v('ink-2') + ';margin-top:7px}.steps .now .n{color:' + v('ink') + ';font-weight:700}',
-    '.steps .s{display:flex;flex-direction:column}',
+    '.steps .n{' + type('body') + ';color:' + v('ink-2') + ';margin-top:7px}.steps .now .n{color:' + v('ink') + '}',
+    '.steps .s{display:flex;flex-direction:column}.ph{visibility:hidden}',
     // what it is set to: a row of readings, the value over its name
     '.rd{display:grid;text-align:left;column-gap:12px;row-gap:10px;border-top:1px solid ' + v('line') + ';padding-top:12px;margin-top:auto}',
     '.rd b{display:block;' + type('headline') + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
@@ -99,22 +103,15 @@
     '.lockn{display:flex;align-items:center;gap:6px;' + type('caption') + ';color:' + v('ink-3') + ';margin-top:8px}.lockn svg{width:13px;height:13px;flex:none}',
     '.mc .foot{margin-top:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}',
     '.mc .foot .note{margin-left:auto;' + type('caption') + ';color:' + v('ink-2') + ';text-align:right}',
-    // the machine's plate on its own, one column (a machine that waits for a load): drawing over words, the readings at the foot
-    '.mc.one{align-items:stretch}.mc.one .top{flex:1;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px}',
-    '.mc.one .art{width:min(100%,190px)}.mc.one .col{padding-right:0;align-items:center;width:100%;flex:none}',
-    '.mc.one .lbl{position:absolute;top:20px;left:22px;right:70px;text-align:left}.mc.one .rd{width:100%;margin-top:auto;padding-top:12px}',
-    // (one column wide: the cycle's name across the plate, the rest two across under it)
-    '.mc.one .rd{grid-template-columns:repeat(2,minmax(0,1fr)) !important;row-gap:10px}.mc.one .rd .cy{grid-column:1/-1}',
-    '.mc.one .rd b{white-space:normal}.mc.one .hero{margin-top:0}.mc.one .foot{margin-top:14px}.mc.one .foot .note{margin-left:0;text-align:left;flex-basis:100%}',
     // KEYS: the standard capsules (DESIGN.md: 44 px for a key, the key's fill, a white one for what is on, dark words on it)
     '.key{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 22px;border-radius:22px;cursor:pointer;',
     '  background:' + v('key') + ';color:' + v('ink') + ';font-size:17px;font-weight:600;line-height:1;white-space:nowrap;-webkit-tap-highlight-color:transparent}',
-    '.key.lit,.chip.on,.sc button.on{background:' + C.SELECTED_BG + ';color:' + C.SELECTED_TEXT + ';text-shadow:none}',
-    '.key.stop{color:' + v('fail') + '}.key.sm{font-size:15px;padding:0 16px}.key.ic{width:44px;padding:0}',
+    '.key.lit{background:' + C.SELECTED_BG + ';color:' + C.SELECTED_TEXT + ';text-shadow:none}',
+    '.key.stop{color:' + v('fail') + '}.key.sm{' + C.PILL_LABEL + ';padding:0 16px}.key.ic{width:44px;padding:0}',
     '.key svg{width:18px;height:18px;flex:none}.key.ic svg{width:20px;height:20px}',
-    '.key:active,.chip:active,.sc button:active,.menu:active,.tog:active{opacity:.8}',
-    '.key[disabled],.chip[disabled],.sc button[disabled],.menu[disabled],.tog[disabled]{opacity:.4;cursor:default}',
-    '.key:focus-visible,.chip:focus-visible,.sc button:focus-visible,.menu:focus-visible,.tog:focus-visible,.pwr:focus-visible{outline:2px solid ' + v('ink-2') + ';outline-offset:2px}',
+    '.key:active,.cell:active,.tog:active{opacity:.8}',
+    '.key[disabled],.cell[disabled],.tog[disabled]{opacity:.4;cursor:default}',
+    '.key:focus-visible,.cell:focus-visible,.tog:focus-visible,.pwr:focus-visible{outline:2px solid ' + v('ink-2') + ';outline-offset:2px}',
     '.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}',
     '.why{' + type('caption') + ';color:' + v('ink-3') + ';margin:-6px 0 8px}',
     // CONTROLS: rows of a name and an On / Off key, hairlines between
@@ -125,38 +122,28 @@
     '.ln .tx b{display:block;' + type('headline') + '}.ln .tx span{display:block;' + type('caption') + ';color:' + v('ink-2') + '}',
     '.ln .go{display:flex;color:' + v('mark') + '}.ln .go svg{width:16px;height:16px}',
     '.tog{all:unset;box-sizing:border-box;height:32px;min-width:64px;border-radius:16px;display:grid;place-items:center;padding:0 14px;cursor:pointer;',
-    '  background:' + v('key') + ';color:' + v('ink') + ';font-size:15px;font-weight:600;-webkit-tap-highlight-color:transparent}',
+    '  background:' + v('key') + ';color:' + v('ink') + ';' + C.PILL_LABEL + ';-webkit-tap-highlight-color:transparent}',
     '.tog[aria-pressed=true]{background:' + C.SELECTED_BG + ';color:' + C.SELECTED_TEXT + ';text-shadow:none}',
-    // NEXT LOAD
-    '.nl{padding:20px 22px;gap:0}.nl .lbl{margin-top:16px}.nl .lbl:first-of-type{margin-top:14px}',
-    '.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px}',
-    // (the ninth cycle only where five fit across: under that the nine and "All" would leave a row of one)
-    '@container (max-width:700px){.chips .x9{display:none}}',
-    '.chip{all:unset;box-sizing:border-box;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;cursor:pointer;',
-    '  background:' + v('key') + ';color:' + v('ink') + ';font-size:15px;font-weight:600;white-space:nowrap;-webkit-tap-highlight-color:transparent}',
-    '.chip svg{width:13px;height:13px;flex:none}.chip .t{min-width:0;overflow:hidden;text-overflow:ellipsis}',
-    '.two2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}',
-    '.sc{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:40px;border-radius:20px;background:' + v('key') + ';padding:3px;gap:2px;margin-top:8px}',
-    '.sc button{all:unset;box-sizing:border-box;border-radius:17px;display:grid;place-items:center;cursor:pointer;' + C.PILL_LABEL + ';white-space:nowrap;',
-    '  overflow:hidden;text-overflow:ellipsis;padding:0 4px;-webkit-tap-highlight-color:transparent}',
-    '.menu{all:unset;box-sizing:border-box;width:100%;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 16px;margin-top:8px;' +
-      'cursor:pointer;',
-    '  background:' + v('key') + ';color:' + v('ink') + ';font-size:15px;font-weight:600;-webkit-tap-highlight-color:transparent}',
-    '.menu svg{width:15px;height:15px;color:' + v('mark') + '}',
-    '.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.opts .chip{padding:0 16px}',
-    '.est{margin-top:auto;border-top:1px solid ' + v('line') + ';padding-top:16px;display:flex;align-items:center;gap:16px}.nl .est{margin-top:18px}',
-    '.est .tx{flex:1;min-width:0}.est .tx b{display:block;' + type('title') + '}.est .tx span{display:block;' + type('body') + ';color:' + v('ink-2') + '}',
-    '.key.start{height:52px;border-radius:26px;padding:0 34px;font-size:19px}',
+    // NEXT LOAD, one column: Start in its title row, then each setting as a cell -- what it is set to over its name (the machine plate's
+    // readings, as keys) -- that opens its list; the cycle across the plate. Two across in one column of a tablet, more where it is wider
+    // (the line under the title two lines high whatever it says, so Next Load is one height whether the washer is on or off)
+    '.nl{padding:20px 22px}.nl .ttl{display:flex;align-items:center;gap:12px;min-height:44px}.nl .ttl b{flex:1;min-width:0}',
+    '.hint{' + type('caption') + ';color:' + v('ink-2') + ';margin-top:2px;line-height:16px;min-height:32px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}',
+    '.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;margin-top:10px}',
+    '.cell{all:unset;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;min-height:46px;padding:4px 12px;border-radius:12px;min-width:0;',
+    '  background:' + v('key') + ';color:' + v('ink') + ';cursor:pointer;-webkit-tap-highlight-color:transparent}',
+    '.cell.w{grid-column:1/-1}.cell b{display:block;' + type('headline') + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    // (a plate under 250 wide -- a third of an upright iPad's page: Start as its glyph alone, a 44 px key, so the title keeps its words)
+    '@container (max-width:250px){.nl .key.start{width:44px;padding:0}.nl .key.start .t{display:none}}',
+    '.cell span{display:block;' + type('caption') + ';color:' + v('ink-2') + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.none{' + type('body') + ';color:' + v('ink-2') + ';margin:auto 0}',
     // NARROW (a phone, an iPad's half): the machine's drawing over its words; Next Load's cycles two across
     // (a plate under 700 wide: the settings two across, each with room for its words)
     '@container (max-width:700px){.mc.two .rd{grid-template-columns:repeat(2,minmax(0,1fr)) !important}}',
     '@container (max-width:560px){.mc.two .top,.mc.cp .top{flex-direction:column;align-items:center;text-align:center;gap:6px}.mc.two .col,.mc.cp .col{padding-right:0;align-items:center;width:100%}',
-    '  .mc.two .art,.mc.cp .art{width:150px}.mc.two .hero,.mc.cp .hero{font-size:30px;line-height:36px;font-weight:700;letter-spacing:-.6px}.mc .lbl{align-self:flex-start}.steps,.rd{width:100%}',
-    '  .rd{grid-template-columns:repeat(2,minmax(0,1fr)) !important}.chips{grid-template-columns:repeat(2,minmax(0,1fr))}.two2{grid-template-columns:minmax(0,1fr)}',
-    '  .est{flex-direction:column;align-items:stretch}.key.start{width:100%}.cmp .mc{padding:16px 18px 18px}}',
-    '@media (max-width:640px){.mc.two,.mc.one{min-height:0}.chips{grid-template-columns:repeat(2,minmax(0,1fr))}.two2{grid-template-columns:minmax(0,1fr);row-gap:0}' +
-      '.mc.two .art,.mc.cp .art{width:150px}.mc.one .art{width:150px}.mc.one .hero{font-size:30px;line-height:36px;font-weight:700;letter-spacing:-.6px}}'
+    '  .mc.two .art,.mc.cp .art{width:150px}.mc.two .hero,.mc.cp .hero{' + type('figure') + ';line-height:36px}.mc .lbl{align-self:flex-start}.steps,.rd{width:100%}',
+    '  .rd{grid-template-columns:repeat(2,minmax(0,1fr)) !important}}',
+    '@media (max-width:640px){.mc.two{min-height:0}.mc.two .art,.mc.cp .art{width:150px}}'
   ].join('');
   var CSS_END = '@media (prefers-reduced-motion:reduce){.pwr:active,.key:active{opacity:1}}';
 
@@ -263,8 +250,9 @@
       return '<button type="button" class="pwr" data-act="power" data-m="' + esc(vw.m.id) + '" aria-label="Power: ' + (p.on ? 'on' : 'off') + '" aria-pressed="' + p.on +
         '"' + (p.can ? '' : ' disabled') + '>' + G.power + '</button>';
     }
+    // (no steps -- waiting for a load -- holds their room, unseen: the plate is one height in every state)
     _steps(o) {
-      if (!o.steps) return '';
+      if (!o.steps) return '<div class="steps ph" aria-hidden="true"><div class="s"><div class="b"></div><div class="n">&nbsp;</div></div></div>';
       return '<div class="steps">' + o.steps.map(function (s) {
         return '<div class="s' + (s.now ? ' now' : '') + '"><div class="b"><i style="width:' + (s.done ? 100 : s.now ? 50 : 0) + '%;background:' + (s.color || MINT) + '"></i></div><div class="n">' +
           esc(s.name) + '</div></div>';
@@ -280,10 +268,14 @@
       return '<div class="rd" style="grid-template-columns:' + cols + '">' +
         rows.map(function (r) { return '<div' + (r.role === 'cycle' ? ' class="cy"' : '') + '><b>' + esc(r.t) + '</b><span>' + esc(r.b) + '</span></div>'; }).join('') + '</div>';
     }
-    _subline(vw) {
+    // (est: the machine's own estimate while it waits for a load, Next Load beside it -- "About 1 h 54 min · Done at 6:12 PM")
+    _subline(vw, est) {
       var o = vw.o;
+      if (est && !vw.off && !vw.sub) return 'About ' + esc(dur(est.sec)) + ' · Done at ' + esc(clockWords(est.ends));
       return esc(vw.sub) + (o.runs && o.endsWords && o.left != null && vw.sub ? ' · ' + esc(o.endsWords) : '');
     }
+    // NEXT LOAD BESIDE IT: a machine waiting for a load, with settings to set
+    _hasNext(vw) { return !!(vw.settable && vw.pn.settings.length); }
     // THE KEYS ON A LIVE MACHINE: Pause or Resume, Stop -- where it offers them (dimmed, with why, where Remote Control is off)
     _live(vw) {
       var o = vw.o, c = vw.c, out = [], going = o.runs;
@@ -304,17 +296,19 @@
       return r || null;
     }
     // ---------------------------------------------------------------- the plates
-    _machinePlate(vw, wide) {
-      var o = vw.o, L = window.hkLaundry, rd = this._readings(vw, wide ? 4 : 3);
+    // (always two columns, its readings at the foot in every state: the plate never changes but for what it says; while Next Load is
+    // beside it, the machine's own estimate under the hero)
+    _machinePlate(vw, now) {
+      var o = vw.o, nl = this._hasNext(vw), rd = this._readings(vw, 4);
       var held = this._holds(vw), hours = (window.hkCards.setting && window.hkCards.setting('features.laundry_clear', 4)) || 4;
       var foot = '';
       if (held) foot = '<div class="foot"><button type="button" class="key lit" data-act="clear" data-m="' + esc(vw.m.id) + '">' + G.check + 'Clear</button>' +
         '<span class="note">Clears when the door opens, or after ' + esc(String(hours)) + ' hours</span></div>';
-      var lockn = wide && o.runs && vw.pn.settings.length ? '<div class="lockn">' + G.lock + 'Settings are set before a load starts</div>' : '';
-      return '<hk-plate class="lp mc ' + (wide ? 'two' : 'one') + '" data-hk-role="card" role="group" aria-label="' + esc(vw.label + ', ' + vw.title) + '" data-m="' + esc(vw.m.id) + '">' +
+      var lockn = vw.pn.settings.length ? '<div class="lockn' + (o.runs ? '' : ' ph" aria-hidden="true') + '">' + G.lock + 'Settings are set before a load starts</div>' : '';
+      return '<hk-plate class="lp mc two" data-hk-role="card" role="group" aria-label="' + esc(vw.label + ', ' + vw.title) + '" data-m="' + esc(vw.m.id) + '">' +
         this._power(vw) + '<div class="top"><div class="art">' + this._art(vw) + '</div><div class="col"><div class="lbl">' +
         esc(vw.label + (area(this.client, vw.m.id) ? ' · ' + area(this.client, vw.m.id) : '')) + '</div><div class="hero ' + vw.tone + '">' + esc(vw.title) + '</div>' +
-        '<div class="sub">' + this._subline(vw) + '</div>' + (wide ? this._steps(o) : '') + (wide ? rd : '') + lockn + '</div></div>' + (wide ? '' : rd) + foot + '</hk-plate>';
+        '<div class="sub">' + this._subline(vw, nl ? estimate(this.client, vw.m, now) : null) + '</div>' + this._steps(o) + rd + lockn + '</div></div>' + foot + '</hk-plate>';
     }
     _controls(vw) {
       var o = vw.o, keys = this._live(vw), self = this;
@@ -341,25 +335,6 @@
       var inner = G.bell + '<div class="tx"><b>When It’s Done</b><span>' + words + '</span></div>' + (href ? '<span class="go">' + G.chev + '</span>' : '');
       return href ? '<a class="ln" href="' + esc(href) + '" data-act="when-done">' + inner + '</a>' : '<div class="ln">' + inner + '</div>';
     }
-    _chipFor(vw, r, ch, on, i) {
-      return '<button type="button" class="chip' + (on ? ' on' : '') + (i === 8 ? ' x9' : '') + '" data-act="set" data-role="' + r.role + '" data-m="' + esc(vw.m.id) + '" data-val="' + esc(ch.value) +
-        '" aria-pressed="' + on + '"' +
-        (r.can && !vw.off ? '' : ' disabled') + '><span class="t">' + esc(ch.name) + '</span></button>';
-    }
-    _seg(vw, r, label) {
-      var self = this;
-      return '<div><div class="lbl">' + esc(label || r.name) + '</div><div class="sc" role="group" aria-label="' + esc(r.name) + '">' + r.choices.map(function (ch) {
-        var on = ch.value === r.value;
-        return '<button type="button" data-act="set" data-role="' + r.role + '" data-m="' + esc(vw.m.id) + '" data-val="' + esc(ch.value) + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on +
-          '"' +
-          (r.can && !vw.off ? '' : ' disabled') + '>' + esc(ch.name) + '</button>';
-      }).join('') + '</div></div>';
-    }
-    _menu(vw, r) {
-      return '<div><div class="lbl">' + esc(r.name) + '</div><button type="button" class="menu" data-act="menu" data-role="' + r.role + '" data-m="' + esc(vw.m.id) + '"' +
-        (r.can && !vw.off ? '' : ' disabled') + '>' +
-        '<span>' + esc(r.word || '') + '</span>' + G.updown + '</button></div>';
-    }
     // the most common cycles first: the one chosen now, then by how often the week's loads ran it, then the machine's own order
     _cycles(vw, r, now) {
       var L = window.hkLaundry, cnt = {};
@@ -368,46 +343,39 @@
       return r.choices.map(function (ch, i) { return { ch: ch, i: i, now: ch.value === r.value ? 1 : 0, n: cnt[ch.name] || 0 }; })
         .sort(function (a, b) { return b.now - a.now || b.n - a.n || a.i - b.i; }).map(function (x) { return x.ch; });
     }
-    _nextLoad(vw, now) {
-      var self = this, L = window.hkLaundry, pn = vw.pn, byRole = {};
-      pn.settings.forEach(function (r) { byRole[r.role] = r; });
-      var h = '<div class="ttl"><b>Next Load</b><span>' + esc(vw.off ? 'Turn it on first' : 'Load the drum and close the door first') + '</span></div>';
-      var cy = byRole.cycle;
-      if (cy) {
-        var ordered = this._cycles(vw, cy, now), max = 9, shown = ordered.length > max + 1 ? ordered.slice(0, max) : ordered;
-        h += '<div class="lbl">Cycle</div><div class="chips">' + shown.map(function (ch, i) { return self._chipFor(vw, cy, ch, ch.value === cy.value, i); }).join('') +
-          (shown.length < ordered.length ? '<button type="button" class="chip" data-act="all-cycles" data-m="' + esc(vw.m.id) + '"' + (cy.can && !vw.off ? '' : ' disabled') + '>All ' +
-            ordered.length + G.chev + '</button>' : '') + '</div>';
-      }
-      var seg = function (role) { var r = byRole[role]; return r ? (r.choices.length <= 5 ? self._seg(vw, r) : self._menu(vw, r)) : ''; };
-      var a = seg('temperature') + seg('dry_level');
-      if (a) h += '<div class="two2" style="margin-top:18px">' + a + '</div>';
-      var wh = this._whenControl(vw), b = (byRole.spin ? this._menu(vw, byRole.spin) : '') + (byRole.dry_time ? this._menu(vw, byRole.dry_time) : '') + wh;
-      if (b) h += '<div class="two2" style="margin-top:16px">' + b + '</div>';
-      if (pn.options.length) {
-        h += '<div class="lbl">Options</div><div class="opts">' + pn.options.map(function (r) {
-          return '<button type="button" class="chip' + (r.on ? ' on' : '') + '" data-act="live" data-role="' + r.role + '" data-m="' + esc(vw.m.id) + '" aria-pressed="' + !!r.on + '"' +
-            (r.can && !vw.off ? '' : ' disabled') + '><span class="t">' + esc(r.name) + '</span></button>';
-        }).join('') + '</div>';
-      }
-      // the machine's own estimate (its time sensor), and Start where it may; the reason it can't, in place of the key's words
-      var est = estimate(this.client, vw.m, now), st = pn.start, why = st && !st.ok ? st.why : null;
-      if (!st) why = 'Start it at the ' + (vw.o.kind === 'dryer' ? 'dryer' : 'washer') + '.';
-      h += '<div class="est"><div class="tx">' + (est ? '<b>About ' + esc(dur(est.sec)) + '</b><span>Done at ' + esc(clockWords(est.ends)) + ' · the machine’s own estimate</span>' :
-        '<b>' + (why ? 'Ready to set up' : 'Ready') + '</b><span>' + esc(why || 'Start it when the drum is loaded') + '</span>') + '</div>' +
-        '<button type="button" class="key lit start" data-act="start" data-m="' + esc(vw.m.id) + '"' + (st && st.ok ? '' : ' disabled') + '>' + G.play + 'Start</button></div>';
-      return '<hk-plate class="lp nl side next" data-hk-role="card" role="group" aria-label="Next Load">' + h + '</hk-plate>';
+    // a setting as a cell: what it is set to over its name; a tap opens its list (data-act menu, when-menu, opts)
+    _cell(vw, act, role, value, name, can, wide) {
+      return '<button type="button" class="cell' + (wide ? ' w' : '') + '" data-act="' + act + '"' + (role ? ' data-role="' + role + '"' : '') + ' data-m="' + esc(vw.m.id) + '"' +
+        (can && !vw.off ? '' : ' disabled') + ' aria-label="' + esc(name + ': ' + value) + '"><b>' + esc(value) + '</b><span>' + esc(name) + '</span></button>';
     }
-    // START: Now, Finish By... (a time), Delay... (hours), where the machine has them
-    _whenControl(vw) {
+    _nextLoad(vw) {
+      var self = this, pn = vw.pn, byRole = {}, cells = '';
+      pn.settings.forEach(function (r) { byRole[r.role] = r; });
+      var st = pn.start, why = st && !st.ok ? st.why : null, at = vw.o.kind === 'dryer' ? 'dryer' : 'washer';
+      if (!st) why = 'Start it at the ' + at + '.';
+      var hint = vw.off ? 'Turn the ' + at + ' on first.' : why || 'Load the drum and close the door first';
+      var h = '<div class="ttl"><b>Next Load</b><button type="button" class="key lit sm start" data-act="start" data-m="' + esc(vw.m.id) + '" aria-label="Start"' +
+        (st && st.ok ? '' : ' disabled') + '>' + G.play + '<span class="t">Start</span></button></div><div class="hint">' + esc(hint) + '</div>';
+      ['cycle', 'temperature', 'dry_level', 'spin', 'dry_time'].forEach(function (role) {
+        var r = byRole[role];
+        if (r) cells += self._cell(vw, 'menu', role, r.word || r.value || '', r.name, r.can, role === 'cycle');
+      });
+      var wh = this._whenWords(vw);
+      if (wh) cells += this._cell(vw, 'when-menu', null, wh.words, 'Start', wh.can);
+      if (pn.options.length) {
+        var on = pn.options.filter(function (r) { return r.on; });
+        cells += this._cell(vw, 'opts', null, on.length === 1 ? on[0].name : on.length ? on.length + ' On' : 'None', 'Options',
+                            pn.options.some(function (r) { return r.can; }));
+      }
+      return '<hk-plate class="lp nl side" data-hk-role="card" role="group" aria-label="Next Load">' + h + '<div class="cells">' + cells + '</div></hk-plate>';
+    }
+    // START: Now, Finish By a time, or a Delay in hours, where the machine has them; null where it has neither
+    _whenWords(vw) {
       var pn = vw.pn, d = pn.when.filter(function (r) { return r.role === 'delay'; })[0], f = pn.when.filter(function (r) { return r.role === 'finish_by'; })[0];
-      if (!d && !f) return '';
-      var sel = (this._whenSel || {})[vw.m.id], hours = d ? parseFloat(d.value) : 0, dis = vw.off || !((d && d.can) || (f && f.can)) ? ' disabled' : '';
-      var which = hours > 0 ? 'delay' : sel === 'finish' && f ? 'finish' : 'now', id = esc(vw.m.id);
-      var b = function (k, text) { return '<button type="button" data-act="when" data-w="' + k + '" data-m="' + id + '" class="' + (which === k ? 'on' : '') + '" aria-pressed="' + (which === k) +
-        '"' + dis + '>' + text + '</button>'; };
-      return '<div><div class="lbl">Start</div><div class="sc" role="group" aria-label="When to start">' + b('now', 'Now') +
-        (f ? b('finish', 'Finish By…') : '') + (d ? b('delay', hours > 0 ? 'Delay ' + esc(String(hours)) + ' h' : 'Delay…') : '') + '</div></div>';
+      if (!d && !f) return null;
+      var hours = d ? parseFloat(d.value) : 0, sel = (this._whenSel || {})[vw.m.id], fv = f && /^\d\d?:\d\d/.test(String(f.value)) ? String(f.value).split(':') : null;
+      var words = hours > 0 ? 'Delay ' + hours + ' h' : sel === 'finish' && fv ? 'By ' + clockWords(new Date(2000, 0, 1, +fv[0], +fv[1]).getTime()) : 'Now';
+      return { words: words, can: !!((d && d.can) || (f && f.can)), d: d, f: f };
     }
     // ONE PLATE PER MACHINE, keys inside (two or more machines; the Tablet-Pair board)
     _compact(vw, open) {
@@ -421,7 +389,7 @@
         (wr.can ? '' : ' disabled') + '>Wrinkle Prevent</button>';
       if (dl) foot += '<button type="button" class="key sm' + (dl.on ? ' lit' : '') + '" data-act="live" data-role="light" data-m="' + esc(vw.m.id) + '" aria-pressed="' + !!dl.on + '"' +
         (dl.can ? '' : ' disabled') + '>Drum Light</button>';
-      if (vw.settable && vw.pn.settings.length) foot += '<button type="button" class="key sm' + (open ? ' lit' : '') + '" data-act="open-next" data-m="' + esc(vw.m.id) + '" aria-pressed="' + !!open +
+      if (this._hasNext(vw)) foot += '<button type="button" class="key sm' + (open ? ' lit' : '') + '" data-act="open-next" data-m="' + esc(vw.m.id) + '" aria-pressed="' + !!open +
         '">Next Load</button>';
       foot += this._whenKey();
       return '<hk-plate class="lp mc cp" data-hk-role="card" role="group" aria-label="' + esc(vw.label + ', ' + vw.title) + '">' + this._power(vw) +
@@ -442,17 +410,18 @@
       var cfg = this._config || {}, list = this._machines(), now = Date.now(), html;
       if (!list.length) {
         var where = window.hkShell && window.hkShell.settingsPlace ? window.hkShell.settingsPlace('Accessories → Laundry') : 'Accessories → Laundry';
-        html = '<hk-plate class="lp mc one" data-hk-role="card" style="min-height:0"><div class="ttl"><b>Laundry</b></div><div class="none">No washer or dryer yet. Add one in ' + esc(where) +
-          '.</div></hk-plate>';
+        html = '<div class="grid"><hk-plate class="lp mc empty" data-hk-role="card"><div class="ttl"><b>Laundry</b></div><div class="none">No washer or dryer yet. Add one in ' + esc(where) +
+          '.</div></hk-plate></div>';
       } else if (cfg.layout === 'compact' && list.length > 1) {
         var views = list.map(function (m) { return this._view(m, now); }, this);
         // Next Load opens under the plate that is ready: the one asked for, else the only one waiting for a load
-        var ready = views.filter(function (x) { return x.settable && x.pn.settings.length; });
+        var ready = views.filter(function (x) { return this._hasNext(x); }, this);
         var open = this._open && ready.filter(function (x) { return x.m.id === this._open; }, this)[0] || (ready.length === 1 && views.some(function (x) { return x.o.runs; }) ? ready[0] : null);
-        html = '<div class="grid cmp">' + views.map(function (x) { return this._compact(x, open === x); }, this).join('') + (open ? this._nextLoad(open, now) : '') + '</div>';
+        html = '<div class="grid cmp">' + views.map(function (x) { return this._compact(x, open === x); }, this).join('') + (open ? this._nextLoad(open) : '') + '</div>';
       } else {
+        // the same two plates in every state: the machine (two columns), and beside it Next Load while it waits for a load, Controls otherwise
         var vw = this._view(list[0], now);
-        html = '<div class="grid">' + this._machinePlate(vw, !vw.settable) + (vw.settable && vw.pn.settings.length ? this._nextLoad(vw, now) : this._controls(vw)) + '</div>';
+        html = '<div class="grid">' + this._machinePlate(vw, now) + (this._hasNext(vw) ? this._nextLoad(vw) : this._controls(vw)) + '</div>';
       }
       var self = this;
       if (!this._built) {
@@ -495,7 +464,16 @@
       } else if (act === 'set') this._set(m, role, el.getAttribute('data-val'));
       else if (act === 'menu' || act === 'all-cycles') {
         var r = pn.settings.filter(function (x) { return x.role === (act === 'menu' ? role : 'cycle'); })[0];
-        if (r) this._pick(r.name, r.choices, function (c2) { self._set(m, r.role, c2.value); });
+        var list = r && r.role === 'cycle' ? this._cycles({ m: m }, r, Date.now()) : r && r.choices;
+        if (r) this._pick(r.name, list, function (c2) { self._set(m, r.role, c2.value); });
+      } else if (act === 'when-menu') {
+        var ww = this._whenWords({ m: m, pn: pn }), ch = [{ value: 'now', name: 'Now' }];
+        if (ww && ww.f) ch.push({ value: 'finish', name: 'Finish By…' });
+        if (ww && ww.d) ch.push({ value: 'delay', name: 'Delay…' });
+        this._pick('Start', ch, function (c3) { self._when(m, pn, c3.value); });
+      } else if (act === 'opts') {
+        this._pick('Options', pn.options.filter(function (x) { return x.can; }).map(function (x) { return { value: x.role, name: x.name + (x.on ? ': On' : ': Off'), on: x.on }; }),
+          function (c4) { self._set(m, c4.value, !c4.on); });
       } else if (act === 'start') this._send(L.controlCall(ctl, 'start', true));
       else if (act === 'open-next') { this._open = this._open === id ? null : id; this.redraw(); }
       else if (act === 'when') this._when(m, pn, el.getAttribute('data-w'));
