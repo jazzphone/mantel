@@ -1943,3 +1943,12 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - hk-frontend 1.63.1, commit `b39d7fd`, tagged `hk-frontend/v1.63.1`, copied with rsync --inplace by release_house.py; Home Assistant restarted and served it. The release stopped at its Mantel check, which compared the image Mantel runs (the hotfix 7a5745a82) with the LXC's release pin (354acb6a6) and so refuses while any hotfix runs; Mantel had reconnected to Home Assistant (strict health 200, connected for 711 s) and was healthy. The tag, the publish and this record were done by hand with release_house.py's own functions.
 - Published to jazzphone/hk-frontend main as `16c1a7f`, untagged.
 - The Wiki had no changes.
+
+## HK Frontend 1.63.2 (2026-12-12)
+
+- hk-frontend 1.63.2, commit `c85a05c`, tagged `hk-frontend/v1.63.2`, copied with rsync --inplace; diff -rq shows no difference.
+- Home Assistant restarted and serves `/hk/panels/hk-settings.js` (36 s from the restart).
+- Mantel on the LXC reconnected to Home Assistant and was still healthy a minute later (62 s).
+- Published to jazzphone/hk-frontend main as `c6cf51e`, untagged.
+- The Wiki had no changes.
+- No Kiosk Satellite tablet found: nothing reloaded.
