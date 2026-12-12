@@ -191,3 +191,30 @@ the Music page's test. Phones and sideways screens keep their pages.
   activity take the whole row (`--hk-sec-over`, hk-responsive.css). Nothing under the locks: the cameras, doors and windows
   first put there upright (the owner: "Doors & Windows and Cameras Row") went unseen behind the docked keypad, and were
   taken out the same day (the owner: "we could probably get rid of the doors and windows and cameras sections").
+
+## Renamed entities (2026-12-12)
+
+When an entity id changed in Home Assistant, Mantel's settings kept the old one: a room's tile order, a door
+excluded from notifications, an Energy room. Mantel now follows a rename the way HK Frontend's `rename.py`
+already did, and an assistant can do the same for renames Mantel missed.
+
+- **The decision is hk_core's** (`hk_core/settings/renames.py`, pure): given old -> new pairs (in the order they
+  happened, chains and swaps composed into one map, never across domains) it rewrites one settings document. It
+  changes every string equal to an old id and every key that is one. A list keeps one copy, in the first one's
+  place. A key whose new id already has settings is a **conflict**, left as it was, unless both hold the same
+  settings, in which case the old key goes. **Free-form card configurations are never rewritten**, as in HK
+  Frontend: a pop-up's `cards`, a custom page's `view`, a custom chip's `card`, a screen's `kiosk_options` /
+  `wallpanel_options`, the radar's options. Each one that names an old id (as a whole string or inside a template)
+  is reported for a person to edit.
+- **Mantel's side** (`settings_store/renames.py`) runs it over the documents the settings feed refreshes: house
+  settings, accessories, pop-ups, custom pages and chips, Music, Mantel's feature settings, every screen, tablet
+  and person. Each changed document is checked as a restore is, and the feature settings by their own checks,
+  then all of them are written in one transaction, a new version each, with its history. Documents owned by a
+  feature's own host (Intercom, Apple TV alerts, cameras, frames, screen moves) are only reported.
+- **Following HA** (`ha/ha_client.py`): an `entity_registry_updated` event with `old_entity_id` is a rename. The
+  renames of a burst are collected, and once the registries are reloaded they are followed in one write, by
+  "Home Assistant", with what was left logged. A rename made while Mantel was not connected is not seen; the tool
+  below is for that.
+- **The save and the tool**: `mantel/settings/rename {renames: {old: new}}` is a settings save (Owner only: it
+  can change Mantel's feature settings), and the `settings_rename` MCP tool plans and applies it. Its answer also
+  lists what is left for a person and the conflicts.

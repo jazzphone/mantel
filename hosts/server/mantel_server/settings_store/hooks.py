@@ -149,7 +149,7 @@ SETTINGS_SAVES = frozenset({
     # Wall Tablets' Add and Remove (a tablet is Mantel's document), and a screen's title (Mantel's screens)
     "hk_frontend/tablet/add", "hk_frontend/tablet/remove", "hk_frontend/dashboard/titled",
 })
-MANTEL_SAVES = frozenset({"mantel/settings/user/set", "mantel/settings/restore"})
+MANTEL_SAVES = frozenset({"mantel/settings/user/set", "mantel/settings/restore", "mantel/settings/rename"})
 HA_WRITES = frozenset({
     "call_service", "calendar/event/create", "calendar/event/delete", "calendar/event/update",
     "config/entity_registry/update", "config_entries/subentries/delete", "frontend/set_user_data", "image/delete",
@@ -203,6 +203,7 @@ WRITE_KEYS = {  # what each save may carry besides "type" (and the page's "id"),
     "hk_frontend/chip/remove": ({"key"}, set()),
     "mantel/settings/user/set": ({"changes"}, {"user_id"}),
     "mantel/settings/restore": ({"scope", "key", "version"}, set()),
+    "mantel/settings/rename": ({"renames"}, set()),           # renames.py: {old id: new id}
     # Edit mode: the four layout saves may carry panel/get's versions["accessories"] (service._acc_change)
     "hk_frontend/accessory/set": ({"entity_id"}, set(ACC.FIELDS) | {"screen", "expect_version"}),
     "hk_frontend/accessory/order": ({"area_id", "entities"}, {"expect_version"}),

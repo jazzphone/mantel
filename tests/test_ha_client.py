@@ -94,6 +94,29 @@ async def test_registry_burst_reloads_only_what_changed_once():
     assert reg.entity_area["light.x"] == "a"                     # the other registries kept as they were
 
 
+async def test_renamed_entities_are_told_once_the_registries_reloaded():
+    c = HaClient("http://x", "t", StateStore(), Registry(), lambda s: None, registry_debounce=0.01)
+
+    async def fake_request(type_):
+        return []
+    c._request = fake_request
+    c._reg_subs = {4: "entity_registry_updated"}
+    told: list[list] = []
+    c.on_renames = told.append
+    watcher = asyncio.create_task(c._watch_registries())
+    for data in ({"action": "update", "entity_id": "light.b", "old_entity_id": "light.a"},
+                 {"action": "update", "entity_id": "light.desk", "changes": {"name": "Desk"}},   # not a rename
+                 {"action": "create", "entity_id": "light.new"},
+                 {"action": "update", "entity_id": "light.c", "old_entity_id": "light.b"}):
+        c.handle({"id": 4, "type": "event", "event": {"event_type": "entity_registry_updated", "data": data}})
+    for _ in range(100):
+        if told:
+            break
+        await asyncio.sleep(0.01)
+    watcher.cancel()
+    assert told == [[("light.a", "light.b"), ("light.b", "light.c")]]
+
+
 async def test_the_first_registries_at_a_connect_are_told_too():
     # 0.1.29's start: the Sleep engines were made before HA's registries arrived, and the connect's own
     # load told nobody, so every tablet kept an empty kiosk until some later registry event or settings save

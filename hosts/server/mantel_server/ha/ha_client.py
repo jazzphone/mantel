@@ -116,6 +116,10 @@ class HaClient:
         self._service_sub: int | None = None
         self.on_registry = on_registry
         self.on_registries_loaded: Callable[[], None] | None = None   # every connect's first load (features.py)
+        # renamed entities, (old, new) in the order HA renamed them, told once the burst's registries are reloaded
+        # (settings_store/renames.py follows them in Mantel's settings)
+        self.on_renames: Callable[[list[tuple[str, str]]], None] | None = None
+        self._renames: list[tuple[str, str]] = []
         self.registry_debounce = registry_debounce
         self._reg_subs: dict[int, str] = {}  # subscription id -> registry event type
         self._reg_dirty: set[str] = set()
@@ -307,6 +311,9 @@ class HaClient:
                 continue
             if self.on_registry:         # a hook's own error is not a failed reload (that reloaded in a loop)
                 self._call_hook("on_registry", self.on_registry)
+            renames, self._renames = self._renames, []
+            if renames and self.on_renames:
+                self._call_hook("on_renames", self.on_renames, renames)
 
     async def _read(self, ws: aiohttp.ClientWebSocketResponse) -> None:
         try:
@@ -358,6 +365,11 @@ class HaClient:
                         "service_data": {k: args[k] for k in ("entity_id", "media_player_entity_id", "announce") if k in args}})
         elif kind == "event" and mid in self._reg_subs:
             self._reg_dirty.add(self._reg_subs[mid])
+            ev = (data.get("event") or {}).get("data") or {}
+            old, new = ev.get("old_entity_id"), ev.get("entity_id")
+            if (ev.get("action") == "update" and isinstance(old, str) and isinstance(new, str) and old != new
+                    and len(self._renames) < 5000):
+                self._renames.append((old, new))
             self._reg_wake.set()
         elif kind == "event" and mid == self._sub_id:
             event = data["event"]

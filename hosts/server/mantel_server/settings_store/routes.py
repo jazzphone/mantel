@@ -178,6 +178,8 @@ def register(app: web.Application, hub: Any, hooks: Any = None, *, store: Settin
     app.router.add_get("/api/settings/import", import_status)
     app.router.add_post("/api/settings/import", run_import)
     _watch_kinds(service, hub)
+    if getattr(hub, "ha", None) is not None:      # renamed in Home Assistant: followed in the settings (renames.py)
+        hub.ha.on_renames = service.follow_renames
     return service
 
 

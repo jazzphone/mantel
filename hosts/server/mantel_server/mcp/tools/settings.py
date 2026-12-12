@@ -150,6 +150,19 @@ async def settings_restore(caller, args: dict) -> dict:
     return await change(caller, "settings_restore", args, lambda: save(caller, msg))
 
 
+async def settings_rename(caller, args: dict) -> dict:
+    """Follow entity renames across every settings document (settings_store/renames.py): what Mantel does by
+    itself when Home Assistant renames one while Mantel is connected."""
+    renames = dict(args["renames"])
+    out = await change(caller, "settings_rename", args,
+                       lambda: save(caller, {"type": "mantel/settings/rename", "renames": renames}))
+    if out.get("planned"):
+        report = caller.app["settings"].rename_plan(list(renames.items())).report()
+        out["left"] = {k: report[k] for k in ("manual", "conflicts", "refused")}
+        out.pop("result", None)
+    return out
+
+
 ACC_FIELDS = ("name", "icon", "show_as", "size", "anim", "status", "home", "room", "color", "when", "label",
               "attribute")
 
@@ -213,6 +226,17 @@ TOOLS = [
          {**DOC, "version": {"type": "integer", "minimum": 1}}, settings_restore, needs="restore",
          required=("scope", "version"), write=True, destructive=True,
          no_route=NO_ROUTE_RESTORE),
+    Tool("settings_rename", "Follow renamed entities",
+         "Entities renamed in Home Assistant (`renames`: {old id: new id}, in the order they were renamed, each in its "
+         "own domain): every settings document that names an old id takes the new one -- house settings, "
+         "accessories (a key whose new id already has other settings is left: a conflict), pop-ups, custom pages and "
+         "chips, Music, Mantel's feature settings, every screen, tablet and person. Mantel does this by itself for a "
+         "rename it sees; this is for one it missed. Free-form card configurations are never rewritten: `left` "
+         "lists them, and documents a feature keeps on its own page, for a person to edit. Owner only. Planned "
+         "first.",
+         {"renames": {"type": "object", "description": "old entity id -> new entity id (at most 1000)"}},
+         settings_rename, needs="settings", required=("renames",), write=True, who="owner",
+         no_route=NO_ROUTE_SAVE),
     Tool("accessory_set", "Change an accessory",
          "One accessory's settings: `fields` (name, icon, show_as, size, room, color, status, home...; `screen` makes "
          "the name that screen's only), hide it everywhere (`hidden`), or add it to or take it off a screen's "

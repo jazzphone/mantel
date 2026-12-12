@@ -12,6 +12,7 @@ from typing import Any, Callable, Iterable, Mapping
 from hk_core.settings import home_grid as HG
 from hk_core.settings import model as SM
 from hk_core.settings import pages as SP
+from hk_core.settings import renames as R
 
 from .. import accessories as ACC
 from ..connectors import Forbidden
@@ -19,6 +20,7 @@ from .docs import Actor, CHIP_KINDS, CHIP_TOKEN, Doc, HOUSE_DOCS, KEY_RE, PILL_C
 from .hooks import REFUSALS, SAVE_KINDS, SettingsHooks, WRITE_KEYS, _resolve, _sides, actor_of
 from .importing import looks_merged, merged_house, stored_house, stored_of
 from .model import ThinModel, load_model
+from . import renames as RN
 from .store import SettingsStore
 
 log = logging.getLogger("mantel.settings")
@@ -851,6 +853,59 @@ class SettingsService:
         return {"scope": scope.kind, "key": scope.key, "version": d.version if d else 0, "restored_from": version,
                 "changed": got is not None}
 
+    # -- renamed entities (renames.py; docs/development/Design-Notes.md "Renamed entities") ----------------------
+    def rename_plan(self, pairs: list[tuple[str, str]]) -> RN.RenamePlan:
+        """What following these renames (old, new, in the order they happened) would change, and leave."""
+        return RN.plan(self.store, R.compose(pairs), self.model.check_document)
+
+    def _renamed(self, rp: RN.RenamePlan, actor: Actor, msg: dict) -> list[Doc]:
+        got = self._store(rp.writes, actor, msg, expect=rp.expect) if rp.writes else []
+        follow = self.after_restore.get("house/music")
+        if follow is not None and any(d.scope == "house" and d.key == "music" for d in got):
+            try:
+                follow()                       # Music keeps its own copy (music.py: host.changed)
+            except Exception:  # noqa: BLE001 -- the renames are stored; say so in the log, not as an error
+                log.exception("house/music: following a rename failed")
+        return got
+
+    def follow_renames(self, pairs: list[tuple[str, str]]) -> None:
+        """Home Assistant renamed entities (ha_client's ``on_renames``, once a burst's registries are reloaded):
+        follow them in every settings document, in one write by "Home Assistant". A rename across domains is not
+        followed, as HK Frontend's rename.py never follows one."""
+        pairs = [p for p in pairs if not R.pair_errors([p])]
+        rp = self.rename_plan(pairs)
+        if rp.empty():
+            return
+        try:
+            self._renamed(rp, Actor(label="Home Assistant"), {"type": "mantel/settings/rename"})
+        except SettingsError as exc:
+            log.warning("renamed in Home Assistant: not followed (%s); settings_rename can follow them", exc)
+            return
+        if rp.changed:
+            log.info("renamed in Home Assistant: %d rename(s) followed in %s", len(pairs), ", ".join(sorted(rp.changed)))
+        left = {**rp.manual, **{k: [v] for k, v in rp.refused.items()}}
+        for name, items in sorted(left.items()) + sorted(rp.conflicts.items()):
+            log.warning("renamed in Home Assistant: left in %s: %s", name, "; ".join(items))
+
+    async def _settings_rename(self, identity, actor, msg):
+        """``mantel/settings/rename {renames: {old: new}}``: what follow_renames does, asked for (a rename Mantel
+        missed while it was not connected). An Owner's: it may change Mantel's own feature settings."""
+        given = msg["renames"]
+        if not isinstance(given, dict) or not given:
+            raise SettingsError("invalid_format", fields={"renames": "object"})
+        pairs = list(given.items())
+        errors = R.pair_errors(pairs)
+        if errors:
+            raise SettingsError("invalid_format", fields={f"renames.{k}" if k else "renames": v for k, v in errors.items()})
+        if _sides(identity)[1] != "owner":
+            log.warning("refused a rename across the settings: not an Owner")
+            raise SettingsError("forbidden", "only an Owner renames entities across Mantel's settings")
+        rp = self.rename_plan(pairs)
+        for scope, key, _body in rp.writes:
+            await self.need(identity, Scope(scope, key))
+        got = self._renamed(rp, actor, msg)
+        return {"documents": [{"scope": d.scope, "key": d.key, "version": d.version,
+                               "previous": rp.expect.get((d.scope, d.key), 0)} for d in got], **rp.report()}
 
     # -- Wall Tablets' Add and Remove, a screen's title (HK Frontend's panel.py, now Mantel's) ------------------
     async def _tablet_add(self, identity, actor, msg):

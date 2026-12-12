@@ -463,6 +463,7 @@ The decisions both hosts make the same way (Rule 2), in Python.
     - `text_field_rules.py` — text fields
   - `pages.py` — The page kinds a host's HK Settings offers (hk_core; every host).
   - `pane_status.py` — A SIDE PANE STATUS (2026-11-06; the owner
+  - `renames.py` — RENAMED ENTITIES in a settings document (docs/development/Design-Notes.md "Renamed entities").
   - `saver_designs.py` — Bounded saved screensavers; snapshots contain ordinary saver options only.
   - `saver_holidays.py` — THE HOLIDAY SLIDE'S SETTINGS (phase 20, docs/phase20/HOLIDAY-SLIDE.md "Settings"; web/hk/modules/hk-saver-holiday.js).
   - `saver_layers.py` — A SCREEN'S SCREENSAVER, ROW BY ROW OVER ALL SCREENS' (phase 33, decisions 9 and 12; docs/phase33/PLAN.md).
@@ -700,6 +701,7 @@ Mantel Server.
   - `hooks.py` — What a save asks and is classified by
   - `importing.py` — The one-time import of HK's settings from HA (read path only), the generated Home screen, and ``import_cli``.
   - `model.py` — The checks a write passes before it is stored
+  - `renames.py` — Renamed entities in Mantel's settings (docs/development/Design-Notes.md "Renamed entities").
   - `routes.py` — ``register``
   - `service.py` — ``SettingsService``
   - `store.py` — ``SettingsStore``

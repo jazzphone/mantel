@@ -139,7 +139,7 @@ request. The page also shows the address to connect to, how to connect Claude Co
 assistant (an Owner sees everyone's, an Admin their own) with Revoke (`mcp.revoke`). The Audit Log page gains a
 **Through** filter (any / an assistant / none; `GET /api/audit?via=`) and names the assistant on each row.
 
-## The tools (38)
+## The tools (44)
 
 Names are `area_verb`. Each says the scope it needs; `tools/list` lists only the caller's, in a fixed order, with
 `readOnlyHint` / `destructiveHint` / `idempotentHint`. Arguments are checked strictly against the schema (no
@@ -148,7 +148,7 @@ unknown keys) before anything runs.
 | Area | Tools |
 |---|---|
 | House (`read`) | `house_summary`, `house_find`, `house_states`, `rooms_list` (only what the person may `view`) |
-| Settings | `settings_get`, `settings_schema` (`read`); `settings_change`, `accessory_set` (`settings`); `settings_history` (`audit`); `settings_restore` (`restore`) |
+| Settings | `settings_get`, `settings_schema` (`read`); `settings_change`, `accessory_set` (`settings`); `settings_rename` (`settings`, Owner only: renamed entities, Design-Notes.md "Renamed entities"); `settings_history` (`audit`); `settings_restore` (`restore`) |
 | Screens (`screens`) | `screens_list`, `screen_get` (`read`); `screen_create`, `screen_rename`, `screen_move`, `screen_remove`, `grid_cards`, `grid_starter`, `grid_set`, `grid_place`, `grid_remove` |
 | Music | `music_settings`, `music_library` (`read`); `music_playlist_save`, `music_preset_save`, `music_item_remove`, `music_pills_order`, `music_settings_set`, `music_relink` (`settings`) |
 | Deploying | `settings_apply` (`settings`); `screen_export`, `screen_import`, `screen_templates`, `screen_from_template`, `screen_preview` (`screens`); `tablet_setup` (`settings`) |

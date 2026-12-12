@@ -996,6 +996,28 @@ async def test_every_plan_leaves_the_database_as_it_was(mantel, tool, args):
     assert dump(mantel) == before
 
 
+async def test_renamed_entities_are_planned_then_followed(mantel):
+    token, _ = await setup(mantel)
+    store = mantel.app["settings"].store
+    store.write([("house", "accessories", {"entities": {"light.den_lamp": {"name": "Reading"}},
+                                           "rooms": {"den": ["light.den_lamp"]}}),
+                 ("house", "popups", {"items": [{"hash": "den", "name": "Den", "cards": [{"entity": "light.den_lamp"}]}]})],
+                actor=Actor(label="t"))
+    rpc = Rpc(mantel, token)
+    before = dump(mantel)
+    plan, err = await rpc.tool("settings_rename", renames={"light.den_lamp": "light.den_light"})
+    assert not err and plan["planned"] and dump(mantel) == before
+    assert [(c["scope"], c["key"]) for c in plan["changes"]] == [("house", "accessories")]
+    assert plan["left"]["manual"] == {"house/popups": ["items[0].cards (light.den_lamp)"]}
+    got, err = await rpc.tool("settings_rename", renames={"light.den_lamp": "light.den_light"}, dry_run=False,
+                              plan=plan["plan"])
+    assert not err and got["applied"], got
+    assert store.body("house", "accessories")["rooms"] == {"den": ["light.den_light"]}
+    assert got["changes"][0]["undo"]["tool"] == "settings_restore"
+    refused, err = await rpc.tool("settings_rename", renames={"light.den_lamp": "switch.den_lamp"})
+    assert err and "domain" in json.dumps(refused)
+
+
 # -- Music ------------------------------------------------------------------------------------------------------------
 class FakeMa:
     """Music Assistant's library, as far as the Music page reads it."""
