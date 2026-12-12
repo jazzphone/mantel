@@ -5,6 +5,8 @@ HK Frontend's releases, newest first. A GitHub release's notes are its section h
 
 ## Unreleased
 
+## 1.63.1 - 2026-12-12
+
 **Changed**
 - **The Laundry page keeps one layout** whether a machine is running, ready, done or off: the machine's plate and the one beside it (Controls while it runs, Next Load while it waits) stay the same size and place, and This Load's place shows Last Load while nothing runs. Next Load is now a tile for each setting that opens its list, and the page's type and spacing follow HK's design rules.
 
