@@ -2,7 +2,7 @@
 // hk-hv-home.js -- AN APPLE HOMEVIEW'S HOUSE PAGES (docs/phase36/PLAN.md, 2026-11-26): Lights, Climate, Doors & Windows and Water,
 // each drawn for the HomeView from the page the build made (hk-hv.js: the kit, the frame, harvest()).
 //
-//   hk-hv-climate-card   the glance (inside, outside, every room on a cold-to-warm bar), the thermostats, fans, humidifiers and
+//   hk-hv-climate-card   the glance (inside, outside, the coldest and warmest rooms on a cold-to-warm bar), the thermostats, fans, humidifiers and
 //                        blinds as Home pills, the rooms' readings
 //   hk-hv-doors-card     what is open (how long), then the closed doors and windows, then the garage door
 //   hk-hv-water-card     today's use, the main valve, the leak sensors, this week
@@ -358,7 +358,8 @@
       if (!temps.length) thermos.forEach(function (c) { var a = (self.st(c.entity) || { attributes: {} }).attributes, n = num(a.current_temperature); if (n != null) temps.push(n); });
       if (metric && temps.some(function (x) { return x > 45; })) metric = false;     // (a Celsius reading is never that warm)
       var outCfg = H.cardOf(h, 'hk-climate-outside-card'), wst = outCfg && outCfg.weather ? this.st(outCfg.weather) : null, out = wst ? num(wst.attributes.temperature) : null;
-      // THE GLANCE: the house's temperature, outside and what the heat is doing; every room a dot on a cold-to-warm bar
+      // THE GLANCE: the house's temperature, outside and what the heat is doing; on a cold-to-warm bar, the coldest room
+      // and the warmest a dot each, the two its labels name (2026-12-12, the owner: a dot for every room was too many)
       var words = thermos.map(function (c) {
         var st = self.st(c.entity), a = (st && st.attributes) || {};
         if (gone(st)) return 'No Response';
@@ -376,7 +377,7 @@
         var at = function (x) { return Math.max(0, Math.min(100, (x - lo0) * 100 / (hi0 - lo0))); };
         var cold = withT.reduce(function (/** @type {any} */ x, /** @type {any} */ y) { return y.t < x.t ? y : x; }),
           warm = withT.reduce(function (/** @type {any} */ x, /** @type {any} */ y) { return y.t > x.t ? y : x; });
-        bar = '<div class="tbar" aria-hidden="true"><div class="grad"></div>' + withT.map(
+        bar = '<div class="tbar" aria-hidden="true"><div class="grad"></div>' + (warm !== cold ? [cold, warm] : [cold]).map(
           function (/** @type {any} */ r) { return '<i class="td" style="left:' + at(r.t).toFixed(1) + '%"></i>'; }).join('') +
           '</div><div class="tlab"><span>' + esc(Math.round(cold.t) + '° ' + cold.name) + '</span>' + (warm !== cold ? '<span>' + esc(Math.round(warm.t) + '° ' + warm.name) + '</span>' : '') +
             '</div>';

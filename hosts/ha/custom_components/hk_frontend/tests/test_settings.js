@@ -293,6 +293,31 @@ told = 0;
 saverOn = '/mx/api/photos/' + 'f'.repeat(32) + '/screen';
 window.dispatchEvent(new CustomEvent('hk-saver', { detail: { on: false } }));
 ok('...and not at all while no photo follows it', told === 0, told);
+// NO SCREENSAVER TO FOLLOW (2026-12-12): a random photo of the album it would show, a new one each wake
+saverOn = null;
+var listed = 0, listedSrc = null, randWas = Math.random, shellWas2 = window.hkShell;
+var albumItems = [{ id: 'a', url: '/mx/api/photos/' + '1'.repeat(32) + '/screen' }, { id: 'b', url: '/mx/api/photos/' + '2'.repeat(32) + '/screen' }];
+window.hkShell = { photoSource: function () { return null; },
+                   listPhotos: function (src) { listed++; listedSrc = src; return { then: function (yes) { yes(albumItems); } }; } };
+Math.random = function () { return 0; };
+HS._apply({ look: { photos: 'mantel-photos://0123456789abcdef' }, sky: { background: 'photo', photo: 'saver' } });
+ok('no screensaver has shown one: a photo of the album it would show (the house\u2019s)',
+   HS.skyLook().background.photo === albumItems[0].url && listedSrc === 'mantel-photos://0123456789abcdef', HS.skyLook().background.photo);
+ok('...the same one, the album listed once, until the screen sleeps', HS.skyLook().background.photo === albumItems[0].url && listed === 1, listed);
+told = 0;
+Math.random = function () { return 0.99; };
+var nowWas = Date.now;
+Date.now = function () { return nowWas() - 3600000; };     // (an hour ago: the landscapes' wake below is its own)
+window.dispatchEvent(new CustomEvent('hk-black', { detail: { on: true } }));
+Date.now = nowWas;
+ok('...a new one as it sleeps, the screen told', HS.skyLook().background.photo === albumItems[1].url && told === 1, told);
+window.hkShell = { photoSource: function () { return 'mantel-photos://fedcba9876543210'; }, listPhotos: window.hkShell.listPhotos };
+HS.skyLook();
+ok('...the screen\u2019s own album first', listedSrc === 'mantel-photos://fedcba9876543210', listedSrc);
+saverOn = '/mx/api/photos/' + 'f'.repeat(32) + '/screen';
+ok('...and the screensaver\u2019s own once it has shown one', HS.skyLook().background.photo === saverOn);
+window.hkShell = shellWas2;
+Math.random = randWas;
 window.hkSaver = savedHkSaver;
 HS._apply({ sky: { background: 'photo', photo: photoA } });
 var lk = HS.photoLook();

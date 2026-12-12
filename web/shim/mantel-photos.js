@@ -919,7 +919,8 @@ export function bgPhoto(ctx, tools) {
   const got = overview();
   if (!got || got.err) return;
   const d = got.data, rows = ctx.rows, fk = ctx.fk || 'bg', open = !!(bgPick && bgPick.fk === fk);
-  const follow = K().toggle({ label: 'Follow the Screensaver', sub: 'The photo it was showing when the screen woke', on: ctx.url === 'saver',
+  const follow = K().toggle({ label: 'Follow the Screensaver', on: ctx.url === 'saver',
+    sub: 'The photo it was showing when the screen woke; with no screensaver, a random photo from its album each wake',
     fk: 'mx:' + fk + ':saver', onChange: (on) => ctx.onSet(on ? 'saver' : null) });
   if (!d.albums.length) { rows.push(follow); return; }
   rows.push(T.button(open ? 'Done' : 'Choose from Mantel Photos…', () => {

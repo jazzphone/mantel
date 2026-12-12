@@ -321,7 +321,7 @@
     if (now - landSlept < 60000) return;
     landSlept = now;
     landWake++;
-    if (landscapeChoice() !== 'wake') return;
+    if (landscapeChoice() !== 'wake' && !(albumPick && followsSaver())) return;
     listeners.slice().forEach(function (fn) {
       try { fn(cur); } catch (e) { console.error('[hk-settings] listener', e); }
     });
@@ -337,7 +337,42 @@
     var S = typeof window !== 'undefined' ? window.hkSaver : null, u = null;
     try { u = S && typeof S.photoOn === 'function' ? S.photoOn() : null; } catch (e) { u = null; }
     if (u) return u;
-    try { return window.localStorage.getItem(SAVER_PHOTO_KEY) || null; } catch (e) { return null; }
+    try { u = window.localStorage.getItem(SAVER_PHOTO_KEY) || null; } catch (e) { u = null; }
+    return u || albumPhoto();
+  }
+  // NO SCREENSAVER TO FOLLOW (2026-12-12, the owner: the HomeViews run none -- "a random photo from the album"): a
+  // screen whose screensaver has shown nothing in this browser shows a random photo of the album it would show (this
+  // screen's own, else the house's; the host lists it, hkShell.photoSource / listPhotos), a new one each wake
+  // (landWake, counted as it sleeps: never a swap in front of someone). Home Assistant lists none: Black, as before.
+  var albumSrc = null, albumList = null, albumAsked = 0, albumPick = null, ALBUM_TTL = 6 * 3600000;
+  function albumPhoto() {
+    var SH = typeof window !== 'undefined' ? window.hkShell : null;
+    if (!SH || typeof SH.listPhotos !== 'function') return null;
+    var house = get('look.photos', null), src = null;
+    try { src = (typeof SH.photoSource === 'function' ? SH.photoSource(house) : null) || house; } catch (e) { src = house; }
+    if (!src || typeof src !== 'string') return null;
+    if (src !== albumSrc) { albumSrc = src; albumList = null; albumAsked = 0; albumPick = null; }
+    var now = Date.now();
+    if (now - albumAsked > (albumList ? ALBUM_TTL : 60000)) {
+      albumAsked = now;
+      var got = null;
+      try { got = SH.listPhotos(src); } catch (e) { got = null; }
+      if (got && typeof got.then === 'function') {
+        got.then(function (items) {
+          if (albumSrc !== src) return;
+          var had = !!(albumList && albumList.length);
+          albumList = (Array.isArray(items) ? items : []).filter(function (p) { return p && typeof p.url === 'string' && p.url; });
+          if (!had && albumList.length) listeners.slice().forEach(function (fn) {
+            try { fn(cur); } catch (e) { console.error('[hk-settings] listener', e); }
+          });
+        }, function () { /* asked again in a minute */ });
+      }
+    }
+    if (!albumList || !albumList.length) return null;
+    if (!albumPick || albumPick.wake !== landWake) {
+      albumPick = { wake: landWake, url: albumList[Math.floor(Math.random() * albumList.length)].url };
+    }
+    return albumPick.url;
   }
   function photoAddr(a) {
     if (a === 'saver') return saverPhoto();
@@ -346,15 +381,19 @@
     try { u = SH && typeof SH.photoUrl === 'function' ? SH.photoUrl(a) : null; } catch (e) { u = null; }
     return u || a;
   }
+  // (a background here follows the screensaver: the screen's Photo or a page's)
+  function followsSaver() {
+    var b = boardHere(), maps = [(b && b.sky_page_photos) || {}, get('sky.page_photos', {}) || {}], uses = false;
+    if ((b && b.sky_photo) === 'saver' || get('sky.photo', null) === 'saver') uses = true;
+    maps.forEach(function (m) { Object.keys(m).forEach(function (k) { if (m[k] === 'saver') uses = true; }); });
+    return uses;
+  }
   // ...drawn again as the screensaver ends -- under it, before its fade -- when a background here follows it
   function saverWoke() {
     var u = saverPhoto();
     if (u === saverPhotoWas) return;
     saverPhotoWas = u;
-    var b = boardHere(), maps = [(b && b.sky_page_photos) || {}, get('sky.page_photos', {}) || {}], uses = false;
-    if ((b && b.sky_photo) === 'saver' || get('sky.photo', null) === 'saver') uses = true;
-    maps.forEach(function (m) { Object.keys(m).forEach(function (k) { if (m[k] === 'saver') uses = true; }); });
-    if (!uses) return;
+    if (!followsSaver()) return;
     listeners.slice().forEach(function (fn) {
       try { fn(cur); } catch (e) { console.error('[hk-settings] listener', e); }
     });
