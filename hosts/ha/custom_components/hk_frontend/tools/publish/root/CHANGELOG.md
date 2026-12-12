@@ -5,6 +5,9 @@ HK Frontend's releases, newest first. A GitHub release's notes are its section h
 
 ## Unreleased
 
+**Fixed**
+- **History longer than a day was cut to its first day:** Home Assistant ends a history read a day after its start unless told otherwise, so the Laundry page's This Week, Last Loads and Last Load said "No loads in the past week" whatever had run. Every history read now says its end.
+
 ## 1.63.1 - 2026-12-12
 
 **Changed**
