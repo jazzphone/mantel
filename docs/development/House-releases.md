@@ -1952,3 +1952,18 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Published to jazzphone/hk-frontend main as `c6cf51e`, untagged.
 - The Wiki had no changes.
 - No Kiosk Satellite tablet found: nothing reloaded.
+
+## Hotfix 0.1.172-main.d919bac11 (2026-12-12): a photo background without a screensaver, the Climate glance's dots
+
+- The owner asked for the Apple HomeView screen to look like the Kitchen's: Flat, its pages a photo from the album in the
+  page's color. Its board was set as the Kitchen's (v43: Flat Automatic, Clear, every page Photo, the photo
+  following the screensaver). The HomeViews run no screensaver, so there was nothing to follow: `d919bac1` shows a
+  random photo of the screen's album (its own, else the house's) until the screensaver has shown one in that browser,
+  a new one each wake. The same commit draws only the coldest and warmest rooms on the HomeView Climate glance's bar
+  (eleven dots before, one a room).
+- Carries `51ac3767` (Mantel follows entities renamed in Home Assistant), another session's, on main before it; the
+  owner: "which will include the other sessions fixes".
+- Read the pin first (`7a5745a82`, an ancestor of main), `/root/mantel-hotfix.sh`, healthy in about 30 s, Home Assistant
+  and both components linked, disk 52%. `quick` passed on the commit (from local disk); HK Frontend's settings suites
+  passed. Checked on the house by a preview of the Apple HomeView in WebKit: an album photo under the Climate page, two
+  dots.
