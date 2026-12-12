@@ -1926,3 +1926,14 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   the ticks. `full` passed 91 of 93 on the commit and the other two on a second run (`page-swipe-check-chromium-1280x800`'s
   quick short flick, `now-playing-page-check-webkit`'s corner ink by a pixel; neither reads the rings).
 - The Energy slide stays off on the Kitchen board (v792) until the owner turns it back on.
+
+## Hotfix 0.1.172-main.7a5745a82 (2026-12-12): the Laundry page, one layout in every state
+
+- The owner: the Laundry page looked different while laundry ran and while it did not, "The layout should remain the
+  same", and asked whether it followed DESIGN.md. `b39e1344` keeps the same plates in the same places in every state
+  (the machine two columns wide with its readings; Controls or Next Load beside it, one height; This Load, or Last Load
+  while nothing runs, in the history row), Next Load as a cell per setting that opens its list, and the type, label and
+  padding roles DESIGN.md names; `7a5745a8` gives Next Load's Start word the key's own color.
+- Read the pin first (`b97a3ed46`, my own; on main since only `278fe4d3`, a record), `/root/mantel-hotfix.sh`, healthy
+  in about 30 s, disk 52%. `full` passed 92 of 93 on `b39e1344` and the other (`house-status-check-chromium-sheet`, a
+  page error at 800 x 1280; it reads no laundry) on two runs alone.
