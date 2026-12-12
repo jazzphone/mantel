@@ -1648,6 +1648,12 @@ def test_mantel_has_to_reconnect_after_the_restart_and_stay_healthy(clock):
     assert len(asks) == 2, "reconnected since the restart, then healthy again a minute later"
 
 
+def test_a_hotfix_running_on_the_lxc_comes_through_the_restart_too(clock):
+    # the image a hotfix built is not the LXC's release pin; a component's release changes neither (HK Frontend 1.63.1)
+    fake = FakeLxc(health=_health(12.0), revision="7a5745a82d55b5922476853a8ab35883afa879a2")
+    assert lxc_with(fake, every=10).follows_ha_restart(40) >= 60
+
+
 def test_a_connection_from_before_the_restart_is_not_a_reconnect(clock):
     fake = FakeLxc(health=_health(5000.0))
     with pytest.raises(rh.Refused, match="did not reconnect to Home Assistant within 300 s"):

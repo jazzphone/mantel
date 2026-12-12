@@ -630,7 +630,7 @@ class Lxc:
                           f"{out.strip()[-2000:]}")
         return out
 
-    def health_problems(self, commit: str) -> tuple[list[str], dict]:
+    def health_problems(self, commit: str | None) -> tuple[list[str], dict]:
         out = self.run(f"cd {COMPOSE_DIR} && docker compose ps --format json")
         services = []
         for ln in out.splitlines():
@@ -645,7 +645,7 @@ class Lxc:
             bad.append("no service is running")
         rev = self.run("docker inspect -f '{{index .Config.Labels \"org.opencontainers.image.revision\"}}' "
                        "mantel-server", check=False).strip()
-        if rev != commit:
+        if commit is not None and rev != commit:
             bad.append(f"mantel-server runs revision {rev[:9] or '?'}, not {commit[:9]}")
         code, _, body = self.run(f"docker exec mantel-server python -c {shlex.quote(HEALTH_PY)}",
                                  check=False).strip().partition("\n")
@@ -664,10 +664,11 @@ class Lxc:
         (its `connected_for_s` is shorter than the time since), and still answering strict health `hold` seconds
         later. (HK Frontend 1.43.0, 2026-11-04: Mantel 0.1.123 reconnected, then stopped answering at 100 % CPU until
         it was restarted; the release had already called the house healthy.) Returns the seconds it took."""
+        # (whatever build runs: a hotfix's image is not the LXC's release pin, and a component's release leaves it as it is.
+        # HK Frontend 1.63.1, 2026-12-12, was refused here with Mantel reconnected and healthy under hotfix 7a5745a82)
         start = time.monotonic()
-        head = self.head()
         while True:
-            bad, health = self.health_problems(head)
+            bad, health = self.health_problems(None)
             ha = health.get("upstream", {}).get("home_assistant", {})
             age = since_restart + time.monotonic() - start
             if not bad and isinstance(ha.get("connected_for_s"), (int, float)) and ha["connected_for_s"] < age:
@@ -677,7 +678,7 @@ class Lxc:
                               "restart: " + ("; ".join(bad) or "still connected from before it"))
             sleep(self.every)
         sleep(hold)
-        bad, _ = self.health_problems(head)
+        bad, _ = self.health_problems(None)
         if bad:
             raise Refused(f"Mantel on the LXC reconnected to Home Assistant, then stopped being healthy within "
                           f"{hold:.0f} s: " + "; ".join(bad) + " (restart it: docker compose restart mantel-server)")
