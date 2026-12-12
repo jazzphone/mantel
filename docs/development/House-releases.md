@@ -1937,3 +1937,9 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Read the pin first (`b97a3ed46`, my own; on main since only `278fe4d3`, a record), `/root/mantel-hotfix.sh`, healthy
   in about 30 s, disk 52%. `full` passed 92 of 93 on `b39e1344` and the other (`house-status-check-chromium-sheet`, a
   page error at 800 x 1280; it reads no laundry) on two runs alone.
+
+## HK Frontend 1.63.1 (2026-12-12)
+
+- hk-frontend 1.63.1, commit `b39d7fd`, tagged `hk-frontend/v1.63.1`, copied with rsync --inplace by release_house.py; Home Assistant restarted and served it. The release stopped at its Mantel check, which compared the image Mantel runs (the hotfix 7a5745a82) with the LXC's release pin (354acb6a6) and so refuses while any hotfix runs; Mantel had reconnected to Home Assistant (strict health 200, connected for 711 s) and was healthy. The tag, the publish and this record were done by hand with release_house.py's own functions.
+- Published to jazzphone/hk-frontend main as `16c1a7f`, untagged.
+- The Wiki had no changes.
