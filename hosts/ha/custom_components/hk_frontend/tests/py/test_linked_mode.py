@@ -130,6 +130,22 @@ async def test_mantel_s_entities_appear_with_the_same_ids(hass, base, mantel):
     await _unload(hass, e)
 
 
+async def test_the_card_files_are_registered_linked_too(hass, base, mantel):
+    # Home Assistant's dashboards draw HK's cards linked or not: a card file added after a house was linked is a
+    # dashboard resource on the next start (2026-12-12: none had been, the Laundry page's cards "Configuration error")
+    from test_resources import FakeResources, install
+    from custom_components.hk_frontend import resources as R
+    coll = FakeResources([{"id": "a", "type": "module", "url": "/hk/cards/hk-base.js"}])
+    install(hass, coll)
+    e = await _linked(hass, mantel)
+    urls = [i["url"] for i in coll.items]
+    # (every card file on disk and both stylesheets, the one there kept and first; a staged copy without frontend/
+    # -- tests/test_linked_e2e.py -- has only the stylesheets to add, which still says the step ran)
+    assert urls[0] == "/hk/cards/hk-base.js" and "/hk/fonts/sf-pro.css" in urls
+    assert sorted(set(urls)) == sorted({u for _t, u in R.wanted()} | {"/hk/cards/hk-base.js"}) and len(urls) == len(set(urls))
+    await _unload(hass, e)
+
+
 async def test_an_entity_the_house_has_keeps_its_entity_id(hass, base, mantel):
     """The registry keys by unique id: a renamed entity keeps its name after the move."""
     pre = house_entry(entry_id=ENTRY)

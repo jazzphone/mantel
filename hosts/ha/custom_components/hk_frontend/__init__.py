@@ -448,6 +448,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                       "the HK Frontend entry (see the log above). Delete it in Settings -> Devices & services, "
                       "then add the feature again from HK Frontend -> Add feature", entry.title)
         return False
+    # The card files as Lovelace resources: add any that are missing, once
+    # Home Assistant has started (resources.py -- never edits or removes).
+    # LINKED OR NOT: Home Assistant's own dashboards draw HK's cards either
+    # way, and a linked house never got a card file added after it was linked
+    # (2026-12-12: the Laundry page's cards were "Configuration error").
+    from homeassistant.helpers.start import async_at_started
+
+    async def _resources(_hass: HomeAssistant) -> None:
+        await resources.async_ensure(hass)
+
+    entry.async_on_unload(async_at_started(hass, _resources))
     # LINKED TO MANTEL SERVER (linked_mode.py, off unless Configure set it),
     # the whole entry Mantel's: the same actions and entities, Mantel's;
     # nothing below runs. Linked with the rest still HA's: everything below
@@ -546,15 +557,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # AN ENTITY RENAME IS FOLLOWED through HK Frontend's own structured
     # settings, exact ids only, and reported (rename.py for what it may touch).
     entry.async_on_unload(rename.async_setup(hass, entry))
-
-    # The card files as Lovelace resources: add any that are missing, once
-    # Home Assistant has started (resources.py -- never edits or removes).
-    from homeassistant.helpers.start import async_at_started
-
-    async def _resources(_hass: HomeAssistant) -> None:
-        await resources.async_ensure(hass)
-
-    entry.async_on_unload(async_at_started(hass, _resources))
 
     # THE DASHBOARD ITEMS' TITLES ARE THEIR DASHBOARDS': an item
     # cannot be renamed on its own, so once started each takes its
