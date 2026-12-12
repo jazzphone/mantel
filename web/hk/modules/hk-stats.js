@@ -837,10 +837,12 @@
       if (!histSubs.has(key)) histSubs.set(key, new Set());
       subscribe(histSubs.get(key), card);
 
-      var start = new Date(Date.now() - hours * 3600000).toISOString();
+      // THE END SAID, NOW: Home Assistant's REST history ends a day after the start when none is given, so a week's read
+      // (the Laundry page's loads) was the week's first day (2026-12-12); Mantel's ended at now either way (mantel-host.js)
+      var t1 = Date.now(), start = new Date(t1 - hours * 3600000).toISOString();
       var url = 'history/period/' + encodeURIComponent(start) +
                 '?filter_entity_id=' + encodeURIComponent(entityId) +
-                '&minimal_response&no_attributes';
+                '&end_time=' + encodeURIComponent(new Date(t1).toISOString()) + '&minimal_response&no_attributes';
 
       client.callApi('GET', url).then(function (res) {
         var rows = (Array.isArray(res) && Array.isArray(res[0])) ? res[0] : [];

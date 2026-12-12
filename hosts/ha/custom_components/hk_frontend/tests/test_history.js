@@ -23,8 +23,13 @@ var rows = [[
   { state: '20', last_changed: '2026-09-15T11:00:00Z' },
   { state: '30', last_changed: '2026-09-15T13:00:00Z' }
 ]];
-var hass = { callApi: function () { return Promise.resolve(rows); } };
+var asked = [];
+var hass = { callApi: function (m, url) { asked.push(url); return Promise.resolve(rows); } };
 hkStats.history(hass, 'sensor.power', 3, null);
+// HA's REST history ends a day after its start unless told: a week's read must say its end (2026-12-12, the Laundry page's loads)
+var week = hkStats.history(hass, 'sensor.washer', 168, null, true), q = /^history\/period\/([^?]+)\?(.*)$/.exec(asked[1] || '');
+var said = q && /(?:^|&)end_time=([^&]+)/.exec(q[2]), span = said ? Date.parse(decodeURIComponent(said[1])) - Date.parse(decodeURIComponent(q[1])) : 0;
+check('a read says its end: now, the hours asked after its start', week === null && Math.abs(span - 168 * 3600000) < 5000);
 setTimeout(function () {
   var points = hkStats.history(hass, 'sensor.power', 3, null);
   check('history returns timestamped values',
