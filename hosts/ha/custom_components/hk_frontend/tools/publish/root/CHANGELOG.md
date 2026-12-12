@@ -5,6 +5,14 @@ HK Frontend's releases, newest first. A GitHub release's notes are its section h
 
 ## Unreleased
 
+**Changed**
+- **The Laundry page keeps one layout** whether a machine is running, ready, done or off: the machine's plate and the one beside it (Controls while it runs, Next Load while it waits) stay the same size and place, and This Load's place shows Last Load while nothing runs. Next Load is now a tile for each setting that opens its list, and the page's type and spacing follow HK's design rules.
+
+**Fixed**
+- **HK's newer cards were "Configuration error" on a dashboard when HK Frontend is linked to Mantel:** a linked HK Frontend never added the card files that came after it was linked to the dashboard resources (the Laundry page, Laundry, Dishwasher, TV, House Status, Alert and People blocks among them). They are added the next time Home Assistant starts.
+- **The Energy Rings' glitches on some tablets:** a ring's end is shaded without a filter, and the screensaver's rings are hidden until they sweep in.
+- **The page beside is ready again after the Sleep Screen lifts**, so the first swipe after waking lands as quickly as any other.
+
 ## 1.63.0 - 2026-12-10
 
 **Added**
