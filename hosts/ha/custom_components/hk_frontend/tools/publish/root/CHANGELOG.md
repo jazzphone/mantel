@@ -5,6 +5,8 @@ HK Frontend's releases, newest first. A GitHub release's notes are its section h
 
 ## Unreleased
 
+## 1.63.3 - 2026-12-14
+
 **Fixed**
 - **Spook's "HK Frontend uses entities that are gone" for `input_number.tablet_room_idle_default`:** the idle return's old house-wide helper, which nothing has read since each room got its own idle time, is let go from HK Frontend's settings when Home Assistant starts. A room with no idle time of its own returns after 60 s, as before.
 
