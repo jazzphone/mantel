@@ -1967,3 +1967,12 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   and both components linked, disk 52%. `quick` passed on the commit (from local disk); HK Frontend's settings suites
   passed. Checked on the house by a preview of the Apple HomeView in WebKit: an album photo under the Climate page, two
   dots.
+
+## HK Frontend 1.63.3 (2026-12-14)
+
+- hk-frontend 1.63.3, commit `cc44103`, tagged `hk-frontend/v1.63.3`, copied with rsync --inplace; diff -rq shows no difference.
+- Home Assistant restarted and serves `/hk/panels/hk-settings.js` (58 s from the restart).
+- Mantel on the LXC reconnected to Home Assistant and was still healthy a minute later (62 s).
+- Published to jazzphone/hk-frontend main as `79ef03f`, untagged.
+- The Wiki had no changes.
+- No Kiosk Satellite tablet found: nothing reloaded.
