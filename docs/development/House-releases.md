@@ -1968,6 +1968,19 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   passed. Checked on the house by a preview of the Apple HomeView in WebKit: an album photo under the Climate page, two
   dots.
 
+## Hotfix 0.1.172-main.416e7f51a (2026-12-14): the idle return's retired helper
+
+- The owner asked about Spook's repair "HK Frontend uses entities that are gone" for
+  `input_number.tablet_room_idle_default` (the helper deleted on 2026-11-26), then: "Yes, fix it" and "Yes ship it to
+  the house". `cdeb22c2` (with `ab3f4a88`, `9effdb00`) retires `idle.default`: HK Frontend's entry 1.18 -> 1.19 drops
+  it from the options Spook reads, Mantel drops it from house/settings once at start-up (it would hand it back if the
+  link ended), and an Auto room with no idle time of its own returns after 60 s. `416e7f51` adds the changelogs.
+- Read the pin first (`d919bac11`; on main since only this fix and `036fea26`, a record), `/root/mantel-hotfix.sh`,
+  healthy in about 30 s, its log "house settings: the idle return's retired helper dropped (version 309)", no errors,
+  disk 34%. `full` passed 98 of 99 on `416e7f51` and `now-playing-page-check-webkit`'s corner ink (the known 1-2 px
+  flake) alone; `full --release` then passed whole.
+- With HK Frontend 1.63.3 below, the house's HK Frontend entry is 1.19 with no `idle` section.
+
 ## HK Frontend 1.63.3 (2026-12-14)
 
 - hk-frontend 1.63.3, commit `cc44103`, tagged `hk-frontend/v1.63.3`, copied with rsync --inplace; diff -rq shows no difference.
