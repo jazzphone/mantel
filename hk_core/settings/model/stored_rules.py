@@ -75,9 +75,11 @@ def settings_trimmed(options: Mapping[str, Any] | None, boards_: Mapping[str, Ma
 def idle_default_retired(options: Mapping[str, Any] | None) -> dict[str, Any] | None:
     """Entry 1.18 -> 1.19, and Mantel once at start-up: the options less `idle.default` (an `idle` section left
     empty goes too), or None when there was none."""
-    dash = (options or {}).get(CONF_DASHBOARD)
+    if not options:
+        return None
+    dash = options.get(CONF_DASHBOARD)
     idle = dash.get("idle") if isinstance(dash, Mapping) else None
-    if not isinstance(idle, Mapping) or "default" not in idle:
+    if not isinstance(dash, Mapping) or not isinstance(idle, Mapping) or "default" not in idle:
         return None
     rest = {k: v for k, v in idle.items() if k != "default"}
     new = {k: v for k, v in dash.items() if k != "idle"}
