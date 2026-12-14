@@ -14,7 +14,7 @@ FEATURES = {"energy": {"enabled": True, "options": {"devices": {"sensor.den_s_po
                                                     "sections": [{"items": ["sensor.den_s_power"]}]}}}
 
 
-def house(store):
+def house(store):  # noqa: F811
     """The seeded house, naming the lamp in more places: a room's tiles, a screen's favorites, a pop-up's own entity
     and its cards, Mantel's feature settings, and a feature's own document."""
     acc = store.body("house", "accessories")
@@ -26,7 +26,7 @@ def house(store):
                 actor=S.Actor(label="test"))
 
 
-async def test_home_assistant_renames_are_followed_in_one_write(svc, store):
+async def test_home_assistant_renames_are_followed_in_one_write(svc, store):  # noqa: F811
     house(store)
     before = {k: store.get("house", k).version for k in ("accessories", "popups", "intercom")}
     feed = []
@@ -46,7 +46,7 @@ async def test_home_assistant_renames_are_followed_in_one_write(svc, store):
     assert feed, "the screens are sent the new settings"
 
 
-async def test_what_was_left_is_planned_and_answered(svc, store):
+async def test_what_was_left_is_planned_and_answered(svc, store):  # noqa: F811
     house(store)
     rp = svc.rename_plan([(OLD, NEW)])
     assert rp.manual == {"house/popups": ["items[0].cards (light.fictional_lamp)"],
@@ -61,7 +61,7 @@ async def test_what_was_left_is_planned_and_answered(svc, store):
     assert again["documents"] == []
 
 
-async def test_a_new_id_with_settings_of_its_own_is_a_conflict(svc, store):
+async def test_a_new_id_with_settings_of_its_own_is_a_conflict(svc, store):  # noqa: F811
     acc = store.body("house", "accessories")
     acc["entities"][NEW] = {"name": "Reading"}
     store.write([("house", "accessories", acc)], actor=S.Actor(label="test"))
@@ -70,7 +70,7 @@ async def test_a_new_id_with_settings_of_its_own_is_a_conflict(svc, store):
     assert store.body("house", "accessories")["entities"] == {OLD: {"name": "Lamp"}, NEW: {"name": "Reading"}}
 
 
-async def test_only_an_owner_renames_and_the_pairs_are_checked(svc, store):
+async def test_only_an_owner_renames_and_the_pairs_are_checked(svc, store):  # noqa: F811
     with pytest.raises(S.SettingsError) as err:
         await svc.save(ADMIN, {"type": "mantel/settings/rename", "renames": {OLD: NEW}})
     assert err.value.code == "forbidden"
@@ -82,7 +82,7 @@ async def test_only_an_owner_renames_and_the_pairs_are_checked(svc, store):
     assert err.value.fields == {"renames": "object"}
 
 
-async def test_a_document_its_checks_refuse_is_left_whole(store, svc):
+async def test_a_document_its_checks_refuse_is_left_whole(store, svc):  # noqa: F811
     house(store)
 
     def check(scope, key, body):
