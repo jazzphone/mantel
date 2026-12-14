@@ -51,17 +51,16 @@ Object.keys(choices).forEach(function (choice) {
 print('\n=== Auto ===');
 var auto = {
   'input_select.kitchen_tablet_idle_return': state('Auto (10s before Room Idle)'),
-  'input_number.kitchen_tablet_room_idle': state('45'),
-  'input_number.tablet_room_idle_default': state('90')
+  'input_number.kitchen_tablet_room_idle': state('45')
 };
 status = setStates(auto);
 ok('Auto follows the room value minus 10 seconds', status.idleMs === 35000,
   'got ' + status.idleMs);
 auto['input_number.kitchen_tablet_room_idle'] = state('0');
 status = setStates(auto);
-ok('Auto follows the house default when room is 0', status.idleMs === 80000,
+ok('Auto is 60 s less 10 when room is 0 (no house-wide default)', status.idleMs === 50000,
   'got ' + status.idleMs);
-auto['input_number.tablet_room_idle_default'] = state('15');
+auto['input_number.kitchen_tablet_room_idle'] = state('15');
 status = setStates(auto);
 ok('Auto has a 10-second floor', status.idleMs === 10000, 'got ' + status.idleMs);
 

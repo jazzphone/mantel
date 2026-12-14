@@ -139,8 +139,9 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     # Return to the dashboard's first view when a page is left untouched.
     # dashboards: where it applies; rooms: dashboard -> room slug, which names
     # that tablet's own entities (binary_sensor.<room>_tablet_in_use,
-    # input_select.<room>_tablet_idle_return, input_number.<room>_tablet_room_idle).
-    "idle": {"dashboards": [], "rooms": {}, "default": None},
+    # input_select.<room>_tablet_idle_return, input_number.<room>_tablet_room_idle). Its house-wide default helper
+    # (`default`) is retired: idle_default_retired.
+    "idle": {"dashboards": [], "rooms": {}},
     # ALL TABLETS (Wall Tablets, entry 1.14): what a tablet does unless its
     # own page says otherwise -- back to Home when left alone, after
     # idle_time s (0: never) -- the alerts sent through Notifications, the

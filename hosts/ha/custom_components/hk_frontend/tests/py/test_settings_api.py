@@ -43,7 +43,7 @@ def test_every_house_setting_a_person_can_change_can_be_written():
     switches (generated.chips ... -- each screen's own setting)."""
     from custom_components.hk_frontend import settings as S, settings_api as A
     legacy = {"security.garage", "security.locks", "security.doors", "security.windows",
-              "features.thermostats", "idle.dashboards", "idle.rooms", "idle.default", "car.dashboards", "car.widths",
+              "features.thermostats", "idle.dashboards", "idle.rooms", "car.dashboards", "car.widths",
               *(f"menu.{k}" for k in S.DEFAULTS["menu"] if k not in ("glyph", "clock")),
               *(f"generated.{k}" for k in ("chips", "pages", "sky", "music", "rooms"))}
     dates = {f"sky.{k}" for k in S.SKY_DATES}

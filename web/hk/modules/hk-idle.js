@@ -243,8 +243,8 @@
         return FIXED_OPTIONS[pref.state];
       }
       if (pref.state === 'Auto (10s before Room Idle)') {
-        var seconds = numberState(client, 'input_number.' + room + '_tablet_room_idle') ||
-          numberState(client, idleSetting('default', null)) || 60;
+        // (the house-wide default helper, idle.default, is retired: hk_core idle_default_retired)
+        var seconds = numberState(client, 'input_number.' + room + '_tablet_room_idle') || 60;
         return Math.max(10, seconds - 10) * 1000;
       }
     } catch (err) {

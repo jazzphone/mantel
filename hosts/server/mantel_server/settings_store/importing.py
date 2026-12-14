@@ -166,6 +166,24 @@ def side_panes_lifted(store: "SettingsStore") -> bool:
     return bool(got)
 
 
+IDLE_RETIRED = "the idle return's retired house-wide helper dropped"
+
+
+def idle_default_retired(store: "SettingsStore") -> bool:
+    """Once, at start-up: house/settings less the idle return's house-wide helper (hk_core ``idle_default_retired``;
+    HK Frontend's entry 1.19), unread since the tablets' own Idle Time -- a deleted helper was still named there,
+    and taken back into HK Frontend's entry if the link ended. A version of its own. True if written."""
+    cur = store.get("house", "settings")
+    options = SM.idle_default_retired({SM.CONF_DASHBOARD: dict(cur.body)}) if cur is not None else None
+    if options is None:
+        return False
+    got = store.write([("house", "settings", options[SM.CONF_DASHBOARD])], actor=Actor(label="mantel"),
+                      message=IDLE_RETIRED, expect={("house", "settings"): cur.version})
+    if got:
+        log.info("house settings: the idle return's retired helper dropped (version %d)", got[0].version)
+    return bool(got)
+
+
 def stored_of(store: "SettingsStore") -> SM.Stored:
     """Mantel's settings documents as hk_core's model reads HA's entry (SM.Stored), for SM.boards / SM.tablets:
     the screens and tablets AS READ, which is what HA's feed and panel/get hand a screen and HK Settings."""

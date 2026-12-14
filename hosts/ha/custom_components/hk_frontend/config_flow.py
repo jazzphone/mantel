@@ -155,7 +155,7 @@ class HkFrontendConfigFlow(ConfigFlow, domain=DOMAIN):
     # (menu_own); menu_custom retired -- settings.menu_per_setting.
     # 18 (2026-10-30): the screensaver's pane and Now Playing's become the
     # Side Pane's groups -- settings.side_pane_lifted.
-    MINOR_VERSION = 18
+    MINOR_VERSION = 19
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None
                               ) -> ConfigFlowResult:

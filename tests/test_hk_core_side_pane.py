@@ -433,3 +433,16 @@ def test_a_slot_switches_to_another_section_while_its_rule_holds():
         {"kind": "clock", "swap": [tim]}
     # an empty Switch To is none
     assert M.pane_section({"kind": "clock", "swap": []}, strict=True) == {"kind": "clock"}
+
+
+def test_mantel_drops_the_retired_idle_helper_once(store):
+    """The idle return's house-wide helper (idle.default, HK Frontend's entry 1.19) goes at start-up, as a version of
+    its own; the rest of the house's settings stay."""
+    from mantel_server import settings_store as S
+    assert S.idle_default_retired(store) is False, "no house settings yet"
+    store.write([("house", "settings", {"idle": {"default": "input_number.gone"}, "clock": {"seconds": True}})],
+                actor=S.Actor(label="t"))
+    assert S.idle_default_retired(store) is True
+    assert store.body("house", "settings") == {"clock": {"seconds": True}}
+    assert store.history("house", "settings")[0]["message"] == S.IDLE_RETIRED
+    assert S.idle_default_retired(store) is False, "a second start finds nothing"

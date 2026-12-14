@@ -635,7 +635,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Every entry is version 1.18; one from a later major version is refused
+    """Every entry is version 1.19; one from a later major version is refused
     rather than guessed at. An older minor version is marked 7 (the versions
     that made such entries already moved their data), then 7 -> 8 moves the
     screens' room settings to All Screens (settings.rooms_lifted), 8 -> 9
@@ -650,7 +650,9 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     the Weather page to HK's own radar (settings.radar_lifted), and 16 -> 17
     has each screen's menu follow All Screens one setting at a time
     (settings.menu_per_setting), and 17 -> 18 moves the screensaver's pane
-    and Now Playing's into the Side Pane (settings.side_pane_lifted)."""
+    and Now Playing's into the Side Pane (settings.side_pane_lifted), and
+    18 -> 19 drops the idle return's retired house-wide helper
+    (settings.idle_default_retired)."""
     if entry.version > 1:
         return False
     if entry.minor_version < 7:
@@ -801,6 +803,15 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             if options is not None:
                 hass.config_entries.async_update_entry(entry, options=options)
         hass.config_entries.async_update_entry(entry, minor_version=18)
+    if entry.minor_version < 19:
+        # the idle return's house-wide helper (idle.default), unread since
+        # the wall tablets' own Idle Time (1.14), goes: a deleted helper was
+        # still named here (settings.idle_default_retired)
+        if F.kind_of(entry) == F.FRONTEND:
+            options = dash_settings.idle_default_retired(entry.options)
+            if options is not None:
+                hass.config_entries.async_update_entry(entry, options=options)
+        hass.config_entries.async_update_entry(entry, minor_version=19)
     return True
 
 

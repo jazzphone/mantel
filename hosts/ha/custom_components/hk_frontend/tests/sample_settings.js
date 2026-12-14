@@ -28,8 +28,7 @@ var HK_SAMPLE_SETTINGS = {
   idle: { dashboards: ['dashboard-kitchen', 'dashboard-livingroom', 'dashboard-loft',
                        'dashboard-masterbathroom', 'dashboard-energy', 'dashboard-ecoflow'],
           rooms: { 'dashboard-kitchen': 'kitchen', 'dashboard-livingroom': 'living_room',
-                   'dashboard-loft': 'loft', 'dashboard-masterbathroom': 'master_bathroom' },
-          'default': 'input_number.tablet_room_idle_default' },
+                   'dashboard-loft': 'loft', 'dashboard-masterbathroom': 'master_bathroom' } },
   car: { dashboards: ['dashboard-tesla'] },
   features: { vacuum_script: 'script.my_clean_areas',
               alarm_bad_code: 'input_boolean.alarm_keypad_bad_code' }

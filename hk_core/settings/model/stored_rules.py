@@ -66,3 +66,21 @@ def settings_trimmed(options: Mapping[str, Any] | None, boards_: Mapping[str, Ma
     opts = None if dash == stored else {**dict(options or {}), CONF_DASHBOARD: dash}
     return (opts, {p: board_stored(d) for p, d in boards_.items()},
             {t: tablet_stored(d, t) for t, d in tablets_.items()})
+
+
+# THE IDLE RETURN'S OLD DEFAULT HELPER (2026-12-13): `idle.default` named the house's input_number for a room's idle
+# time, read only by the return's pre-1.14 path (hk-idle.js, a server that sends no `tablet_items`). Entry 1.14
+# (tablets_lifted) gave every tablet an Idle Time of its own, so nothing has set or read it since; a house that
+# deleted the helper was left naming an entity that is gone (Spook: "HK Frontend uses entities that are gone").
+def idle_default_retired(options: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """Entry 1.18 -> 1.19, and Mantel once at start-up: the options less `idle.default` (an `idle` section left
+    empty goes too), or None when there was none."""
+    dash = (options or {}).get(CONF_DASHBOARD)
+    idle = dash.get("idle") if isinstance(dash, Mapping) else None
+    if not isinstance(idle, Mapping) or "default" not in idle:
+        return None
+    rest = {k: v for k, v in idle.items() if k != "default"}
+    new = {k: v for k, v in dash.items() if k != "idle"}
+    if rest:
+        new["idle"] = rest
+    return {**options, CONF_DASHBOARD: new}

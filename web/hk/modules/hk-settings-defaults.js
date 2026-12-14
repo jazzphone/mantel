@@ -112,7 +112,7 @@
            // own, the same: its board's sky_liveliness, sky_liveliness_occ,
            // sky_liveliness_custom (and sky_calm_empty).
            liveliness_all: 'classic', liveliness: {}, liveliness_custom: {} },
-    idle: { dashboards: [], rooms: {}, 'default': null },
+    idle: { dashboards: [], rooms: {} },
     tablets: { idle_return: true, idle_time: 50, alert_offline: true, alert_restart: true, alert_charging: true,
                restart: false, restart_times: ['00:02', '15:00'], dismissed: [],
                // Mantel for Android's options for every tablet (tablet_rules.APP_OPTIONS): none set until chosen
