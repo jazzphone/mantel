@@ -1981,6 +1981,21 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   flake) alone; `full --release` then passed whole.
 - With HK Frontend 1.63.3 below, the house's HK Frontend entry is 1.19 with no `idle` section.
 
+## Hotfix 0.1.172-main.8f57e2fcc (2026-12-20): HomeView tabs locked in place, with Home
+
+- The owner: the tabs go away "when you scroll down ... until you slightly scroll up. I'd like the tabs to be locked in
+  their location the whole time", a Home button "on the lower left or right" that floats with the tabs or alone, room at
+  a page's foot so everything clears the bar, then "lower it with the home button as well" and "Yes, hotfix it".
+  `6f737eea`: the bar is held to the small window's foot, measured once with Safari's bar out (footY; 100svh came out in
+  the screen's size on the scaled page), a Home button at its lower left on every HomeView page (to the screen's Home:
+  the Apps page on this Launcher screen), the page's foot clears it. `8f57e2fc`: 16 pt above the foot, not 34 px.
+  `001265b6` (speakers in a shared room by their own names) and its revert `76ece8fb` cancel out: the owner tells them
+  apart by their glyphs.
+- Read the pin first (`ef454fc11`; on main since only these), `/root/mantel-hotfix.sh`, healthy in about 30 s, Home
+  Assistant, Music Assistant and both components linked, disk 35%. `quick` passed on each commit (from local disk).
+  Checked on the house by a preview of the Apple HomeView at 440 x 380: the bar at 328-367 px with Home and the tabs,
+  the Music speakers row ending at 310. Not yet seen on the HomeView itself, whose Safari folds its bar.
+
 ## Hotfix 0.1.172-main.ef454fc11 (2026-12-20): the HomeView Music page
 
 - The owner: the Music page should make sense on a HomeView "and keeps all the functionality necessary", "the speaker
