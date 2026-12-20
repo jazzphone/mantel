@@ -131,7 +131,7 @@ def test_the_kit_floats_a_switch_on_the_body_keeps_short_pages_steady_and_frames
     # Locked in place since the same day ("when you scroll down it goes away until you slightly scroll up"): held to the small
     # window's foot, measured (footY), not the window's moving one; a Home button at its lower left on every HomeView page,
     # alone where there are no tabs; the page's foot clears it however far Safari's bar has folded
-    assert "document.body.appendChild(el)" in kit and "top:calc(var(--foot, 100svh) - env(safe-area-inset-bottom, 0px) - 34px - 48 * var(--pt))" in kit
+    assert "document.body.appendChild(el)" in kit and "top:calc(var(--foot, 100svh) - env(safe-area-inset-bottom, 0px) - 64 * var(--pt))" in kit
     assert "el.style.setProperty('--foot', footY() + 'px')" in kit and "h > FOOT.h + FOLD" in kit
     assert "window.addEventListener('hk-view-ready', this._onView)" in kit and "offstage(this)" in kit
     assert "'<div class=\"row\">' + HOME_KEY + (seg ? seg.outerHTML : '') + '</div>'" in kit and "act === 'home'" in kit

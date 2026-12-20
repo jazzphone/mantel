@@ -339,7 +339,7 @@
     ':host([hvtabs]) .hd .hdr>.seg{display:none}',
     // (the page's foot clears the floating bar however far Safari's bar has folded: the bar's 48 and 16 more, above the small
     // window's foot -- the large window's is lower by what the fold gave back)
-    ':host([hvfoot]) .hvi{padding-bottom:calc(100lvh - 100svh + env(safe-area-inset-bottom, 0px) + 34px + ' + P(64) + ')}',
+    ':host([hvfoot]) .hvi{padding-bottom:calc(100lvh - 100svh + env(safe-area-inset-bottom, 0px) + ' + P(80) + ')}',
     // MOTION OFF (Appearance -> Motion): nothing eases
     ':host([hk-still]) *{transition:none !important;animation:none !important}'
   ].join('\n');
@@ -501,9 +501,12 @@
   // as a page scrolls down and the window's foot moves under it, so a bar held to the window's foot went with it. The bar is
   // held to the SMALL window's foot (Safari's bar out: footY), which no fold moves or covers; every HomeView page shows it
   // with a Home button at its lower left (the screen's Home, /0, as the idle return goes: a Launcher screen's is its Launcher,
-  // the Apps page, hk-view-host.js land()), its tabs centered beside it. The Apps page is no HomeView page and has none. The page keeps room at its foot for it ([hvfoot]).
+  // the Apps page, hk-view-host.js land()), its tabs centered beside it. The Apps page is no HomeView page and has none.
+  // The page keeps room at its foot for it ([hvfoot]). LOWER (the owner, the same day: "lower it with the home button as
+  // well"): 16 above the foot, not the 34 px that cleared the Launcher's Home pill, which no HomeView page shows; the round
+  // Home key still clears the display's 70 pt corner.
   var FLOAT_CSS = [
-    ':host{position:fixed;z-index:6;left:0;right:0;top:calc(var(--foot, 100svh) - env(safe-area-inset-bottom, 0px) - 34px - 48 * var(--pt));' +
+    ':host{position:fixed;z-index:6;left:0;right:0;top:calc(var(--foot, 100svh) - env(safe-area-inset-bottom, 0px) - 64 * var(--pt));' +
       'height:calc(48 * var(--pt));pointer-events:none;opacity:0;transform:translateY(calc(10 * var(--pt)));' +
       'transition:opacity .2s ease,transform .34s cubic-bezier(.32,.72,0,1);font-family:' + v('font-body') + ';-webkit-font-smoothing:antialiased}',
     ':host([show]){opacity:1;transform:none}',

@@ -130,11 +130,11 @@
   // =================================================================== MUSIC
   var MUSIC_CSS = CSS + [
     // THE PLAYER FITS ABOVE THE TABS (2026-12-20): the cover and its controls are as tall as the small window (Safari's bar shown) leaves
-    // once the title row, the speakers row and the floating tabs above the Home pill are in -- 228 at most, 170 at least -- so the
-    // speakers capsule is never under the tabs. 192 = the page's top 8, the title row 44 + 8, the speakers row 16 + 56, a gap of 12 and
-    // the tabs' 48; 42 px = the tabs' 34 above the window's foot and the view's own 8; the small window's height measured
+    // once the title row, the speakers row and the floating tabs are in -- 228 at most, 170 at least -- so the speakers capsule is
+    // never under the tabs. 208 = the page's top 8, the title row 44 + 8, the speakers row 16 + 56, a gap of 12, the tabs' 48 and
+    // their 16 above the window's foot; 8 px = the view's own; the small window's height measured
     // (--hv-foot, hk-hv.js footY), not 100svh, which a scaled page can get in the screen's size
-    '.player{--plh:clamp(' + P(170) + ', calc(var(--hv-foot, 100svh) - var(--hk-safe-top, 0px) - env(safe-area-inset-bottom, 0px) - 42px - ' + P(192) + '), ' + P(228) + ');' +
+    '.player{--plh:clamp(' + P(170) + ', calc(var(--hv-foot, 100svh) - var(--hk-safe-top, 0px) - env(safe-area-inset-bottom, 0px) - 8px - ' + P(208) + '), ' + P(228) + ');' +
       'display:flex;gap:' + P(22) + ';height:var(--plh)}',
     '.player>.art{width:var(--plh);height:var(--plh);border-radius:' + P(22) + ';box-shadow:0 ' + P(14) + ' ' + P(34) + ' rgba(0,0,0,.4)}',
     '.pinfo{flex:1;min-width:0;display:flex;flex-direction:column;padding-right:' + P(8) + '}',
