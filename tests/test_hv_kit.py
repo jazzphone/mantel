@@ -187,6 +187,27 @@ def test_a_scrolled_page_keeps_its_place_through_a_shorter_draw():
     assert "this._hv.mode = m; this._fresh = true;" in kit and "this._hv.deep = d; this._fresh = true;" in kit    # not for the person's own steps
 
 
+def test_a_homeview_page_scrolls_in_its_own_frame_so_safaris_bar_never_folds():
+    # (the owner, 2026-12-20: the floating tabs "scroll with the page ... and even disappear when you scroll past them" -- Safari
+    # 26-27 misplaces fixed elements while its bar folds, WebKit bug 297779; the window never scrolls on a HomeView now)
+    kit = KIT.read_text()
+    assert "':host([hvdev]){display:block;height:var(--hv-h," in kit and "min-height:0 !important}'" in kit
+    assert "':host([hvdev]) .hvi{height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;" in kit
+    render = kit.split("    _render() {")[1].split("    draw() {")[0]
+    assert "this._drawInFrame(hvi0, html)" in render                    # the frame stays through a redraw: the place holds
+    frame = kit.split("    _drawInFrame(hvi, html) {")[1].split("    _fit() {")[0]
+    assert "if (fresh) { if (hvi.scrollTop) hvi.scrollTop = 0; return; }" in frame and "hvi.scrollTop = top" in frame
+    assert "if (!hvi || !this.isConnected || this.hasAttribute('hvdev')) return;" in kit       # no window fold to settle
+    assert "Math.floor(footY() - top)" in kit and "this.style.setProperty('--hv-h', h + 'px')" in kit
+    assert "if (hvi && hvi.scrollTop && this.hasAttribute('hvdev')) hvi.scrollTop = 0;" in kit    # a page that left starts at its top
+    # every page's own scroll goes through the kit, never the window's
+    for name in ("hk-hv-media.js", "hk-hv-laundry.js", "hk-hv-info.js"):
+        src = (KIT.parent / name).read_text()
+        assert "window.scrollTo" not in src and "document.scrollingElement" not in src, name
+    media = (KIT.parent / "hk-hv-media.js").read_text()
+    assert "this._frame(o); } catch" in media and "this._float();\n      this._hkSig = this._sigOf();" in media    # Cameras too
+
+
 def test_the_homeview_music_page_lists_the_house_and_shows_up_next_only_with_a_queue():
     # (the owner, 2026-12-20: the Music page "keeps all the functionality necessary" on a HomeView) -- the other music in the
     # house, playing or paused, a row a stream that follows it, its own key for one player; Up Next, its key and Shuffle only

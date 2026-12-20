@@ -779,8 +779,8 @@
     }
     // new rows go in at once at the top of the page; scrolled down, they wait (the list would jump under the finger)
     _takePending() {
-      var T = TL(), s = document.scrollingElement;
-      if (!T || !this._pending.length || (s && s.scrollTop > 140)) return;
+      var T = TL();
+      if (!T || !this._pending.length || this.pageTop() > 140) return;
       this._events = T.mergeEvents(this._events, this._pending);
       this._pending = [];
     }
@@ -790,7 +790,8 @@
       if (this._io) { this._io.disconnect(); this._io = null; }
       if (!foot || typeof IntersectionObserver === 'undefined') return;
       var self = this;
-      this._io = new IntersectionObserver(function (es) { if (es.some(function (x) { return x.isIntersecting; }) && !self._moreErr) self._loadMore(); }, { rootMargin: '600px 0px' });
+      this._io = new IntersectionObserver(function (es) { if (es.some(function (x) { return x.isIntersecting; }) && !self._moreErr) self._loadMore(); },
+        { root: this.hasAttribute('hvdev') ? this._root.firstElementChild : null, rootMargin: '600px 0px' });   // (its frame's, on a HomeView)
       this._io.observe(foot);
     }
     _render() { super._render(); this._arm(); }

@@ -340,6 +340,17 @@
     // (the page's foot clears the floating bar however far Safari's bar has folded: the bar's 48 and 16 more, above the small
     // window's foot -- the large window's is lower by what the fold gave back)
     ':host([hvfoot]) .hvi{padding-bottom:calc(100lvh - 100svh + env(safe-area-inset-bottom, 0px) + ' + P(80) + ')}',
+    // A PAGE IN ITS OWN FRAME, ON A HOMEVIEW (2026-12-20, the owner: the tabs "scroll with the page ... and even disappear when
+    // you scroll past them"; then "make it as solid as possible!"): Safari 26-27 misplaces fixed elements while its bar hides
+    // on a scroll (WebKit bug 297779), so the floating bar went with the page. On a HomeView the page is the small window's
+    // height from its top (--hv-h, _fit) and scrolls inside itself, with iOS's own momentum and its bounce kept in the page;
+    // the document never scrolls, so Safari's bar never folds and nothing fixed moves -- an app's way. Its foot keeps room
+    // for the floating bar; no window fold to allow for.
+    ':host([hvdev]){display:block;height:var(--hv-h, calc(var(--hv-foot, 100dvh) - var(--hk-safe-top, 0px) - 4px));min-height:0 !important}',
+    ':host([hvdev]) .hv{height:100%}',
+    ':host([hvdev]) .hvi{height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}',
+    ':host([hvdev]) .hvi::-webkit-scrollbar{display:none}',
+    ':host([hvdev][hvfoot]) .hvi{padding-bottom:calc(env(safe-area-inset-bottom, 0px) + ' + P(80) + ')}',
     // MOTION OFF (Appearance -> Motion): nothing eases
     ':host([hk-still]) *{transition:none !important;animation:none !important}'
   ].join('\n');
@@ -655,8 +666,12 @@
       this._reading = null;
       if (html !== this._html) {
         this._html = html;
-        this._holdPlace();
-        this._root.innerHTML = '<div class="hvi">' + html + '</div>';
+        var hvi0 = this._root.firstElementChild;
+        if (hvi0 && this.hasAttribute('hvdev')) this._drawInFrame(hvi0, html);
+        else {
+          if (!this.hasAttribute('hvdev')) this._holdPlace();
+          this._root.innerHTML = '<div class="hvi">' + html + '</div>';
+        }
         this._float();
         var self = this;
         requestAnimationFrame(function () { self._settle(); });
@@ -680,9 +695,15 @@
     _floatCheck() {
       var hvi = this.isConnected ? this._root.firstElementChild : null, seg = hvi ? this._root.querySelector('.hd .hdr>.seg') : null;
       // (a page kept beside the one shown, or hidden: not its turn)
-      if (!hvi || offstage(this) || !this.getClientRects().length) { floatHide(this); return; }
+      if (!hvi || offstage(this) || !this.getClientRects().length) {
+        // (a page that left goes back to its top, out of sight, as the window's scroll did: it comes back, by a swipe too, at its top)
+        if (hvi && hvi.scrollTop && this.hasAttribute('hvdev')) hvi.scrollTop = 0;
+        floatHide(this);
+        return;
+      }
       var w = hvi.getBoundingClientRect().width;
       if (!w) { floatHide(this); return; }
+      if (this.hasAttribute('hvdev')) this._fit();            // (in its frame: sized to the window)
       floatShow(this, '<div class="row">' + HOME_KEY + (seg ? seg.outerHTML : '') + '</div>', w / 544, w);
       var ft = FOOT.h + 'px';
       if (this.style.getPropertyValue('--hv-foot') !== ft) this.style.setProperty('--hv-foot', ft);
@@ -694,7 +715,7 @@
     // window, so it scrolls the same whichever way the bar is; one that fits the small window doesn't scroll at all.
     _settle() {
       var hvi = this._root.firstElementChild;
-      if (!hvi || !this.isConnected) return;
+      if (!hvi || !this.isConnected || this.hasAttribute('hvdev')) return;      // (a page in its own frame never moves the window)
       var V = heights(), want = '', h = hvi.getBoundingClientRect().height, k = this._keep;
       if (V.l > V.s + 2) {
         var top = this.getBoundingClientRect().top + (window.scrollY || 0), end = top + h;
@@ -721,7 +742,43 @@
       k.t = setTimeout(function () { if (self._keep === k) self._settle(); }, KEEP_MS + 20);
       this.style.minHeight = Math.ceil(h) + 'px';
     }
+    // A REDRAW IN THE FRAME: the frame stays and its contents change, so the page keeps its place; a step deeper or another
+    // mode starts at its top. A draw that comes out shorter for a moment keeps the page's length (_holdPlace's rule, here a
+    // spacer at its foot, KEEP_MS at most or until the next draw), so the place holds.
+    /** @param {any} hvi @param {string} html */
+    _drawInFrame(hvi, html) {
+      var top = hvi.scrollTop, fresh = this._fresh, was = !fresh && top >= 1 ? hvi.scrollHeight : 0;
+      this._fresh = false;
+      hvi.innerHTML = html;
+      if (fresh) { if (hvi.scrollTop) hvi.scrollTop = 0; return; }
+      if (!was) return;
+      var now = hvi.scrollHeight;
+      if (now < was) {
+        var pad = document.createElement('div');
+        pad.className = 'hvkeep';
+        pad.style.height = (was - now) + 'px';
+        hvi.appendChild(pad);
+        clearTimeout(this._keepT);
+        this._keepT = setTimeout(function () { if (pad.parentNode) pad.parentNode.removeChild(pad); }, KEEP_MS);
+      }
+      if (hvi.scrollTop !== top) hvi.scrollTop = top;
+    }
+    // THE FRAME'S HEIGHT: from the page's top to the small window's foot (footY); anything below the page in the view would let
+    // the window scroll and Safari fold its bar, so the page gives that back. Measured as the page is shown.
+    _fit() {
+      var top = this.getBoundingClientRect().top + (window.scrollY || 0), h = Math.max(160, Math.floor(footY() - top));
+      if (this._fitH !== h) { this._fitH = h; this.style.setProperty('--hv-h', h + 'px'); }
+      var se = document.scrollingElement, over = se ? se.scrollHeight - FOOT.h : 0;
+      if (over > 0 && h - over >= 160) { this._fitH = h - over; this.style.setProperty('--hv-h', this._fitH + 'px'); }
+    }
+    // the page's own scroll: its frame on a HomeView, else the window's
+    pageTop() { var f = this.hasAttribute('hvdev') ? this._root.firstElementChild : null; return f ? f.scrollTop : (window.scrollY || 0); }
+    toTop() {
+      var f = this.hasAttribute('hvdev') ? this._root.firstElementChild : null;
+      try { if (f) f.scrollTop = 0; else window.scrollTo({ top: 0 }); } catch (e) { /* tests */ }
+    }
     disconnectedCallback() {
+      clearTimeout(this._keepT);
       if (this._onView) { window.removeEventListener('hk-view-ready', this._onView); window.removeEventListener('resize', this._onView); this._onView = null; }
       floatHide(this);
       if (super.disconnectedCallback) super.disconnectedCallback();
@@ -734,7 +791,7 @@
     /** @param {any} m */
     mode(m) { if (m !== undefined) { this._hv.mode = m; this._fresh = true; this.redraw(); } return this._hv.mode; }
     /** @param {any} d */
-    deep(d) { if (d !== undefined) { this._hv.deep = d; this._fresh = true; this.redraw(); try { window.scrollTo({ top: 0 }); } catch (e) { /* tests */ } } return this._hv.deep; }
+    deep(d) { if (d !== undefined) { this._hv.deep = d; this._fresh = true; this.redraw(); this.toTop(); } return this._hv.deep; }
     /** @param {Event} ev */
     _click(ev) {
       var path = /** @type {any} */ (ev).composedPath ? /** @type {any} */ (ev).composedPath() : [];

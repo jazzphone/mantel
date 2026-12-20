@@ -717,7 +717,7 @@
         Mu.setFocus(k);
         var fc = Mu.contexts(this.client).filter(function (/** @type {any} */ x) { return x.key === k; })[0];
         this._say('Now showing ' + (fc ? Mu.label(fc) : Mu.nameOf(k)));
-        try { window.scrollTo({ top: 0 }); } catch (e) { /* tests */ }
+        this.toTop();
         return true;
       }
       if (act === 'hpp') { if (k) this._callResp('hk_frontend', 'music_transport', { player: k, command: 'play_pause' }); return true; }
@@ -950,6 +950,8 @@
       }
       this._reads = this._reading; this._reading = null;
       try { this._frame(o); } catch (e) { console.error('[hk-hv] ' + this.localName + ' frame', e); }
+      this._html = this._html || ' ';       // (drawn: the kit's float and frame follow this page too, Home and its height)
+      this._float();
       this._hkSig = this._sigOf();
       try { this._after(); } catch (e) { console.error('[hk-hv-media] cameras after', e); }
     }

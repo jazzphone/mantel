@@ -564,7 +564,7 @@
       }
       if (name === 'lall') { this.deep({ k: 'cycles', m: mid }); return true; }
       if (name === 'lstart') { if (w.p.start && w.p.start.ok) this._send(w, 'start', true); return true; }
-      if (name === 'lagain') { if (val != null) this._send(w, 'cycle', val); try { window.scrollTo({ top: 0 }); } catch (e) { /* tests */ } return true; }
+      if (name === 'lagain') { if (val != null) this._send(w, 'cycle', val); this.toTop(); return true; }
       if (name === 'lwhen') {
         var kk = el.getAttribute('data-k') || 'now';
         this._when[mid] = kk;
