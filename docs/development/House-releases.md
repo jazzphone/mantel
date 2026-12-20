@@ -1981,6 +1981,16 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   flake) alone; `full --release` then passed whole.
 - With HK Frontend 1.63.3 below, the house's HK Frontend entry is 1.19 with no `idle` section.
 
+## Hotfix 0.1.172-main.09bf19449 (2026-12-20): HomeView tabs at the foot
+
+- The owner: "the text on the selected tab doesn't show" (a HomeView page in Flat), "move the tabs to the bottom of the
+  screen and make them floating", then "Yes, hotfix it". `09bf1944`: a HomeView page's switch floats at the screen's
+  foot above the Home pill while the page is shown, its words the look's ink and the chosen one the other way round
+  (Flat Light's floating copy had been white on white).
+- Read the pin first (`416e7f51a`, an ancestor of main), `/root/mantel-hotfix.sh`, healthy in about 30 s, Home Assistant,
+  Music Assistant and both components linked, disk 35%. `quick` passed on the commit (from local disk); HK Frontend's
+  jsc suites passed. Checked on the house's own Apple HomeView screen (twin, WebKit) in Flat Light, Flat Dark and Glass.
+
 ## HK Frontend 1.63.3 (2026-12-14)
 
 - hk-frontend 1.63.3, commit `cc44103`, tagged `hk-frontend/v1.63.3`, copied with rsync --inplace; diff -rq shows no difference.
