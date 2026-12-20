@@ -1981,6 +1981,17 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   flake) alone; `full --release` then passed whole.
 - With HK Frontend 1.63.3 below, the house's HK Frontend entry is 1.19 with no `idle` section.
 
+## Hotfix 0.1.172-main.43bb794d (2026-12-20): HomeView, no room kept above the page for Safari's bar
+
+- The owner, with photos: "The page is locked now and doesn't move side to side"; then "quite a bit space above the
+  header ... Between the safari top bar and the header", and on the Apps page a band of sharp photo under the bar; then
+  "Yes, hotfix it". `43bb794d`: the shim's TOP 15 -> 0 (Safari's buttons no longer float over the page: the document
+  never scrolls, so the bar stays whole above it); the room is only what Safari says (env()).
+- Read the pin first (`5a0e279a`; on main since only this and the record `a0985ba9`), `/root/mantel-hotfix.sh`, healthy
+  in about a minute, disk 40%. `quick` passed (from local disk). Checked on the house by a preview of the Apple HomeView:
+  `--hk-safe-top` 0, every page's frame at 4.9 pt and its title's text at 18.8 pt (from 23.5 / 37.3), the Apps page's
+  date at 22.3 pt (from 40.8) with its blur from the top.
+
 ## Hotfix 0.1.172-main.5a0e279a (2026-12-20): HomeView up and down only, never left zoomed
 
 - The owner, after the margins hotfix: "the whole page now shifts left and right ... I can drag the page left and right
