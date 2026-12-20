@@ -146,6 +146,13 @@ def test_the_kit_floats_a_switch_on_the_body_keeps_short_pages_steady_and_frames
     assert "'touch-action', 'pan-y'" in shim and "'overflow-x', 'clip'" in shim
     assert "root.style.setProperty('--hk-safe-top', px + 'px')" in shim          # the top room, measured once
     assert "if (!car) el.style.setProperty('overscroll-behavior-y', 'none');" in shim    # no bounce of the whole page (2026-12-20)
+    # up and down only, never left zoomed: the frame says pan-y itself (the body's stops at a scroller), the Apps page takes no
+    # pinch on a HomeView, and a page Safari zoomed anyway goes back to its own size once let go (2026-12-20: "I can drag the
+    # page left and right and it moves")
+    assert "'scrollbar-width:none;touch-action:pan-y}'" in kit
+    pages = (ROOT / "web/hk/cards/hk-pages-screen.js").read_text()
+    assert "hvz = window.hkHomeView && !window.hkHomeView.car ? '' : ' pinch-zoom'" in pages and "touch-action:pan-y' + hvz" in pages
+    assert "vv.width >= window.innerWidth * 0.98" in shim and "VIEW + ', maximum-scale=' + (width / LAYOUT).toFixed(4)" in shim
     # no side safe areas: its Safari may say one on one side only, and every page sat off center by half of it (2026-12-20)
     assert "root.style.setProperty('--hk-safe-left', '0px');" in shim and "root.style.setProperty('--hk-safe-right', '0px');" in shim
     # Safari's bar in Flat: the ground's top edge as it shows, under its Fade, told by the sky as it changes -- never the
@@ -236,3 +243,29 @@ def test_the_homeview_music_page_lists_the_house_and_shows_up_next_only_with_a_q
     assert "H.svg('quiet', 20, 'var(--hk-ink-2)')" in media and "H.svg('volume', 20, 'var(--hk-ink-2)') + '</div></div>'" in media
     assert "'<div class=\"pprog\"><div class=\"trk\"><i data-prog" in media and "'.vt{flex:1;height:' + P(6)" in media
     assert "var qk = mode === 'play' && this._upNext(c) ? H.key(" in media and "mode, 'mode') + qk })" in media
+
+
+def test_a_homeview_page_safari_zoomed_goes_back_to_its_own_size_once_let_go():
+    # (2026-12-20, the owner: "I can drag the page left and right and it moves..like it's too big for the frame")
+    js = r"""
+const L = {}, on = (t) => (k, f) => { (L[t + k] = L[t + k] || []).push(f); };
+const meta = { content: '', setAttribute(k, v) { this.content = v; log.push(v); } }, log = [];
+const style = { setProperty() {} }, el = { style, setAttribute() {}, appendChild() {}, querySelectorAll: () => [] };
+const timers = []; globalThis.setTimeout = (f) => { timers.push(f); return timers.length; }; globalThis.clearTimeout = () => {};
+globalThis.window = globalThis;
+Object.assign(globalThis, { screen: { width: 544, height: 544 }, innerWidth: 440, addEventListener: on('w:'),
+  visualViewport: { width: 300, addEventListener: on('v:') } });
+Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) Mobile' } });
+globalThis.document = { documentElement: el, body: null, activeElement: null, addEventListener: on('d:'),
+  querySelector: (s) => s.indexOf('viewport') >= 0 ? meta : null, createElement: () => el };
+(0, eval)(require('fs').readFileSync(process.argv[1], 'utf8'));
+const run = () => { while (timers.length) timers.shift()(); };
+log.length = 0; L['v:resize'][0](); run();                                         // zoomed: the visual viewport narrower than the layout's
+const zoomed = log.slice();
+log.length = 0; visualViewport.width = 440; L['v:resize'][0](); run();   // at its own size: nothing
+console.log(JSON.stringify({ zoomed, still: log }));
+"""
+    out = subprocess.run([NODE, "-e", js, str(ROOT / "web/shim/homeview.js")], capture_output=True, text=True, check=True)
+    got = json.loads(out.stdout)
+    assert got["zoomed"] == ["width=440, user-scalable=no, viewport-fit=cover, maximum-scale=1.2364", "width=440, user-scalable=no, viewport-fit=cover"]
+    assert got["still"] == []

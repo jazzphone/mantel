@@ -349,7 +349,11 @@
     // for the floating bar; no window fold to allow for.
     ':host([hvdev]){display:block;height:var(--hv-h, calc(var(--hv-foot, 100dvh) - var(--hk-safe-top, 0px) - 4px));min-height:0 !important}',
     ':host([hvdev]) .hv{height:100%}',
-    ':host([hvdev]) .hvi{height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}',
+    // UP AND DOWN ONLY (the owner, 2026-12-20: "I can drag the page left and right and it moves..like it's too big for the
+    // frame"): the body's pan-y (web/shim/homeview.js lock) stops at a scroller, so inside its own frame a page was Safari's
+    // to pan sideways, pinch and double-tap to zoom -- and a zoomed page drags left and right. The frame says pan-y itself.
+    ':host([hvdev]) .hvi{height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;' +
+      'scrollbar-width:none;touch-action:pan-y}',
     ':host([hvdev]) .hvi::-webkit-scrollbar{display:none}',
     ':host([hvdev][hvfoot]) .hvi{padding-bottom:calc(env(safe-area-inset-bottom, 0px) + ' + P(80) + ')}',
     // MOTION OFF (Appearance -> Motion): nothing eases

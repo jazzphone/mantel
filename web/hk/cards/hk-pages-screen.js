@@ -552,8 +552,9 @@
         // THE ICONS, all in one screen that scrolls up and down when they are more than fit -- the date and who's here at
         // its top, going up with them; the foot's room (the pill's) left under the last row. Its sideways pan is always the
         // page swipe's (the owner's Pixel Tablet, 2026-11-01: the browser took one for a strip of screens and canceled it)
-        var self = this, tall = g.top + sc.rows * g.slotH + g.foot;
-        out += '<div class="screens" style="touch-action:pan-y pinch-zoom"><div class="screen" data-s="0" style="height:' + tall.toFixed(1) + 'px">';
+        // (no pinch on a HomeView, 2026-12-20: Safari zooms there whatever the page says, and a zoomed page drags sideways)
+        var self = this, tall = g.top + sc.rows * g.slotH + g.foot, hvz = window.hkHomeView && !window.hkHomeView.car ? '' : ' pinch-zoom';
+        out += '<div class="screens" style="touch-action:pan-y' + hvz + '"><div class="screen" data-s="0" style="height:' + tall.toFixed(1) + 'px">';
         // the date and time, top left; who's here, top right
         var fs = g.phone ? 15 : 20, top = g.phone ? 18 : 40;
         out += '<div class="when" style="left:' + Math.round(g.gutter) + 'px;top:calc(env(safe-area-inset-top, 0px) + ' + top +

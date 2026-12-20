@@ -55,8 +55,8 @@
     root.style.setProperty('--hk-safe-left', '0px');
     root.style.setProperty('--hk-safe-right', '0px');
   }
-  var m = document.querySelector('meta[name="viewport"]');
-  if (m) m.setAttribute('content', 'width=' + LAYOUT + ', user-scalable=no, viewport-fit=cover');
+  var m = document.querySelector('meta[name="viewport"]'), VIEW = 'width=' + LAYOUT + ', user-scalable=no, viewport-fit=cover';
+  if (m) m.setAttribute('content', VIEW);
   // LOCKED SIDEWAYS (the owner, 2026-11-26, with a video: the page "allows for movement left to right which makes its not
   // really feel locked into to place or 'native'"): Safari's own sideways rubber band and pinch, on a page no wider than the
   // screen. The page scrolls up and down only; a control that drags sideways (a level, a volume) still has its moves, which
@@ -88,6 +88,29 @@
   if (document.body) onBody();
   else document.addEventListener('DOMContentLoaded', onBody, { once: true });
   if (car) return;
+
+  // NEVER LEFT ZOOMED (the owner, 2026-12-20: "I can drag the page left and right and it moves..like it's too big for the
+  // frame"): Safari zooms a page whatever user-scalable says (an accessibility rule), and a zoomed page drags sideways. Every
+  // frame and the body say pan-y (no pinch, no double-tap zoom), so little is left to zoom it; if something still does --
+  // a pinch on a sheet's list, a field Safari zooms to -- the page goes back to its own size once it is let go: the visual
+  // viewport narrower than the layout's is a zoom, and a maximum scale at the fit, set and then let go, takes Safari back.
+  var vv = window.visualViewport, fitT = 0;
+  /** @param {Node | null} n */
+  var typing = function (n) {
+    var a = /** @type {any} */ (n);
+    while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+    return !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable));
+  };
+  var unzoom = function () {
+    fitT = 0;
+    if (!vv || !m || vv.width >= window.innerWidth * 0.98 || typing(document.activeElement)) return;
+    m.setAttribute('content', VIEW + ', maximum-scale=' + (width / LAYOUT).toFixed(4));
+    setTimeout(function () { if (m) m.setAttribute('content', VIEW); }, 400);
+  };
+  var soon = function () { clearTimeout(fitT); fitT = setTimeout(unzoom, 500); };
+  if (vv) vv.addEventListener('resize', soon);
+  document.addEventListener('focusout', soon);
+  window.addEventListener('pageshow', soon);
 
   // SAFARI'S BARS IN THE SKY'S COLOR (2026-11-24, the owner: "the address bar in safari isn't color matching"). Safari 26
   // no longer reads theme-color: it tints its bars from the page's background color, or from a fixed element along the
