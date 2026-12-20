@@ -1981,6 +1981,20 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   flake) alone; `full --release` then passed whole.
 - With HK Frontend 1.63.3 below, the house's HK Frontend entry is 1.19 with no `idle` section.
 
+## Hotfix 0.1.172-main.5a0e279a (2026-12-20): HomeView up and down only, never left zoomed
+
+- The owner, after the margins hotfix: "the whole page now shifts left and right ... I can drag the page left and right
+  and it moves..like it's too big for the frame"; then "Yes, hotfix it". No page is wider than the screen (every HomeView
+  page measured 440 of 440): since the pages scroll in their own frame (`1d393ac4`) the body's pan-y lock stopped at the
+  frame, so Safari took sideways pans, pinches and double taps inside a page, and a zoomed page drags sideways.
+  `5a0e279a`: the frame says `touch-action: pan-y` itself, the Apps page takes no pinch on a HomeView, and the shim takes
+  a page Safari zoomed anyway back to its own size once let go (a maximum scale at the fit, set and let go; not while a
+  field is typed in).
+- Read the pin first (`594d40f3`; on main since only this and the record `d7ad43cd`), `/root/mantel-hotfix.sh`, healthy
+  in about a minute, disk 39%. `quick` passed (from local disk). Checked on the house by a preview of the Apple HomeView:
+  Weather's frame and the Apps page's screens both `pan-y`. The zoom's way back is a unit test (a Chromium preview can't
+  zoom as iOS does); on the device, to be seen.
+
 ## Hotfix 0.1.172-main.594d40f3 (2026-12-20): HomeView even side margins, Safari's bar in Flat's colors
 
 - The owner, with a photo of Weather: "the gap between the content and the left edge is different than the gap between
