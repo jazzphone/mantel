@@ -129,8 +129,13 @@
 
   // =================================================================== MUSIC
   var MUSIC_CSS = CSS + [
-    '.player{display:flex;gap:' + P(22) + ';height:' + P(228) + '}',
-    '.player>.art{width:' + P(228) + ';height:' + P(228) + ';border-radius:' + P(22) + ';box-shadow:0 ' + P(14) + ' ' + P(34) + ' rgba(0,0,0,.4)}',
+    // THE PLAYER FITS ABOVE THE TABS (2026-12-20): the cover and its controls are as tall as the small window (Safari's bar shown) leaves
+    // once the title row, the speakers row and the floating tabs above the Home pill are in -- 228 at most, 170 at least -- so the
+    // speakers capsule is never under the tabs. 192 = the page's top 8, the title row 44 + 8, the speakers row 16 + 56, a gap of 12 and
+    // the tabs' 48; 42 px = the tabs' 34 above the window's foot and the view's own 8
+    '.player{--plh:clamp(' + P(170) + ', calc(100svh - var(--hk-safe-top, 0px) - env(safe-area-inset-bottom, 0px) - 42px - ' + P(192) + '), ' + P(228) + ');' +
+      'display:flex;gap:' + P(22) + ';height:var(--plh)}',
+    '.player>.art{width:var(--plh);height:var(--plh);border-radius:' + P(22) + ';box-shadow:0 ' + P(14) + ' ' + P(34) + ' rgba(0,0,0,.4)}',
     '.pinfo{flex:1;min-width:0;display:flex;flex-direction:column;padding-right:' + P(8) + '}',
     '.ptt{font-size:' + P(24) + ';font-weight:700;letter-spacing:' + P(-0.4) + ';line-height:' + P(28) + ';margin-top:' + P(2) + ';overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
     '.pat{font-size:' + P(17) + ';font-weight:500;color:' + v('ink-2') + ';margin-top:' + P(3) + ';overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',

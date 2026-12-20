@@ -191,3 +191,5 @@ def test_the_homeview_music_page_lists_the_house_and_shows_up_next_only_with_a_q
     assert "data-act=\"follow\"" in media and "act: 'hpp'" in media and "x.ctxs.length === 1 ? H.key(" in media
     assert "this._where(c, Mu.label(c), lv, hasQ) + this._house(c)" in media and "this._where(null, label, -1) + this._house(null)" in media
     assert "if (hasQ && q && items)" in media and "Loading the queue" not in media and "can’t be read" not in media
+    # the cover and its controls fit what the small window leaves above the floating tabs, so the speakers capsule is never under them
+    assert "'.player{--plh:clamp(' + P(170) + ', calc(100svh - var(--hk-safe-top, 0px)" in media and "'.player>.art{width:var(--plh);height:var(--plh)" in media
