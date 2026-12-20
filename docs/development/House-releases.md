@@ -1981,6 +1981,19 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   flake) alone; `full --release` then passed whole.
 - With HK Frontend 1.63.3 below, the house's HK Frontend entry is 1.19 with no `idle` section.
 
+## Hotfix 0.1.172-main.1d393ac4 (2026-12-20): HomeView pages scroll in their own frame
+
+- The owner: "the tabs scroll with the page...and even disappear when you scroll past them", then, on scrolling a page
+  inside itself, "make it as solid as possible!" and "Yes, hotfix it". Safari 26-27 misplaces fixed elements while its
+  bar folds on a scroll (WebKit bug 297779). `1d393ac4`: on a HomeView a page is the small window's height and scrolls
+  inside itself, so the document never scrolls and Safari's bar never folds; a redraw keeps the frame and its place, a
+  step deeper starts at its top, a page that leaves goes back to its top. Cameras takes the kit's float (it had no Home)
+  and the Timeline's load-more margin is its frame's.
+- Read the pin first (`8f57e2fcc`; on main since only this and the record `ac513d0e`), `/root/mantel-hotfix.sh`, healthy
+  in about a minute, disk 35%. `quick` passed (from local disk). Checked on the house by a preview of the Apple
+  HomeView at 440 x 380: Lights, Music and Cameras each scroll in a 354-362 px frame with the window at 0 and the bar
+  at 329 px. Not yet seen on the HomeView itself.
+
 ## Hotfix 0.1.172-main.8f57e2fcc (2026-12-20): HomeView tabs locked in place, with Home
 
 - The owner: the tabs go away "when you scroll down ... until you slightly scroll up. I'd like the tabs to be locked in
