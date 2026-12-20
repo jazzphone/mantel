@@ -1981,6 +1981,19 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   flake) alone; `full --release` then passed whole.
 - With HK Frontend 1.63.3 below, the house's HK Frontend entry is 1.19 with no `idle` section.
 
+## Hotfix 0.1.172-main.c940089a (2026-12-20): HomeView Home clear of the corner, the Music player's columns
+
+- The owner, with a photo of the HomeView: "it works way better!"; scrolled "before the page fully loads ... it does move
+  the whole frame"; the Home button "is really close to the left edge"; the speakers button "should probably be the same
+  width as the album art and that would make the volume slide with icons the same width as the progress bar above it";
+  then "Yes, hotfix it". `c940089a`: Home 28 pt in (2 pt from the display's 70 pt corner before, 11 now); the speakers
+  capsule the cover's width, the volume the progress bar's length with a speaker at each end on its ends, both bars 6 pt,
+  Up Next's key on the title row; the shim turns off the document's up-and-down bounce on a HomeView.
+- Read the pin first (`1d393ac4`; on main since only this and the record `bf5cdc31`), `/root/mantel-hotfix.sh`, healthy
+  in about a minute, disk 35%. `quick` passed (from local disk). Checked on the house by a preview of the Apple HomeView
+  at 440 x 380 with music playing: the capsule and the cover both 11.3-195.7 px, the progress bar and the volume's ink
+  both 213.5-422.2, Home 22.6 px in, the root's overscroll none.
+
 ## Hotfix 0.1.172-main.1d393ac4 (2026-12-20): HomeView pages scroll in their own frame
 
 - The owner: "the tabs scroll with the page...and even disappear when you scroll past them", then, on scrolling a page
