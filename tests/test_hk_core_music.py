@@ -142,19 +142,6 @@ def test_rooms_are_named_and_floored_from_the_house(cfg):
     assert cfg.room_ids == [K, OFF, LR, LOFT, EXTRA]
 
 
-def test_two_speakers_in_one_room_are_each_named_by_their_own_name(house):
-    # (the owner, 2026-12-20: a HomePod and a HomeView in the Loft read as one speaker listed twice) -- a name more than one
-    # speaker has is each one's own; a room's only speaker keeps its room's name
-    house.set(EXTRA, "idle", friendly_name="Loft Room HomeView")
-    house._entities[EXTRA] = Entity(EXTRA, area_id="loft")
-    house.set(LOFT, "idle", friendly_name="Loft Room HomePod")
-    cfg = MusicConfig.build(house, {CONF_SPEAKERS: list(ROOMS)}, ITEMS)
-    names = {r.entity: r.name for r in cfg.rooms}
-    assert names[LOFT] == "Loft Room HomePod" and names[EXTRA] == "Loft Room HomeView"
-    assert names[K] == "Kitchen" and names[OFF] == "Study"
-    assert {s["entity"]: s["name"] for s in cfg.as_client(None)["speakers"] if "members" not in s}[EXTRA] == "Loft Room HomeView"
-
-
 def test_presets_widest_first_playlists_in_order(cfg):
     assert [p.name for p in cfg.presets] == ["Everywhere", "Downstairs"]
     assert [p.name for p in cfg.playlists] == ["Favorites", "Country", "1980s", "1990s", "Empty"]

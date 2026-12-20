@@ -13,7 +13,6 @@ first alphabetically, and an announcement to it, which Music Assistant plays on 
 """
 from __future__ import annotations
 
-from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple
@@ -183,16 +182,6 @@ class MusicConfig:
             floor = house.area_floor(area_id) if area_id else None
             rooms.append(Room(entity, name, floor.name if floor else None,
                               floor.level if floor and floor.level is not None else NO_FLOOR_LEVEL, i))
-        # TWO SPEAKERS IN ONE ROOM (2026-12-20, the owner: a Loft HomePod and a Loft HomeView read as one speaker listed
-        # twice): a name more than one speaker has is each one's own name instead ("Loft HomePod", "Loft HomeView"); a
-        # virtual pair's name is the owner's own choice and stays
-        shared = Counter(r.name for r in rooms)
-        for r in rooms:
-            if shared[r.name] > 1 and r.entity not in names:
-                state = house.state(r.entity)
-                own = state.attributes.get("friendly_name") if state else None
-                if isinstance(own, str) and own.strip() and own.strip() != r.name:
-                    r.name = own.strip()
         # FLOORS IN LEVEL ORDER, rooms in the order they were picked within a
         # floor -- the pill grid reads top to bottom, downstairs first.
         rooms.sort(key=lambda r: (r.level, r.index))
