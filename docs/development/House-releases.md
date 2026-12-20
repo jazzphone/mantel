@@ -1981,6 +1981,18 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   flake) alone; `full --release` then passed whole.
 - With HK Frontend 1.63.3 below, the house's HK Frontend entry is 1.19 with no `idle` section.
 
+## Hotfix 0.1.172-main.ef454fc11 (2026-12-20): the HomeView Music page
+
+- The owner: the Music page should make sense on a HomeView "and keeps all the functionality necessary", "the speaker
+  button is conflicting with the floating tab bar", then "Yes, hotfix it". `5ea6963f`: the Playing tab lists the other
+  music in the house (a paused 13-room group could not be reached), a tap follows it, its own key plays or pauses it;
+  Up Next only when Music Assistant holds a queue. `500a3b13`: the cover and its controls fit above the floating tabs
+  (228 pt at most, 170 at least), so the speakers capsule is never under them. `ef454fc1` is the record above.
+- Read the pin first (`09bf19449`; on main since only these), `/root/mantel-hotfix.sh`, healthy in about 30 s, Home
+  Assistant, Music Assistant and both components linked, disk 35%. `quick` passed on each commit (from local disk).
+  Checked on the house by a preview of the Apple HomeView at 440 x 380: the speakers row ends at 293 px, the tabs start
+  at 307; the house list shows the paused group; no Up Next for it.
+
 ## Hotfix 0.1.172-main.09bf19449 (2026-12-20): HomeView tabs at the foot
 
 - The owner: "the text on the selected tab doesn't show" (a HomeView page in Flat), "move the tabs to the bottom of the
