@@ -128,9 +128,14 @@ def test_the_kit_floats_a_switch_on_the_body_keeps_short_pages_steady_and_frames
     # (any view shown asks again: a page kept beside it for a swipe gives it back), the title row's own copy hidden and room
     # kept at the page's foot; its words the look's ink on its overlay, the chosen one the other way round (Flat Light's
     # bar was white with white words)
-    assert "document.body.appendChild(el)" in kit and ":host{position:fixed;z-index:6;left:50%;bottom:calc(env(safe-area-inset-bottom, 0px) + 34px)" in kit
+    # Locked in place since the same day ("when you scroll down it goes away until you slightly scroll up"): held to the small
+    # window's foot, measured (footY), not the window's moving one; a Home button at its lower left on every HomeView page,
+    # alone where there are no tabs; the page's foot clears it however far Safari's bar has folded
+    assert "document.body.appendChild(el)" in kit and "top:calc(var(--foot, 100svh) - env(safe-area-inset-bottom, 0px) - 34px - 48 * var(--pt))" in kit
+    assert "el.style.setProperty('--foot', footY() + 'px')" in kit and "h > FOOT.h + FOLD" in kit
     assert "window.addEventListener('hk-view-ready', this._onView)" in kit and "offstage(this)" in kit
-    assert "':host([hvtabs]) .hd .hdr>.seg{display:none}'" in kit and ":host([hvtabs]) .hvi{padding-bottom:" in kit
+    assert "'<div class=\"row\">' + HOME_KEY + (seg ? seg.outerHTML : '') + '</div>'" in kit and "act === 'home'" in kit
+    assert "':host([hvtabs]) .hd .hdr>.seg{display:none}'" in kit and ":host([hvfoot]) .hvi{padding-bottom:calc(100lvh - 100svh" in kit
     assert "'.seg button.on{background:' + v('ink', '#fff') + ';color:' + v('overlay-solid', '#1c1c1e') + '}'" in kit
     assert "'scroll', this._onScroll" not in kit
     # a page between Safari's small and large window is made taller than the large one, so its bar folding can't bounce it
@@ -192,4 +197,4 @@ def test_the_homeview_music_page_lists_the_house_and_shows_up_next_only_with_a_q
     assert "this._where(c, Mu.label(c), lv, hasQ) + this._house(c)" in media and "this._where(null, label, -1) + this._house(null)" in media
     assert "if (hasQ && q && items)" in media and "Loading the queue" not in media and "can’t be read" not in media
     # the cover and its controls fit what the small window leaves above the floating tabs, so the speakers capsule is never under them
-    assert "'.player{--plh:clamp(' + P(170) + ', calc(100svh - var(--hk-safe-top, 0px)" in media and "'.player>.art{width:var(--plh);height:var(--plh)" in media
+    assert "'.player{--plh:clamp(' + P(170) + ', calc(var(--hv-foot, 100svh) - var(--hk-safe-top, 0px)" in media and "'.player>.art{width:var(--plh);height:var(--plh)" in media

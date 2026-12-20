@@ -337,7 +337,9 @@
     // TABS AT THE FOOT (the floating switch, below): the title row's switch is the bar's, and the page keeps room for it
     // above the Home pill's (64 + the bar's 44 + 16)
     ':host([hvtabs]) .hd .hdr>.seg{display:none}',
-    ':host([hvtabs]) .hvi{padding-bottom:calc(env(safe-area-inset-bottom, 0px) + ' + P(124) + ')}',
+    // (the page's foot clears the floating bar however far Safari's bar has folded: the bar's 48 and 16 more, above the small
+    // window's foot -- the large window's is lower by what the fold gave back)
+    ':host([hvfoot]) .hvi{padding-bottom:calc(100lvh - 100svh + env(safe-area-inset-bottom, 0px) + 34px + ' + P(64) + ')}',
     // MOTION OFF (Appearance -> Motion): nothing eases
     ':host([hk-still]) *{transition:none !important;animation:none !important}'
   ].join('\n');
@@ -492,15 +494,28 @@
   // never floats and follows as you scroll" -- Safari on a Mac moved it, the HomeView's only once a scroll had ended.) So the
   // floating copy lives on the document's body, fixed to the window (rule 13: nothing fixed inside a page), one for the
   // document: the page on the screen lends it its switch while its title row is above the float's line, and takes it back
-  // when the row comes back or the page goes (a swipe, Back, another page). It takes no room in any page, so a page that
-  // barely scrolls is exactly as tall with it as without.
+  // when the row comes back or the page goes (a swipe, Back, another page).
+  // LOCKED IN PLACE, WITH HOME (2026-12-20, the owner: "when you scroll down it goes away until you slightly scroll up. I'd like
+  // the tabs to be locked in their location the whole time"; "a home button ... on the lower left or right ... it needs to
+  // float and align with the tabs if there are tabs on the page or it can stand alone in the same spot"): Safari's bar folds
+  // as a page scrolls down and the window's foot moves under it, so a bar held to the window's foot went with it. The bar is
+  // held to the SMALL window's foot (Safari's bar out: footY), which no fold moves or covers; every HomeView page shows it
+  // with a Home button at its lower left (the screen's Home, /0, as the idle return goes: a Launcher screen's is its Launcher,
+  // the Apps page, hk-view-host.js land()), its tabs centered beside it. The Apps page is no HomeView page and has none. The page keeps room at its foot for it ([hvfoot]).
   var FLOAT_CSS = [
-    ':host{position:fixed;z-index:6;left:50%;bottom:calc(env(safe-area-inset-bottom, 0px) + 34px);pointer-events:none;opacity:0;' +
-      'transform:translate(-50%, calc(10 * var(--pt)));' +
+    ':host{position:fixed;z-index:6;left:0;right:0;top:calc(var(--foot, 100svh) - env(safe-area-inset-bottom, 0px) - 34px - 48 * var(--pt));' +
+      'height:calc(48 * var(--pt));pointer-events:none;opacity:0;transform:translateY(calc(10 * var(--pt)));' +
       'transition:opacity .2s ease,transform .34s cubic-bezier(.32,.72,0,1);font-family:' + v('font-body') + ';-webkit-font-smoothing:antialiased}',
-    ':host([show]){opacity:1;transform:translate(-50%, 0);pointer-events:auto}',
+    ':host([show]){opacity:1;transform:none}',
     ':host([still]){transition:none}',
     'button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}',
+    // (the row is the page's own width, centered as the page is: Home on the page's left edge, 14 in, the tabs in its middle)
+    '.row{position:relative;margin:0 auto;width:var(--w, 100%);height:100%;display:flex;justify-content:center}',
+    ':host([show]) .seg,:host([show]) .home{pointer-events:auto}',
+    '.home{position:absolute;left:calc(14 * var(--pt));top:0;width:calc(48 * var(--pt));height:calc(48 * var(--pt));border-radius:50%;display:flex;' +
+      'align-items:center;justify-content:center;color:' + v('ink', 'rgba(255,255,255,.94)') + ';background:' + v('overlay-solid', 'rgba(24,24,28,0.93)') +
+      ';box-shadow:0 calc(6 * var(--pt)) calc(20 * var(--pt)) rgba(0,0,0,.30),inset 0 0 0 1px rgba(127,127,127,.22)}',
+    '.home svg{width:calc(24 * var(--pt));height:calc(24 * var(--pt));display:block}',
     // (44 tall, keys of 44 at least: the plan's "Made for the screen")
     '.seg{display:inline-flex;height:calc(48 * var(--pt));padding:calc(4 * var(--pt));box-sizing:border-box;border-radius:calc(24 * var(--pt));' +
       'background:' + v('overlay-solid', 'rgba(24,24,28,0.93)') + ';box-shadow:0 calc(6 * var(--pt)) calc(20 * var(--pt)) rgba(0,0,0,.30),' +
@@ -527,13 +542,29 @@
     document.body.appendChild(el);
     return FLOAT.el = el;
   }
-  /** @param {any} card @param {string} html @param {number} pt */
-  function floatShow(card, html, pt) {
+  // the Home button (its glyph a house, the look's ink)
+  var HOME_KEY = '<button class="home" data-act="home" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2L12 4l8.5 7.2" fill="none" ' +
+    'stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9.2c0 .5.4.8.8.8H10v-5.5h4V20h3.2c.4 0 .8-.3.8-.8V10" ' +
+    'fill="currentColor"/></svg></button>';
+  // THE SMALL WINDOW'S FOOT, in the page's px: the window's height with Safari's bar out -- the smallest seen at this width, a
+  // fold growing it by less than FOLD kept as it was; taken again when the window really changes (a computer's window, the
+  // HomeView's first layout). Measured, not 100svh: on the HomeView's scaled page (440 px laid out across 544 pt) WebKit
+  // can give the viewport units in the screen's size, not the page's (the twin: 470 for a window 380 tall).
+  var FOOT = { h: 0, w: 0 }, FOLD = 160;
+  function footY() {
+    var h = window.innerHeight, w = window.innerWidth;
+    if (!FOOT.h || w !== FOOT.w || h < FOOT.h || h > FOOT.h + FOLD) { FOOT.h = h; FOOT.w = w; }
+    return FOOT.h;
+  }
+  /** @param {any} card @param {string} html @param {number} pt @param {number} w */
+  function floatShow(card, html, pt, w) {
     var el = floatEl(), S = window.hkSettings, still = false;
     try { still = !!(S && S.rendering && S.rendering().motion === false); } catch (e) { still = false; }
     FLOAT.card = card;
     if (el._html !== html) { el._html = html; el._fin.innerHTML = html; }
     el.style.setProperty('--pt', pt + 'px');
+    el.style.setProperty('--w', w + 'px');
+    el.style.setProperty('--foot', footY() + 'px');
     el.toggleAttribute('still', still);
     if (!el.hasAttribute('show')) el.setAttribute('show', '');
   }
@@ -630,28 +661,28 @@
       this._hkSig = this._sigOf();
     }
     draw() { return ''; }
-    // THE FLOATING SWITCH (floatShow, on the body): the title row's switch, at the screen's foot while this page is the one
-    // shown. Checked as it draws, as it comes and goes, and as any view is shown (hk-view-ready), while it is on the page.
+    // THE FLOATING BAR (floatShow, on the body): Home and the title row's switch, at the screen's foot while this page is the
+    // one shown. Checked as it draws, as it comes and goes, and as any view is shown (hk-view-ready), while it is on the page.
     _float() {
-      var self = this, hd = this._root.querySelector('.hd');
-      this._floatOn = !!(hd && hd.querySelector('.hdr>.seg'));
-      if (this._floatOn !== this.hasAttribute('hvtabs')) this.toggleAttribute('hvtabs', this._floatOn);
-      if (this._floatOn && !this._onView && this.isConnected) {
+      var self = this, hd = this._root.querySelector('.hd'), tabs = !!(hd && hd.querySelector('.hdr>.seg'));
+      if (tabs !== this.hasAttribute('hvtabs')) this.toggleAttribute('hvtabs', tabs);
+      if (!this.hasAttribute('hvfoot')) this.setAttribute('hvfoot', '');
+      if (!this._onView && this.isConnected) {
         this._onView = function () { self._floatCheck(); };
         window.addEventListener('hk-view-ready', this._onView);
-      } else if (!this._floatOn && this._onView) {
-        window.removeEventListener('hk-view-ready', this._onView);
-        this._onView = null;
+        window.addEventListener('resize', this._onView, { passive: true });
       }
       this._floatCheck();
     }
     _floatCheck() {
-      var seg = this._floatOn && this.isConnected ? this._root.querySelector('.hd .hdr>.seg') : null, hvi = this._root.firstElementChild;
+      var hvi = this.isConnected ? this._root.firstElementChild : null, seg = hvi ? this._root.querySelector('.hd .hdr>.seg') : null;
       // (a page kept beside the one shown, or hidden: not its turn)
-      if (!seg || !hvi || offstage(this) || !this.getClientRects().length) { floatHide(this); return; }
+      if (!hvi || offstage(this) || !this.getClientRects().length) { floatHide(this); return; }
       var w = hvi.getBoundingClientRect().width;
       if (!w) { floatHide(this); return; }
-      floatShow(this, seg.outerHTML, w / 544);
+      floatShow(this, '<div class="row">' + HOME_KEY + (seg ? seg.outerHTML : '') + '</div>', w / 544, w);
+      var ft = FOOT.h + 'px';
+      if (this.style.getPropertyValue('--hv-foot') !== ft) this.style.setProperty('--hv-foot', ft);
     }
     // A PAGE THAT BARELY SCROLLS DOESN'T BOUNCE (the owner, 2026-11-26: "sometimes when I scroll down on a page, it bounces back
     // up"). Safari's bar folds to a pill as a page scrolls, and the window grows by what it gave back; the view is at least the
@@ -688,7 +719,7 @@
       this.style.minHeight = Math.ceil(h) + 'px';
     }
     disconnectedCallback() {
-      if (this._onView) { window.removeEventListener('hk-view-ready', this._onView); this._onView = null; }
+      if (this._onView) { window.removeEventListener('hk-view-ready', this._onView); window.removeEventListener('resize', this._onView); this._onView = null; }
       floatHide(this);
       if (super.disconnectedCallback) super.disconnectedCallback();
     }
@@ -722,6 +753,11 @@
       if (act === 'sheet' && id) { window.hkShell.moreInfo(id, this); return; }
       if (act === 'toggle' && id) { this.toggle(id); return; }
       if (act === 'mode') { this.mode(el.getAttribute('data-k')); return; }
+      if (act === 'home') {
+        var dash = String(location.pathname || '').split('/')[1];
+        if (dash) this._act({ action: 'navigate', navigation_path: '/' + dash + '/0' + (location.search || '') }, false);
+        return;
+      }
       if (act === 'nav') { this._act({ action: 'navigate', navigation_path: el.getAttribute('data-to') }, false); return; }
       if (act === 'run' && id) { this.run(id); return; }
     }
