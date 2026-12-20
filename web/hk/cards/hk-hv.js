@@ -334,6 +334,10 @@
     '.lv.sl .words .st{flex:none;max-width:none;font-size:' + P(15) + '}',
     // A QUIET LINE where a section has nothing
     '.quiet{padding:' + P(18) + ';font-size:' + P(15) + ';color:' + v('ink-2') + ';text-align:center}',
+    // TABS AT THE FOOT (the floating switch, below): the title row's switch is the bar's, and the page keeps room for it
+    // above the Home pill's (64 + the bar's 44 + 16)
+    ':host([hvtabs]) .hd .hdr>.seg{display:none}',
+    ':host([hvtabs]) .hvi{padding-bottom:calc(env(safe-area-inset-bottom, 0px) + ' + P(124) + ')}',
     // MOTION OFF (Appearance -> Motion): nothing eases
     ':host([hk-still]) *{transition:none !important;animation:none !important}'
   ].join('\n');
@@ -476,6 +480,13 @@
   function list(rowsHtml, cls) { return '<div class="pl list ' + (cls || 'c4') + '"><div class="rows">' + rowsHtml.join('') + '</div></div>'; }
 
   // ------------------------------------------------------------------ THE FLOATING SWITCH, ON THE BODY
+  // TABS AT THE FOOT (2026-12-20, the owner: "if the page does have tabs on the HomeView, we should move the tabs to the bottom
+  // of the screen and make them floating"; and "the text on the selected tab doesn't show" in Flat -- the bar was Flat
+  // Light's white overlay with white words, the chosen one a white pill): a page with a switch (H.seg in its title row) shows
+  // it, always, as a bar floating at the screen's foot, centered above the Home pill (hk-layout-grid.js launcherPill, 30 px
+  // and the safe area), its words the look's own ink on the look's solid overlay and the chosen one the other way round.
+  // The page that is shown owns it: told as it draws, as it is put on and taken off the page, and as any view is shown
+  // (hk-view-ready: another page, Home, a page kept beside the one shown for a swipe -- data-hk-offstage -- gives it back).
   // (the owner, 2026-11-26: "All the pages that have tabs at the top, they should probably float above the content as your
   // scroll down"; then, of a sticky copy inside the page, on the HomeView: "sometimes it appears as you scroll back up, but it
   // never floats and follows as you scroll" -- Safari on a Mac moved it, the HomeView's only once a scroll had ended.) So the
@@ -484,17 +495,19 @@
   // when the row comes back or the page goes (a swipe, Back, another page). It takes no room in any page, so a page that
   // barely scrolls is exactly as tall with it as without.
   var FLOAT_CSS = [
-    ':host{position:fixed;z-index:6;top:0;right:0;pointer-events:none;opacity:0;transform:translateY(calc(-6 * var(--pt)));' +
+    ':host{position:fixed;z-index:6;left:50%;bottom:calc(env(safe-area-inset-bottom, 0px) + 34px);pointer-events:none;opacity:0;' +
+      'transform:translate(-50%, calc(10 * var(--pt)));' +
       'transition:opacity .2s ease,transform .34s cubic-bezier(.32,.72,0,1);font-family:' + v('font-body') + ';-webkit-font-smoothing:antialiased}',
-    ':host([show]){opacity:1;transform:none;pointer-events:auto}',
+    ':host([show]){opacity:1;transform:translate(-50%, 0);pointer-events:auto}',
     ':host([still]){transition:none}',
     'button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}',
-    '.seg{display:inline-flex;height:calc(36 * var(--pt));padding:calc(3 * var(--pt));box-sizing:border-box;border-radius:calc(18 * var(--pt));' +
-      'background:' + v('overlay-solid', 'rgba(24,24,28,0.93)') + ';box-shadow:0 calc(6 * var(--pt)) calc(20 * var(--pt)) rgba(0,0,0,.35),' +
-      'inset 0 0 0 1px rgba(255,255,255,.16)}',
-    '.seg button{display:inline-flex;align-items:center;padding:0 calc(13 * var(--pt));border-radius:calc(15 * var(--pt));font-size:calc(14 * var(--pt));' +
-      'font-weight:600;color:rgba(255,255,255,.94);white-space:nowrap}',
-    '.seg button.on{background:#fff;color:#1c1c1e}'
+    // (44 tall, keys of 44 at least: the plan's "Made for the screen")
+    '.seg{display:inline-flex;height:calc(48 * var(--pt));padding:calc(4 * var(--pt));box-sizing:border-box;border-radius:calc(24 * var(--pt));' +
+      'background:' + v('overlay-solid', 'rgba(24,24,28,0.93)') + ';box-shadow:0 calc(6 * var(--pt)) calc(20 * var(--pt)) rgba(0,0,0,.30),' +
+      'inset 0 0 0 1px rgba(127,127,127,.22)}',
+    '.seg button{display:inline-flex;align-items:center;padding:0 calc(18 * var(--pt));border-radius:calc(20 * var(--pt));font-size:calc(16 * var(--pt));' +
+      'font-weight:600;color:' + v('ink', 'rgba(255,255,255,.94)') + ';white-space:nowrap}',
+    '.seg button.on{background:' + v('ink', '#fff') + ';color:' + v('overlay-solid', '#1c1c1e') + '}'
   ].join('');
   /** @type {{ el: any, card: any }} */
   var FLOAT = { el: null, card: null };
@@ -514,15 +527,13 @@
     document.body.appendChild(el);
     return FLOAT.el = el;
   }
-  /** @param {any} card @param {string} html @param {number} top @param {number} right @param {number} pt */
-  function floatShow(card, html, top, right, pt) {
+  /** @param {any} card @param {string} html @param {number} pt */
+  function floatShow(card, html, pt) {
     var el = floatEl(), S = window.hkSettings, still = false;
     try { still = !!(S && S.rendering && S.rendering().motion === false); } catch (e) { still = false; }
     FLOAT.card = card;
     if (el._html !== html) { el._html = html; el._fin.innerHTML = html; }
     el.style.setProperty('--pt', pt + 'px');
-    el.style.top = Math.round(top) + 'px';
-    el.style.right = Math.round(right) + 'px';
     el.toggleAttribute('still', still);
     if (!el.hasAttribute('show')) el.setAttribute('show', '');
   }
@@ -619,40 +630,28 @@
       this._hkSig = this._sigOf();
     }
     draw() { return ''; }
-    // THE FLOATING SWITCH (floatShow, on the body): lent while the title row's switch has gone under the top, shown on its
-    // line -- under Safari's pill on a HomeView -- and only by a page on the screen. Watched by a passive scroll listener (one check a
-    // frame) and an IntersectionObserver beside it (a momentum scroll on the HomeView can hold either back a moment).
+    // THE FLOATING SWITCH (floatShow, on the body): the title row's switch, at the screen's foot while this page is the one
+    // shown. Checked as it draws, as it comes and goes, and as any view is shown (hk-view-ready), while it is on the page.
     _float() {
-      var self = this;
-      if (!this._onScroll) {
-        this._onScroll = function () {
-          if (self._scrollRaf) return;
-          self._scrollRaf = requestAnimationFrame(function () { self._scrollRaf = 0; self._floatCheck(); });
-        };
-      }
-      if (this._io) { this._io.disconnect(); this._io = null; }
-      var hd = this._root.querySelector('.hd');
-      this._floatOn = !!(hd && hd.querySelector('.seg'));
-      if (!this._floatOn) { floatHide(this); return; }
-      if (!this._scrolling) { window.addEventListener('scroll', this._onScroll, { passive: true }); this._scrolling = true; }
-      if (typeof IntersectionObserver !== 'undefined') {
-        this._io = new IntersectionObserver(function () { self._floatCheck(); }, { threshold: [0, 0.25, 0.5, 0.75, 1] });
-        this._io.observe(hd);
+      var self = this, hd = this._root.querySelector('.hd');
+      this._floatOn = !!(hd && hd.querySelector('.hdr>.seg'));
+      if (this._floatOn !== this.hasAttribute('hvtabs')) this.toggleAttribute('hvtabs', this._floatOn);
+      if (this._floatOn && !this._onView && this.isConnected) {
+        this._onView = function () { self._floatCheck(); };
+        window.addEventListener('hk-view-ready', this._onView);
+      } else if (!this._floatOn && this._onView) {
+        window.removeEventListener('hk-view-ready', this._onView);
+        this._onView = null;
       }
       this._floatCheck();
     }
     _floatCheck() {
-      var hd = this._floatOn && this.isConnected ? this._root.querySelector('.hd') : null, hdr = hd && hd.querySelector('.hdr');
-      if (!hd || !hdr || offstage(this)) { floatHide(this); return; }
-      var r = hdr.getBoundingClientRect(), hvi = this._root.firstElementChild;
-      if (!r.height || !hvi) { floatHide(this); return; }
-      var w = hvi.getBoundingClientRect(), pt = w.width / 544, V = heights();
-      // its line: under Safari's pill on a HomeView (the view's top room and 34 more), 12 below the window's top elsewhere
-      var line = this.hasAttribute('hvdev') ? V.top + 34 * pt : 12 * pt;
-      // (handed over once the row's own switch is half under the top -- the view's top room, Safari's buttons on a HomeView --
-      // and back as it comes out: the line is lower than the row at rest, so the row itself is never doubled)
-      if (r.top + r.height / 2 < V.top) floatShow(this, hdr.innerHTML, line, window.innerWidth - (w.right - 14 * pt), pt);
-      else floatHide(this);
+      var seg = this._floatOn && this.isConnected ? this._root.querySelector('.hd .hdr>.seg') : null, hvi = this._root.firstElementChild;
+      // (a page kept beside the one shown, or hidden: not its turn)
+      if (!seg || !hvi || offstage(this) || !this.getClientRects().length) { floatHide(this); return; }
+      var w = hvi.getBoundingClientRect().width;
+      if (!w) { floatHide(this); return; }
+      floatShow(this, seg.outerHTML, w / 544);
     }
     // A PAGE THAT BARELY SCROLLS DOESN'T BOUNCE (the owner, 2026-11-26: "sometimes when I scroll down on a page, it bounces back
     // up"). Safari's bar folds to a pill as a page scrolls, and the window grows by what it gave back; the view is at least the
@@ -689,8 +688,7 @@
       this.style.minHeight = Math.ceil(h) + 'px';
     }
     disconnectedCallback() {
-      if (this._io) { this._io.disconnect(); this._io = null; }
-      if (this._scrolling) { window.removeEventListener('scroll', this._onScroll); this._scrolling = false; }
+      if (this._onView) { window.removeEventListener('hk-view-ready', this._onView); this._onView = null; }
       floatHide(this);
       if (super.disconnectedCallback) super.disconnectedCallback();
     }

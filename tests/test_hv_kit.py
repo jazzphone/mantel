@@ -124,9 +124,15 @@ def test_homeview_pages_is_a_screens_own_option_off_by_default():
 def test_the_kit_floats_a_switch_on_the_body_keeps_short_pages_steady_and_frames_pages_elsewhere():
     kit = KIT.read_text()
     # the float lives on the body, fixed to the window (a sticky copy inside the page didn't follow the HomeView's own
-    # scrolling), lent by the page on the screen while its title row is under the line; it takes no room in any page
-    assert "document.body.appendChild(el)" in kit and ":host{position:fixed;" in kit
-    assert "window.addEventListener('scroll', this._onScroll, { passive: true })" in kit and "new IntersectionObserver" in kit
+    # scrolling). Since 2026-12-20 it is the page's tabs at the screen's foot, above the Home pill, lent by the page shown
+    # (any view shown asks again: a page kept beside it for a swipe gives it back), the title row's own copy hidden and room
+    # kept at the page's foot; its words the look's ink on its overlay, the chosen one the other way round (Flat Light's
+    # bar was white with white words)
+    assert "document.body.appendChild(el)" in kit and ":host{position:fixed;z-index:6;left:50%;bottom:calc(env(safe-area-inset-bottom, 0px) + 34px)" in kit
+    assert "window.addEventListener('hk-view-ready', this._onView)" in kit and "offstage(this)" in kit
+    assert "':host([hvtabs]) .hd .hdr>.seg{display:none}'" in kit and ":host([hvtabs]) .hvi{padding-bottom:" in kit
+    assert "'.seg button.on{background:' + v('ink', '#fff') + ';color:' + v('overlay-solid', '#1c1c1e') + '}'" in kit
+    assert "'scroll', this._onScroll" not in kit
     # a page between Safari's small and large window is made taller than the large one, so its bar folding can't bounce it
     assert "height:100svh" in kit and "d.style.height = '100lvh'" in kit and "_settle()" in kit
     # a HomeView is the screen's width; anywhere else the HomeView's 544, centered
