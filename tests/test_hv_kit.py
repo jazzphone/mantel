@@ -180,3 +180,14 @@ def test_a_scrolled_page_keeps_its_place_through_a_shorter_draw():
     assert render.index("this._holdPlace();") < render.index("this._root.innerHTML =")       # held before the page is replaced
     assert "(window.scrollY || 0) < 1" in kit and "var KEEP_MS = 8000;" in kit
     assert "this._hv.mode = m; this._fresh = true;" in kit and "this._hv.deep = d; this._fresh = true;" in kit    # not for the person's own steps
+
+
+def test_the_homeview_music_page_lists_the_house_and_shows_up_next_only_with_a_queue():
+    # (the owner, 2026-12-20: the Music page "keeps all the functionality necessary" on a HomeView) -- the other music in the
+    # house, playing or paused, a row a stream that follows it, its own key for one player; Up Next, its key and Shuffle only
+    # when Music Assistant holds a queue (the Music page's rule, 2026-11-29), never a note that it can't be read
+    media = (ROOT / "web/hk/cards/hk-hv-media.js").read_text()
+    assert "Mu.streams(Mu.contexts(this.client))" in media and "H.section('Playing in the House')" in media
+    assert "data-act=\"follow\"" in media and "act: 'hpp'" in media and "x.ctxs.length === 1 ? H.key(" in media
+    assert "this._where(c, Mu.label(c), lv, hasQ) + this._house(c)" in media and "this._where(null, label, -1) + this._house(null)" in media
+    assert "if (hasQ && q && items)" in media and "Loading the queue" not in media and "can’t be read" not in media

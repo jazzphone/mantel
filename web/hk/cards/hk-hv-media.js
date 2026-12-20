@@ -151,6 +151,7 @@
     '.qrow .mid{flex:1;min-width:0}',
     '.qrow .len{font-size:' + P(14) + ';font-weight:500;color:' + v('ink-2') + ';font-variant-numeric:tabular-nums}',
     '.qrow.busy{opacity:.5}',
+    '.hrow{cursor:pointer;height:' + P(60) + '}.hrow>.key{margin-right:' + P(-6) + '}',
     // LIBRARY
     '.lbar{display:flex;gap:' + P(10) + ';margin-bottom:' + P(14) + '}',
     '.lbar .sr{flex:1;justify-content:flex-start;color:' + v('ink-2') + '}',
@@ -300,9 +301,9 @@
       return out + this._playing(c);
     }
     // THE ROOMS CAPSULE and the volume (the Music page's "Playing on" line and its slider)
-    /** @param {any} c @param {string} label @param {number} level */
-    _where(c, label, level) {
-      var q = c ? H.key({ g: H.svg('list', 20), cls: 'sm', act: 'queue', label: 'Up Next' }) : '';
+    /** @param {any} c @param {string} label @param {number} level @param {boolean} [hasQ] */
+    _where(c, label, level, hasQ) {
+      var q = c && hasQ ? H.key({ g: H.svg('list', 20), cls: 'sm', act: 'queue', label: 'Up Next' }) : '';
       return '<div class="where">' + H.cap({ g: H.svg('airplay', 20), t: label || 'Choose Speakers', cls: 'lg', act: 'rooms' }) +
         '<div class="pvol' + (c && level >= 0 ? '' : ' off') + '" data-hk-control>' + H.svg('volume', 20, 'var(--hk-ink-2)') +
         '<div class="vt" style="--v:' + Math.round(Math.max(0, level) * 100) + '%"><i></i></div></div>' + q + '</div>';
@@ -326,14 +327,15 @@
         '<div class="ptrans">' + H.key({ g: H.svg('prev', 30), cls: 'lg bare', act: 'tp', data: { k: 'previous' }, label: 'Previous' }) +
         H.key({ g: H.svg(playing ? 'pause' : 'play', 30), cls: 'xl w', act: 'tp', data: { k: 'play_pause' }, label: playing ? 'Pause' : 'Play' }) +
         H.key({ g: H.svg('next', 30), cls: 'lg bare', act: 'tp', data: { k: 'next' }, label: 'Next' }) + '</div></div>';
-      var out = '<div class="player">' + art('', pic, 'mdi:music', 72) + info + '</div>' + this._where(c, Mu.label(c), lv);
+      // UP NEXT ONLY WHEN THERE IS ONE (the Music page's rule, the owner 2026-11-29: "show A if there is no queue, and then B if there
+      // is one"): a station, one song, AirPlay from a phone or music Music Assistant holds no queue for shows no section and no note
       var q = this._q && this._qFor === this._qKey(c) ? this._q : null, items = q && q.ok && q.items ? q.items.slice(1) : null;
+      var hasQ = !!(items && items.length);
+      var out = '<div class="player">' + art('', pic, 'mdi:music', 72) + info + '</div>' + this._where(c, Mu.label(c), lv, hasQ) + this._house(c);
       var shuf = !!a.shuffle;
-      out += '<div id="upnext">' + H.section('Up Next', items && items.length ? items.length + (q.items.length >= 40 ? '+' : '') + (items.length === 1 ? ' song' : ' songs') : '',
-        '<button class="mre' + (shuf ? ' on' : '') + '" data-act="shuffle" aria-pressed="' + shuf + '">Shuffle' + (shuf ? ' On' : '') + '</button>') + '</div>';
-      if (!q) out += '<div class="pl quiet">Loading the queue…</div>';
-      else if (!items || !items.length) out += '<div class="pl quiet">' + (q.ok ? 'Nothing is queued after this song.' : 'The rest of the queue can’t be read from Music Assistant.') + '</div>';
-      else {
+      if (hasQ && q && items) {
+        out += '<div id="upnext">' + H.section('Up Next', items.length + (q.items.length >= 40 ? '+' : '') + (items.length === 1 ? ' song' : ' songs'),
+          '<button class="mre' + (shuf ? ' on' : '') + '" data-act="shuffle" aria-pressed="' + shuf + '">Shuffle' + (shuf ? ' On' : '') + '</button>') + '</div>';
         var busy = this._qBusy;
         out += '<div class="pl qlist">' + items.map(function (/** @type {any} */ it) {
           return '<button class="qrow' + (busy === it.id ? ' busy' : '') + '" data-act="qplay" data-id="' + esc(it.id) + '">' + art('', it.image, 'mdi:music-note', 20) +
@@ -355,7 +357,26 @@
         H.cap({ g: H.svg('list', 18), t: 'Browse Library', cls: first ? '' : 'lg w', act: 'tolib' }) + '</div></div>';
       this._artSky(null);
       this._pos = null;
-      return '<div class="player">' + art('', pic, 'mdi:music', 72) + info + '</div>' + this._where(null, label, -1);
+      return '<div class="player">' + art('', pic, 'mdi:music', 72) + info + '</div>' + this._where(null, label, -1) + this._house(null);
+    }
+    // PLAYING IN THE HOUSE (the Music page's house list, 2026-12-20): the other music, playing or paused, one row a stream (hkMusic.streams:
+    // one song AirPlayed to nine rooms is one row). A tap on a row follows it, as the Music page's does (this page then shows and controls
+    // it); its own key plays or pauses that music alone and the page stays -- only for one player: rooms playing one song that are no one
+    // session share no transport (2026-11-26)
+    /** @param {any} c */
+    _house(c) {
+      var Mu = this._M(), mine = c ? c.key : null, self = this, home = Mu.home ? Mu.home() : null;
+      var ss = Mu.streams(Mu.contexts(this.client)).filter(function (/** @type {any} */ x) {
+        return !x.ctxs.some(function (/** @type {any} */ y) { return y.key === mine; });
+      });
+      if (!ss.length) return '';
+      return H.section('Playing in the House') + '<div class="pl qlist">' + ss.map(function (/** @type {any} */ x) {
+        var lead = (x.ctxs.filter(function (/** @type {any} */ y) { return home && y.members.indexOf(home) >= 0; })[0] || x.ctxs[0]).key;
+        var rooms = self._roomsLabel(Mu.fold ? Mu.fold(x.members) : x.members), name = [x.title || Mu.label(x.ctxs[0]), x.artist].filter(Boolean).join(' — ');
+        var pp = x.ctxs.length === 1 ? H.key({ g: H.svg(x.playing ? 'pause' : 'play', 16), cls: 'sm', act: 'hpp', data: { k: lead }, label: (x.playing ? 'Pause ' : 'Play ') + name }) : '';
+        return '<div class="qrow hrow" role="button" tabindex="0" data-act="follow" data-k="' + esc(lead) + '">' + art('', x.image || '', 'mdi:music-note', 20) +
+          '<div class="mid"><div class="nm">' + esc(name) + '</div><div class="st">' + esc(rooms + (x.playing ? '' : ' · Paused')) + '</div></div>' + pp + '</div>';
+      }).join('') + '</div>';
     }
     // THE PAGE'S SKY IS THE COVER (hk-sky.js listens for hk-now-art; the Music page says it the same way)
     /** @param {any} a */
@@ -684,6 +705,16 @@
       if (act === 'tp') { this._transport(String(k)); return true; }
       if (act === 'rooms') { this.mode('spk'); return true; }
       if (act === 'tolib') { this.mode('lib'); return true; }
+      if (act === 'follow') {
+        if (!k || !Mu || !Mu.known(k)) return true;
+        this._ticks = null; this._target = null;
+        Mu.setFocus(k);
+        var fc = Mu.contexts(this.client).filter(function (/** @type {any} */ x) { return x.key === k; })[0];
+        this._say('Now showing ' + (fc ? Mu.label(fc) : Mu.nameOf(k)));
+        try { window.scrollTo({ top: 0 }); } catch (e) { /* tests */ }
+        return true;
+      }
+      if (act === 'hpp') { if (k) this._callResp('hk_frontend', 'music_transport', { player: k, command: 'play_pause' }); return true; }
       if (act === 'search') { this.deep({ search: true }); return true; }
       if (act === 'queue') {
         var up = this._root.querySelector('#upnext');
