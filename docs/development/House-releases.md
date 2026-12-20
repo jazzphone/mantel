@@ -1981,6 +1981,20 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   flake) alone; `full --release` then passed whole.
 - With HK Frontend 1.63.3 below, the house's HK Frontend entry is 1.19 with no `idle` section.
 
+## Hotfix 0.1.172-main.594d40f3 (2026-12-20): HomeView even side margins, Safari's bar in Flat's colors
+
+- The owner, with a photo of Weather: "the gap between the content and the left edge is different than the gap between
+  the content and the right edge ... happening on all pages"; "when using the flat appearance, are we not coloring the
+  safari address bar? Sometimes it's black?"; then "Yes, hotfix it". `594d40f3`: the shim sets `--hk-safe-left` /
+  `--hk-safe-right` to 0 on a HomeView (its Safari may report a side safe area on one side only: a 10 px left one put
+  Weather's frame at 5-445, the photo's proportions); in Flat the shim colors the bar from Flat's ground (its color, or
+  its picture's top edge under its Fade), told by the sky as it changes (`hk-flat-ground`).
+- Read the pin first (`c940089a`; on main since only this and the record `6b20791f`), `/root/mantel-hotfix.sh`, healthy
+  in about a minute, disk 37%. `quick` passed (from local disk). Checked on the house by a preview of the Apple HomeView
+  with Flat forced in the page: the bar's color within 2 of the page's top pixels on Weather, Music, Lights and Apps,
+  the first page colored too; Glass unchanged. The side margins can only be seen on the device (no emulator reports
+  its safe areas).
+
 ## Hotfix 0.1.172-main.c940089a (2026-12-20): HomeView Home clear of the corner, the Music player's columns
 
 - The owner, with a photo of the HomeView: "it works way better!"; scrolled "before the page fully loads ... it does move
