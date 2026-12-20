@@ -295,6 +295,7 @@
       ';box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);font-size:' + P(15) + ';font-weight:600;white-space:nowrap;color:' + v('ink') + '}',
     '.cap.lg{height:' + P(52) + ';border-radius:' + P(26) + ';padding:0 ' + P(22) + ';font-size:' + P(17) + '}',
     '.cap[disabled]{opacity:.4;pointer-events:none}',
+    '.cap>.ct{min-width:0;overflow:hidden;text-overflow:ellipsis}',
     '.seg{display:inline-flex;height:' + P(36) + ';padding:' + P(3) + ';border-radius:' + P(18) + ';background:' + v('key') + ';box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);text-shadow:none}',
     '.seg button{display:inline-flex;align-items:center;padding:0 ' + P(13) + ';border-radius:' + P(15) + ';font-size:' + P(14) + ';font-weight:600;color:' + v('ink') + ';white-space:nowrap}',
     '.seg button.on{background:#fff;color:#1c1c1e}',
@@ -395,6 +396,7 @@
     search: '<circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5l5 5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
     list: '<path d="M8.5 6h12M8.5 12h12M8.5 18h12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="4" cy="6" r="1.6" fill="currentColor"/>' +
       '<circle cx="4" cy="12" r="1.6" fill="currentColor"/><circle cx="4" cy="18" r="1.6" fill="currentColor"/>',
+    quiet: '<path d="M2.5 8.5h4l5.5-4.5v16l-5.5-4.5h-4z" fill="currentColor"/>',
     volume:
       '<path d="M2.5 8.5h4l5.5-4.5v16l-5.5-4.5h-4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" ' +
       'stroke-linecap="round"/>',
@@ -414,7 +416,7 @@
   /** @param {any} o */
   function cap(o) {
     return '<button class="cap ' + (o.cls || '') + '"' + data(Object.assign({ act: o.act }, o.data || {})) + (o.off ? ' disabled' : '') + (o.style ? ' style="' + o.style + '"' : '') + '>' +
-      (o.g || '') + esc(o.t || '') + '</button>';
+      (o.g || '') + (o.clip ? '<span class="ct">' + esc(o.t || '') + '</span>' : esc(o.t || '')) + '</button>';
   }
   // a switch between modes: list [{ k, t }], the one on, the act its buttons send (data-k)
   /** @param {Array<{k: string, t: string}>} list @param {string} on @param {string} act */
@@ -515,7 +517,9 @@
   // the Apps page, hk-view-host.js land()), its tabs centered beside it. The Apps page is no HomeView page and has none.
   // The page keeps room at its foot for it ([hvfoot]). LOWER (the owner, the same day: "lower it with the home button as
   // well"): 16 above the foot, not the 34 px that cleared the Launcher's Home pill, which no HomeView page shows; the round
-  // Home key still clears the display's 70 pt corner.
+  // Home key still clears the display's 70 pt corner. CLEAR OF THE CORNER (the owner, 2026-12-20, a photo: "really close to the
+  // left edge"): at 14 in, the round key came within 2 pt of the display's 70 pt corner; 28 in -- Safari's own round back key
+  // at the top left is as far in -- it is 11 pt clear of the curve, on the same line as the tabs.
   var FLOAT_CSS = [
     ':host{position:fixed;z-index:6;left:0;right:0;top:calc(var(--foot, 100svh) - env(safe-area-inset-bottom, 0px) - 64 * var(--pt));' +
       'height:calc(48 * var(--pt));pointer-events:none;opacity:0;transform:translateY(calc(10 * var(--pt)));' +
@@ -523,10 +527,10 @@
     ':host([show]){opacity:1;transform:none}',
     ':host([still]){transition:none}',
     'button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}',
-    // (the row is the page's own width, centered as the page is: Home on the page's left edge, 14 in, the tabs in its middle)
+    // (the row is the page's own width, centered as the page is: Home 28 in from its left edge, the tabs in its middle)
     '.row{position:relative;margin:0 auto;width:var(--w, 100%);height:100%;display:flex;justify-content:center}',
     ':host([show]) .seg,:host([show]) .home{pointer-events:auto}',
-    '.home{position:absolute;left:calc(14 * var(--pt));top:0;width:calc(48 * var(--pt));height:calc(48 * var(--pt));border-radius:50%;display:flex;' +
+    '.home{position:absolute;left:calc(28 * var(--pt));top:0;width:calc(48 * var(--pt));height:calc(48 * var(--pt));border-radius:50%;display:flex;' +
       'align-items:center;justify-content:center;color:' + v('ink', 'rgba(255,255,255,.94)') + ';background:' + v('overlay-solid', 'rgba(24,24,28,0.93)') +
       ';box-shadow:0 calc(6 * var(--pt)) calc(20 * var(--pt)) rgba(0,0,0,.30),inset 0 0 0 1px rgba(127,127,127,.22)}',
     '.home svg{width:calc(24 * var(--pt));height:calc(24 * var(--pt));display:block}',

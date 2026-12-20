@@ -53,9 +53,14 @@
   // screen. The page scrolls up and down only; a control that drags sideways (a level, a volume) still has its moves, which
   // touch-action leaves to script, and a row that scrolls sideways on its own keeps its scroll. Set once, before the first
   // layout (nothing is written on the root at a landing).
+  //
+  // NO BOUNCE OF THE WHOLE PAGE (the owner, 2026-12-20: scrolled "before the page fully loads ... it does move the whole
+  // frame"): every HomeView page and the Apps page scroll in a frame of their own (hk-hv.js, the Launcher's), so a drag
+  // before one is drawn, or on a part outside it, rubber-banded the document. Up and down too, then; a frame keeps its own.
   var lock = function (/** @type {HTMLElement} */ el) {
     el.style.setProperty('overflow-x', 'clip');
     el.style.setProperty('overscroll-behavior-x', 'none');
+    if (!car) el.style.setProperty('overscroll-behavior-y', 'none');
     el.style.setProperty('touch-action', 'pan-y');
   };
   // THE TOP ROOM, ONCE (2026-11-26, the owner: "sometimes when I scroll down on a page, it bounces back up"): Safari may move

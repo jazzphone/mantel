@@ -145,6 +145,8 @@ def test_the_kit_floats_a_switch_on_the_body_keeps_short_pages_steady_and_frames
     shim = (ROOT / "web/shim/homeview.js").read_text()
     assert "'touch-action', 'pan-y'" in shim and "'overflow-x', 'clip'" in shim
     assert "root.style.setProperty('--hk-safe-top', px + 'px')" in shim          # the top room, measured once
+    assert "if (!car) el.style.setProperty('overscroll-behavior-y', 'none');" in shim    # no bounce of the whole page (2026-12-20)
+    assert "'.home{position:absolute;left:calc(28 * var(--pt));" in kit                   # clear of the display's corner
 
 
 def test_a_room_without_an_icon_takes_one_its_name_says_and_the_vacuum_rooms_are_checked_rows():
@@ -215,7 +217,14 @@ def test_the_homeview_music_page_lists_the_house_and_shows_up_next_only_with_a_q
     media = (ROOT / "web/hk/cards/hk-hv-media.js").read_text()
     assert "Mu.streams(Mu.contexts(this.client))" in media and "H.section('Playing in the House')" in media
     assert "data-act=\"follow\"" in media and "act: 'hpp'" in media and "x.ctxs.length === 1 ? H.key(" in media
-    assert "this._where(c, Mu.label(c), lv, hasQ) + this._house(c)" in media and "this._where(null, label, -1) + this._house(null)" in media
+    assert "this._where(c, Mu.label(c), lv) + this._house(c)" in media and "this._where(null, label, -1) + this._house(null)" in media
     assert "if (hasQ && q && items)" in media and "Loading the queue" not in media and "can’t be read" not in media
     # the cover and its controls fit what the small window leaves above the floating tabs, so the speakers capsule is never under them
-    assert "'.player{--plh:clamp(' + P(170) + ', calc(var(--hv-foot, 100svh) - var(--hk-safe-top, 0px)" in media and "'.player>.art{width:var(--plh);height:var(--plh)" in media
+    assert "var PLH = 'clamp(' + P(170) + ', calc(var(--hv-foot, 100svh) - var(--hk-safe-top, 0px)" in media and "'.player>.art{width:var(--plh);height:var(--plh)" in media
+    # (the owner, 2026-12-20, a photo) the speakers capsule is the cover's width, the volume the progress bar's, both bars 6 thick;
+    # Up Next's key on the title row, so it never shortens the volume
+    assert "'.player{--plh:' + PLH + ';display:flex;gap:' + P(22)" in media and "'.where{--plh:' + PLH + ';display:flex;align-items:center;gap:' + P(22)" in media
+    assert "'.where .cap{flex:none;width:var(--plh);" in media and "act: 'rooms', clip: true })" in media
+    assert "H.svg('quiet', 20, 'var(--hk-ink-2)')" in media and "H.svg('volume', 20, 'var(--hk-ink-2)') + '</div></div>'" in media
+    assert "'<div class=\"pprog\"><div class=\"trk\"><i data-prog" in media and "'.vt{flex:1;height:' + P(6)" in media
+    assert "var qk = mode === 'play' && this._upNext(c) ? H.key(" in media and "mode, 'mode') + qk })" in media

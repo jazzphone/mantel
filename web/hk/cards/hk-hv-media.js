@@ -128,14 +128,15 @@
   }
 
   // =================================================================== MUSIC
+  // (the cover's side: the player's height, and the speakers capsule's width under it)
+  var PLH = 'clamp(' + P(170) + ', calc(var(--hv-foot, 100svh) - var(--hk-safe-top, 0px) - env(safe-area-inset-bottom, 0px) - 8px - ' + P(208) + '), ' + P(228) + ')';
   var MUSIC_CSS = CSS + [
     // THE PLAYER FITS ABOVE THE TABS (2026-12-20): the cover and its controls are as tall as the small window (Safari's bar shown) leaves
     // once the title row, the speakers row and the floating tabs are in -- 228 at most, 170 at least -- so the speakers capsule is
     // never under the tabs. 208 = the page's top 8, the title row 44 + 8, the speakers row 16 + 56, a gap of 12, the tabs' 48 and
     // their 16 above the window's foot; 8 px = the view's own; the small window's height measured
     // (--hv-foot, hk-hv.js footY), not 100svh, which a scaled page can get in the screen's size
-    '.player{--plh:clamp(' + P(170) + ', calc(var(--hv-foot, 100svh) - var(--hk-safe-top, 0px) - env(safe-area-inset-bottom, 0px) - 8px - ' + P(208) + '), ' + P(228) + ');' +
-      'display:flex;gap:' + P(22) + ';height:var(--plh)}',
+    '.player{--plh:' + PLH + ';display:flex;gap:' + P(22) + ';height:var(--plh)}',
     '.player>.art{width:var(--plh);height:var(--plh);border-radius:' + P(22) + ';box-shadow:0 ' + P(14) + ' ' + P(34) + ' rgba(0,0,0,.4)}',
     '.pinfo{flex:1;min-width:0;display:flex;flex-direction:column;padding-right:' + P(8) + '}',
     '.ptt{font-size:' + P(24) + ';font-weight:700;letter-spacing:' + P(-0.4) + ';line-height:' + P(28) + ';margin-top:' + P(2) + ';overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
@@ -144,12 +145,18 @@
     '.ptimes{display:flex;justify-content:space-between;margin-top:' + P(6) + ';font-size:' + P(13) + ';font-weight:500;color:' + v('ink-2') + ';font-variant-numeric:tabular-nums}',
     '.ptrans{display:flex;align-items:center;justify-content:space-between;margin-top:' + P(14) + ';padding:0 ' + P(4) + '}',
     '.pquiet{display:flex;flex-direction:column;gap:' + P(10) + ';margin-top:auto;align-items:flex-start}',
-    '.where{display:flex;align-items:center;gap:' + P(12) + ';min-height:' + P(56) + ';margin-top:' + P(16) + '}',
-    '.where .cap{flex:none;max-width:' + P(240) + ';overflow:hidden}',
+    // THE SPEAKERS ROW IN THE PLAYER'S COLUMNS (the owner, 2026-12-20, a photo: the speakers button "should probably be the same
+    // width as the album art and that would make the volume slide with icons the same width as the progress bar above it"):
+    // the capsule is the cover's width under it, the same 22 between, and the volume from the progress bar's start to its end
+    // (.pinfo's 8 at the right), a speaker at each end, their ink on the bar's ends; both bars the kit's 6 thick, as Apple's
+    // Now Playing draws its two. Up Next went to the title row.
+    '.where{--plh:' + PLH + ';display:flex;align-items:center;gap:' + P(22) + ';min-height:' + P(56) + ';margin-top:' + P(16) + '}',
+    '.where .cap{flex:none;width:var(--plh);min-width:0;padding:0 ' + P(16) + '}',
     '.pvol{flex:1;min-width:0;display:flex;align-items:center;gap:' + P(10) + ';height:' + P(44) + ';padding-right:' + P(8) + ';touch-action:pan-y}',
+    '.pvol>.g:first-child{margin-left:' + P(-2.1) + '}.pvol>.g:last-child{margin-right:' + P(-1.4) + '}',
     '.pvol.off{opacity:.4;pointer-events:none}',
-    '.vt{flex:1;height:' + P(8) + ';border-radius:' + P(4) + ';background:' + v('line-strong') + ';position:relative;overflow:hidden}',
-    '.vt>i{position:absolute;left:0;top:0;bottom:0;width:var(--v,0%);border-radius:' + P(4) + ';background:currentColor}',
+    '.vt{flex:1;height:' + P(6) + ';border-radius:' + P(3) + ';background:' + v('line-strong') + ';position:relative;overflow:hidden}',
+    '.vt>i{position:absolute;left:0;top:0;bottom:0;width:var(--v,0%);border-radius:' + P(3) + ';background:currentColor}',
     '.qlist{padding:' + P(4) + ' 0}',
     '.qrow{display:flex;align-items:center;gap:' + P(12) + ';width:100%;height:' + P(56) + ';padding:0 ' + P(16) + ' 0 ' + P(10) + ';border-top:1px solid ' + v('line') + ';text-align:left}',
     '.qrow:first-child{border-top:0}',
@@ -301,18 +308,26 @@
       if (deep && deep.search) return H.head({ title: 'Search Music', back: true }) + '<div class="libslot"></div>';
       var rooms = c ? c.members.length : 0;
       var sum = c ? '<b>' + rooms + (rooms === 1 ? ' Room' : ' Rooms') + '</b>' + (c.playing ? '' : ' · Paused') : 'Nothing Playing';
-      var out = H.head({ title: title, sum: sum, right: H.seg([{ k: 'play', t: 'Playing' }, { k: 'spk', t: 'Speakers' }, { k: 'lib', t: 'Library' }], mode, 'mode') });
+      // (Up Next's key on the title row, the Playing tab's, when there is a queue: the tabs float below on a HomeView, so the row's
+      // right is its own)
+      var qk = mode === 'play' && this._upNext(c) ? H.key({ g: H.svg('list', 20), cls: 'sm', act: 'queue', label: 'Up Next' }) : '';
+      var out = H.head({ title: title, sum: sum, right: H.seg([{ k: 'play', t: 'Playing' }, { k: 'spk', t: 'Speakers' }, { k: 'lib', t: 'Library' }], mode, 'mode') + qk });
       if (mode === 'spk') return out + this._speakers(c);
       if (mode === 'lib') return out + this._library();
       return out + this._playing(c);
     }
     // THE ROOMS CAPSULE and the volume (the Music page's "Playing on" line and its slider)
-    /** @param {any} c @param {string} label @param {number} level @param {boolean} [hasQ] */
-    _where(c, label, level, hasQ) {
-      var q = c && hasQ ? H.key({ g: H.svg('list', 20), cls: 'sm', act: 'queue', label: 'Up Next' }) : '';
-      return '<div class="where">' + H.cap({ g: H.svg('airplay', 20), t: label || 'Choose Speakers', cls: 'lg', act: 'rooms' }) +
-        '<div class="pvol' + (c && level >= 0 ? '' : ' off') + '" data-hk-control>' + H.svg('volume', 20, 'var(--hk-ink-2)') +
-        '<div class="vt" style="--v:' + Math.round(Math.max(0, level) * 100) + '%"><i></i></div></div>' + q + '</div>';
+    /** @param {any} c @param {string} label @param {number} level */
+    _where(c, label, level) {
+      return '<div class="where">' + H.cap({ g: H.svg('airplay', 20), t: label || 'Choose Speakers', cls: 'lg', act: 'rooms', clip: true }) +
+        '<div class="pvol' + (c && level >= 0 ? '' : ' off') + '" data-hk-control>' + H.svg('quiet', 20, 'var(--hk-ink-2)') +
+        '<div class="vt" style="--v:' + Math.round(Math.max(0, level) * 100) + '%"><i></i></div>' + H.svg('volume', 20, 'var(--hk-ink-2)') + '</div></div>';
+    }
+    // the songs after this one, when Music Assistant holds a queue for what plays (null when none)
+    /** @param {any} c */
+    _upNext(c) {
+      var q = c && this._q && this._qFor === this._qKey(c) ? this._q : null, items = q && q.ok && q.items ? q.items.slice(1) : null;
+      return items && items.length ? items : null;
     }
     /** @param {any} c */
     _playing(c) {
@@ -328,16 +343,16 @@
       var t = this._timesNow();
       var info = '<div class="pinfo"><div class="ptt">' + esc(c.title || a.media_title || Mu.label(c)) + '</div>' +
         '<div class="pat">' + esc([c.artist || a.media_artist, a.media_album_name].filter(Boolean).join(' · ')) + '</div>' +
-        '<div class="pprog"><div class="trk" style="height:' + P(5) + '"><i data-prog style="width:' + t.pct + '%"></i></div>' +
+        '<div class="pprog"><div class="trk"><i data-prog style="width:' + t.pct + '%"></i></div>' +
         '<div class="ptimes"><span data-t0>' + t.a + '</span><span data-t1>' + t.b + '</span></div></div>' +
         '<div class="ptrans">' + H.key({ g: H.svg('prev', 30), cls: 'lg bare', act: 'tp', data: { k: 'previous' }, label: 'Previous' }) +
         H.key({ g: H.svg(playing ? 'pause' : 'play', 30), cls: 'xl w', act: 'tp', data: { k: 'play_pause' }, label: playing ? 'Pause' : 'Play' }) +
         H.key({ g: H.svg('next', 30), cls: 'lg bare', act: 'tp', data: { k: 'next' }, label: 'Next' }) + '</div></div>';
       // UP NEXT ONLY WHEN THERE IS ONE (the Music page's rule, the owner 2026-11-29: "show A if there is no queue, and then B if there
       // is one"): a station, one song, AirPlay from a phone or music Music Assistant holds no queue for shows no section and no note
-      var q = this._q && this._qFor === this._qKey(c) ? this._q : null, items = q && q.ok && q.items ? q.items.slice(1) : null;
-      var hasQ = !!(items && items.length);
-      var out = '<div class="player">' + art('', pic, 'mdi:music', 72) + info + '</div>' + this._where(c, Mu.label(c), lv, hasQ) + this._house(c);
+      var q = this._q && this._qFor === this._qKey(c) ? this._q : null, items = this._upNext(c);
+      var hasQ = !!items;
+      var out = '<div class="player">' + art('', pic, 'mdi:music', 72) + info + '</div>' + this._where(c, Mu.label(c), lv) + this._house(c);
       var shuf = !!a.shuffle;
       if (hasQ && q && items) {
         out += '<div id="upnext">' + H.section('Up Next', items.length + (q.items.length >= 40 ? '+' : '') + (items.length === 1 ? ' song' : ' songs'),
