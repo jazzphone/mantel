@@ -46,6 +46,15 @@
   window.hkHomeView = { layout: LAYOUT, top: TOP, corner: CORNER * LAYOUT / width, car: !!car };
   root.style.setProperty('--hk-safe-top', 'max(env(safe-area-inset-top, 0px), ' + TOP + 'px)');
   root.style.setProperty('--hk-view-top', 'var(--hk-safe-top)');
+  // NO SIDE SAFE AREAS (the owner, 2026-12-20, a photo of Weather: the gap between the content and the left edge "is different
+  // than the gap between the content and the right edge ... on all pages"): the display has nothing at its sides to keep clear
+  // of, but its Safari, which takes it for an iPhone, may say there is a safe area on one side only. Every page's column kept it
+  // (hk-base.js SAFE, the Apps page), so every page sat off center by half of it. None, then: a page's sides are the screen's
+  // own edges. (Safari's, not the app's car screen, which says its own.)
+  if (!car) {
+    root.style.setProperty('--hk-safe-left', '0px');
+    root.style.setProperty('--hk-safe-right', '0px');
+  }
   var m = document.querySelector('meta[name="viewport"]');
   if (m) m.setAttribute('content', 'width=' + LAYOUT + ', user-scalable=no, viewport-fit=cover');
   // LOCKED SIDEWAYS (the owner, 2026-11-26, with a video: the page "allows for movement left to right which makes its not
@@ -100,30 +109,29 @@
   }
   /** @type {Record<string, number[] | null>} */
   var tops = {};
-  /** The mean color of a photo's top edge as the sky shows it (background-size cover, centered, on this window), once
-   *  per photo; null when it can't be read (another origin's picture taints the canvas).
+  /** The mean color of a picture's top edge as the sky shows it (background-size or object-fit cover, centered, on this
+   *  window); null when it can't be read (another origin's picture taints the canvas).
+   *  @param {CanvasImageSource} src @param {number} nw @param {number} nh */
+  function topEdge(src, nw, nh) {
+    try {
+      var W = window.innerWidth, H = window.innerHeight, k = Math.max(W / nw, H / nh);
+      var sh = H / k, sy = Math.max(0, (nh - sh) / 2), sw = W / k, sx = Math.max(0, (nw - sw) / 2);
+      var cv = document.createElement('canvas');
+      cv.width = 16; cv.height = 2;
+      var g = cv.getContext('2d');
+      if (!g) return null;
+      g.drawImage(src, sx, sy, sw, sh * 0.06, 0, 0, 16, 2);       // the top 6 % of what shows
+      var px = g.getImageData(0, 0, 16, 2).data, sum = [0, 0, 0];
+      for (var i = 0; i < px.length; i += 4) { sum[0] += px[i]; sum[1] += px[i + 1]; sum[2] += px[i + 2]; }
+      return sum.map(function (v) { return v / (px.length / 4); });
+    } catch (e) { return null; }
+  }
+  /** A photo's top edge, once per photo.
    *  @param {string} url @param {(c: number[] | null) => void} done */
   function photoTop(url, done) {
     if (url in tops) { done(tops[url]); return; }
     var img = new Image();
-    img.onload = function () {
-      var c = null;
-      try {
-        var W = window.innerWidth, H = window.innerHeight, k = Math.max(W / img.naturalWidth, H / img.naturalHeight);
-        var sh = H / k, sy = Math.max(0, (img.naturalHeight - sh) / 2), sw = W / k, sx = Math.max(0, (img.naturalWidth - sw) / 2);
-        var cv = document.createElement('canvas');
-        cv.width = 16; cv.height = 2;
-        var g = cv.getContext('2d');
-        if (g) {
-          g.drawImage(img, sx, sy, sw, sh * 0.06, 0, 0, 16, 2);       // the top 6 % of what shows
-          var px = g.getImageData(0, 0, 16, 2).data, sum = [0, 0, 0];
-          for (var i = 0; i < px.length; i += 4) { sum[0] += px[i]; sum[1] += px[i + 1]; sum[2] += px[i + 2]; }
-          c = sum.map(function (v) { return v / (px.length / 4); });
-        }
-      } catch (e) { c = null; }
-      tops[url] = c;
-      done(c);
-    };
+    img.onload = function () { done(tops[url] = topEdge(img, img.naturalWidth, img.naturalHeight)); };
     img.onerror = function () { tops[url] = null; done(null); };
     img.src = url;
   }
@@ -135,6 +143,7 @@
   function tint() {
     if (!sky || !sky.isConnected) { sky = null; find(document, 0); }
     if (!sky) return;
+    if (/** @type {any} */ (sky)._hkFlat) { flatTint(/** @type {any} */ (sky)); return; }
     var cs = getComputedStyle(sky), sk0 = cs.getPropertyValue('--sk0').trim(), o = parseFloat(cs.getPropertyValue('--artO')) || 0;
     // a photo or album art over the palette: its top edge, at its share over the palette's top stop
     var art = o > 0 ? sky.querySelector('.art') : null;
@@ -152,17 +161,69 @@
     }
     paint(sk0);
   }
-  /** @param {string} c */
-  function paint(c) {
+  /** @param {string} s @returns {number[] | null} [r, g, b, a] */
+  function rgbaOf(s) {
+    var m = /rgba?\(([^)]+)\)/.exec(s), v = m ? m[1].split(',').map(function (x) { return parseFloat(x); }) : null;
+    return v && v.length >= 3 ? [v[0], v[1], v[2], v.length > 3 ? v[3] : 1] : null;
+  }
+  /** a layer of color c (its alpha, or a), over b @param {number[]} b @param {number[] | null} c @param {number} [a] */
+  function over(b, c, a) {
+    var k = c ? (a == null ? c[3] : a) : 0;
+    return k > 0 ? b.map(function (v, i) { return v * (1 - k) + /** @type {number[]} */ (c)[i] * k; }) : b;
+  }
+  /** mix-blend-mode: color -- the layer's hue and saturation at the picture's luminosity (the CSS compositing spec's SetLum)
+   *  @param {number[]} b @param {number[]} c */
+  function colorOf(b, c) {
+    var lum = function (/** @type {number[]} */ x) { return 0.3 * x[0] + 0.59 * x[1] + 0.11 * x[2]; };
+    var d = lum(b) - lum(c), r = [c[0] + d, c[1] + d, c[2] + d], l = lum(r);
+    var n = Math.min(r[0], r[1], r[2]), x = Math.max(r[0], r[1], r[2]);
+    if (n < 0) r = r.map(function (v) { return l + (v - l) * l / (l - n); });
+    if (x > 255) r = r.map(function (v) { return l + (v - l) * (255 - l) / (x - l); });
+    return r;
+  }
+  // FLAT'S GROUND (the owner, 2026-12-20: "when using the flat appearance, are we not coloring the safari address bar? Sometimes
+  // it's black?"): Flat draws no palette (no --sk0) but a ground of its own (hk-sky-mount.js renderFlat), so the bar kept the
+  // page's near-black over a light picture. Its color, or its picture's top edge as it shows -- the treated one on its canvas,
+  // or the photo under its tint layers -- under its Fade; read once per picture, as it is told (hk-flat-ground).
+  /** @param {any} layer */
+  function flatTint(layer) {
+    var c = rgbaOf(getComputedStyle(layer).backgroundColor) || [0, 0, 0, 1];
+    var cv = layer._hkImageCanvas, rq = layer._hkImageRequest, pic = layer.firstChild;
+    var onCv = !!(cv && cv.style.display === 'block' && rq && rq.painted);
+    var onPic = !onCv && pic && pic.tagName === 'IMG' && pic.style.display === 'block' && pic.complete && pic.naturalWidth;
+    if (onCv || onPic) {
+      var key = onCv ? 'flat|' + rq.key : 'flat|' + (pic.currentSrc || pic.src);
+      if (!(key in tops)) tops[key] = onCv ? topEdge(cv, cv.width, cv.height) : topEdge(pic, pic.naturalWidth, pic.naturalHeight);
+      var top = tops[key];
+      if (top) {
+        c = top.slice();
+        var tl = layer.children[1], ll = layer.children[2];
+        if (onPic && tl && tl.style.display === 'block') {
+          var tc = rgbaOf(getComputedStyle(tl).backgroundColor);
+          if (tc) c = over(c, colorOf(c, tc).concat(1), parseFloat(tl.style.opacity) || 0);
+        }
+        if (onPic && ll && ll.style.display === 'block') c = over(c, rgbaOf(getComputedStyle(ll).backgroundColor));
+        if (layer._hkFlatScrim) c = over(c, rgbaOf(getComputedStyle(layer._hkFlatScrim).backgroundColor));
+      }
+    }
+    paint('rgb(' + c.slice(0, 3).map(function (v) { return Math.round(Math.max(0, Math.min(255, v))); }).join(', ') + ')', true);
+  }
+  /** @param {string} c @param {boolean} [flat] Flat's ground: the bar only, its layer keeps its own */
+  function paint(c, flat) {
     if (!sky || !c || c === was) return;
     was = c;
-    sky.style.backgroundColor = c;
+    if (!flat) sky.style.backgroundColor = c;
     root.style.backgroundColor = c;
     if (document.body) document.body.style.backgroundColor = c;
     var tc = document.querySelector('meta[name="theme-color"]');
     if (tc) tc.setAttribute('content', c);           // (an older Safari still reads it)
   }
   window.addEventListener('hk-sky-paint', tint);
+  // (Flat's ground, told from inside a render: read in the next frame, after its writes)
+  var flatSoon = 0;
+  window.addEventListener('hk-flat-ground', function () {
+    if (!flatSoon) flatSoon = requestAnimationFrame(function () { flatSoon = 0; tint(); });
+  });
   window.addEventListener('popstate', function () { setTimeout(tint, 300); });
   window.addEventListener('load', function () { setTimeout(tint, 500); });
 })();

@@ -125,6 +125,12 @@
       if (src && f && f[3]) base = [0, 1, 2].map(function (i) { return base[i] * (1 - f[3]) + f[i] * f[3]; });
       // (white words on dark: below ~0.18 relative luminance dark words lose more contrast than white ones gain)
       setGround(luma(base[0], base[1], base[2]) > 0.18 ? 'light' : 'dark');
+      // (...and says when what shows changed: a HomeView's Safari takes its bar's color from it, web/shim/homeview.js)
+      var tl = layer.children[1], said = [key || '', ground, scrimCss, tl ? tl.style.cssText : ''].join('|');
+      if (layer._hkGroundSaid !== said) {
+        layer._hkGroundSaid = said;
+        try { window.dispatchEvent(new Event('hk-flat-ground')); } catch (e) { /* no window events */ }
+      }
     }
     function renderFlat(client, card, opts, policy) {
       var en = opts.enable && client.states[opts.enable];

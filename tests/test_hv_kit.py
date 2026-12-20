@@ -146,6 +146,14 @@ def test_the_kit_floats_a_switch_on_the_body_keeps_short_pages_steady_and_frames
     assert "'touch-action', 'pan-y'" in shim and "'overflow-x', 'clip'" in shim
     assert "root.style.setProperty('--hk-safe-top', px + 'px')" in shim          # the top room, measured once
     assert "if (!car) el.style.setProperty('overscroll-behavior-y', 'none');" in shim    # no bounce of the whole page (2026-12-20)
+    # no side safe areas: its Safari may say one on one side only, and every page sat off center by half of it (2026-12-20)
+    assert "root.style.setProperty('--hk-safe-left', '0px');" in shim and "root.style.setProperty('--hk-safe-right', '0px');" in shim
+    # Safari's bar in Flat: the ground's top edge as it shows, under its Fade, told by the sky as it changes -- never the
+    # page's near-black (2026-12-20: "Sometimes it's black?")
+    assert "if (/** @type {any} */ (sky)._hkFlat) { flatTint(" in shim and "window.addEventListener('hk-flat-ground'" in shim
+    assert "if (layer._hkFlatScrim) c = over(c, rgbaOf(getComputedStyle(layer._hkFlatScrim).backgroundColor));" in shim
+    mount = (ROOT / "web/hk/sky-parts/hk-sky-mount.js").read_text()
+    assert "window.dispatchEvent(new Event('hk-flat-ground'))" in mount and "layer._hkGroundSaid !== said" in mount
     assert "'.home{position:absolute;left:calc(28 * var(--pt));" in kit                   # clear of the display's corner
 
 
