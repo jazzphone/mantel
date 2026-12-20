@@ -145,6 +145,9 @@ def test_the_kit_floats_a_switch_on_the_body_keeps_short_pages_steady_and_frames
     shim = (ROOT / "web/shim/homeview.js").read_text()
     assert "'touch-action', 'pan-y'" in shim and "'overflow-x', 'clip'" in shim
     assert "root.style.setProperty('--hk-safe-top', px + 'px')" in shim          # the top room, measured once
+    # no room kept for Safari's bar: it no longer floats over the page, which starts under it (2026-12-20: "quite a bit space
+    # above the header")
+    assert "  var TOP = 0;" in shim
     assert "if (!car) el.style.setProperty('overscroll-behavior-y', 'none');" in shim    # no bounce of the whole page (2026-12-20)
     # up and down only, never left zoomed: the frame says pan-y itself (the body's stops at a scroller), the Apps page takes no
     # pinch on a HomeView, and a page Safari zoomed anyway goes back to its own size once let go (2026-12-20: "I can drag the

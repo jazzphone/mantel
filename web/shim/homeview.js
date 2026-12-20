@@ -11,8 +11,8 @@
 // So the page is laid out LAYOUT px across and Safari scales it to the screen, as it does any page that asks (the meta
 // viewport, which a phone's Safari honors -- not a computer's: tesla-viewport.js zooms instead), so the grid, its
 // sheets and their text all come out at one scale. It was first an upright iPad's width (720, then 648); since
-// 2026-11-25 it is a large iPhone's, scaled up. And Safari's buttons float over the page's top edge (back, the address, the time), so the page keeps
-// TOP px clear there, through --hk-safe-top (hk-base.js SAFE: the sheets, the tab bar, the menu) and --hk-view-top
+// 2026-11-25 it is a large iPhone's, scaled up. The room under Safari's bar (back, the address, the time) is TOP px
+// at least, through --hk-safe-top (hk-base.js SAFE: the sheets, the tab bar, the menu) and --hk-view-top
 // (home.html's view container, and the Home Grid's height: hk-layout-home-grid.js). Nothing changes anywhere else:
 // both are unset off a HomeView.
 //
@@ -32,7 +32,11 @@
   // to be treated like a large iPhone". So 440, an iPhone Pro Max's width: the phone's layout (hk-responsive.css under
   // 640 px), scaled up 1.24, every page's words and buttons half again the size they were at 648)
   var LAYOUT = 440;   // the page's width in CSS px (544 px of screen: 1.24 of it)
-  var TOP = 15;       // clear of Safari's floating buttons, in the page's px (~18.5 of the screen's 544)
+  // NO ROOM KEPT FOR SAFARI'S BAR (the owner, 2026-12-20, photos: "quite a bit space above the header ... Between the safari
+  // top bar and the header"): its buttons once floated over the page's top edge (15 px kept, 2026-11-23); since the pages
+  // scroll in their own frames the document never does, so Safari keeps its bar whole above the page -- a band of its own,
+  // in the page's color -- and nothing lies over the page. The room is what Safari says, if anything (env(), measured once).
+  var TOP = 0;        // clear of Safari's buttons, in the page's px
   var CORNER = 70;    // the display's corner radius in pt of its 544 (measured off the owner's photo)
   var s = window.screen, ua = navigator.userAgent || '', car = window.mantelCarScreen;
   var width = car ? car.width : s && s.width, height = car ? car.height : s && s.height;
