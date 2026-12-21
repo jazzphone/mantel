@@ -110,5 +110,42 @@ ok('nothing playing: no calls', U.volumeCalls(null, presets, 0.5).length === 0);
   ok('...the one without is not drawn: its glyph stays', drawn.length === 1);
 })();
 
+// HELD UPRIGHT, BROWSE KEEPS THE PLAYER'S ROOM FROM ITS FIRST FRAME (2026-12-20, the Kitchen's upright tablet: "sometimes" the player
+// drew behind the sections). The room is measured from Browse's search row (_upFit), and Browse draws that row after the page's first
+// layout: the page's own Plays on button rides in it, so the page's ResizeObserver watches the button -- the row arriving lays the
+// page out in that frame -- from the button's making and again after every reconnect.
+(function () {
+  var made = [], RO0 = window.ResizeObserver;
+  window.ResizeObserver = function (fn) { var me = { fn: fn, seen: [] }; made.push(me);
+    return { observe: function (el) { me.seen.push(el); }, disconnect: function () { me.gone = true; } }; };
+  var card = new (customElements.get('hk-music-card'))();
+  card.connectedCallback();
+  var btn = card._routeEl(), ro = made[made.length - 1];
+  ok('the Plays on button Browse draws in its search row is watched once made', !!ro && ro.seen.indexOf(btn) >= 0, ro && ro.seen.length);
+  card.disconnectedCallback();
+  card.connectedCallback();
+  var ro2 = made[made.length - 1];
+  ok('...and again after the page comes back (a new observer)', ro2 !== ro && ro.gone === true && ro2.seen.indexOf(btn) >= 0);
+  card.disconnectedCallback();
+  window.ResizeObserver = RO0;
+})();
+
+// ...AND THE ROOM IS THE PLATE LESS THE ROW'S ROOM AS IT WAS SET (2026-12-20): read with the row's new height, a row that shrank
+// ("Next plays on" gone) left the gap that much too big -- the list stopped 46 px short of the player, and nothing measured it again
+(function () {
+  var card = new (customElements.get('hk-music-card'))(), bar = { offsetHeight: 74 }, lib = { style: card.style.constructor ? new card.style.constructor() : {} };
+  lib.shadowRoot = { querySelector: function (s) { return s === '.bar' ? bar : null; } };
+  card._lib = lib; card._up = true;
+  card._e = { left: { offsetHeight: 412 } };          // laid out with the row's room at 120 px: 412 - 120 = 292 above the row
+  card.style.setProperty('--mu-bar', '120px');
+  card._upFit();
+  ok('upright, the row grew smaller: the row\'s room is its new height', card.style.getPropertyValue('--mu-bar') === '74px', card.style.getPropertyValue('--mu-bar'));
+  ok('...and Browse keeps what is above the row, plus the 12 px between (292 + 12)', lib.style.getPropertyValue('--hk-lib-gap') === '304px',
+     lib.style.getPropertyValue('--hk-lib-gap'));
+  card._e.left.offsetHeight = 366;                     // the next layout: the plate with the 74 px row
+  card._upFit();
+  ok('...the same gap once the plate has shrunk with it', lib.style.getPropertyValue('--hk-lib-gap') === '304px', lib.style.getPropertyValue('--hk-lib-gap'));
+})();
+
 print('\n' + (fail ? fail + ' FAILED, ' : 'ALL ') + pass + ' MUSIC PAGE TESTS PASS');
 if (fail) throw new Error(fail + ' failed');

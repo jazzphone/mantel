@@ -1381,4 +1381,18 @@ ok('Hide Categories picks several of Music Assistant\'s categories',
 ok('Discover Rows is YAML (each row is a query)', LF.discover && JSON.stringify(LF.discover.selector), '{"object":{}}');
 ok('Fallback speaker stays', !!LF.fallback_player, true);
 
+// HELD UPRIGHT, THE PLAYER UNDER THE PLATE TAKES ITS OWN TOUCHES (2026-12-20, the Kitchen's upright tablet: the volume "swipes the
+// page instead", and no key of the player took a tap): on the Music page held upright (`foot`) this card's plate runs the page's
+// whole height, over the player's, its search row inside the player's foot. The plate lets a finger through; its list and its search
+// row (its children) take theirs.
+(function () {
+  var css = Ctor.CSS;
+  ok('upright Music page: the plate lets touches through to the player under it',
+     css.indexOf(':host([music][foot]) hk-plate{pointer-events:none}') >= 0, true);
+  ok('...its list and its search row still take theirs',
+     css.indexOf(':host([music][foot]) hk-plate > *{pointer-events:auto}') >= 0, true);
+  ok('...and only held upright: beside the player (two columns) the plate is Browse\'s own',
+     /:host\(\[music\]\) hk-plate\{[^}]*pointer-events/.test(css), false);
+})();
+
 print('\n' + (fail ? 'FAILURES: ' + fail : 'ALL ' + pass + ' LIBRARY TESTS PASS'));

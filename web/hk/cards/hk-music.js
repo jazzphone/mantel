@@ -94,6 +94,8 @@
   // card pitch (.cx 72 + the gap 6) and how much of the next card it shows,
   // so it plainly scrolls -- a sliver of one read as a glitch
   var ART_MIN = 120, CX_PITCH = 78, CX_PEEK = 24;
+  // held upright, the search row's room at the player's foot until it is measured (--mu-bar, _upFit)
+  var UP_BAR = 74;
 
   // ------------------------------------------------------------ pure (tests)
   // "Kitchen", "Kitchen and Loft", "Kitchen, Loft and Office"
@@ -327,7 +329,7 @@
     '.mu[up][cols="2"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}',
     '.mu[up] .right{grid-row:1;grid-column:1;--hk-lib-foot:0px;padding-bottom:calc(var(--hk-tabbar-h, 0px) + ' + BAR_GAP + ');box-sizing:border-box}',
     '.mu[up] .left{position:absolute;left:0;right:0;bottom:calc(var(--hk-tabbar-h, 0px) + ' + BAR_GAP + ');margin:0;',
-    '  padding:24px 24px calc(var(--mu-bar, 74px) + 18px);box-sizing:border-box;background:' + M.bg + ';border:' + M.border + ';border-radius:' + M.radius +
+    '  padding:24px 24px calc(var(--mu-bar, ' + UP_BAR + 'px) + 18px);box-sizing:border-box;background:' + M.bg + ';border:' + M.border + ';border-radius:' + M.radius +
       ';box-shadow:var(--hk-look-shadow, 0 6px 18px rgba(0,0,0,0.10))}',
     // A, NOTHING UP NEXT (a station, one song, nothing playing): the cover large on the left, the song and its controls
     // beside it
@@ -543,6 +545,7 @@
         this._ro = new ResizeObserver(function () { self._layout(); });
         this._ro.observe(this);
         if (this._e) { this._ro.observe(this._e.art.parentNode); this._ro.observe(this._e.left); }
+        if (this._routeBtn) this._ro.observe(this._routeBtn);
         this._barSeen = null;
       }
       if (!this._onBar) {
@@ -917,7 +920,9 @@
       var bar = lib.shadowRoot && lib.shadowRoot.querySelector('.bar');
       var bh = bar ? bar.offsetHeight : 0, lh = e.left.offsetHeight;
       if (!bh || !lh) return;
-      var b = bh + 'px', g = Math.max(0, lh - bh + 12) + 'px';
+      // (the plate's height as laid out holds the row's room as it was set, not as it is about to be: what is above the row is the
+      // plate less that -- read with the new row's height, a row that shrank left the gap that much too big, the list ending short)
+      var b = bh + 'px', g = Math.max(0, lh - (parseFloat(this.style.getPropertyValue('--mu-bar')) || UP_BAR) + 12) + 'px';
       if (this.style.getPropertyValue('--mu-bar') !== b) this.style.setProperty('--mu-bar', b);
       if (lib.style.getPropertyValue('--hk-lib-gap') !== g) lib.style.setProperty('--hk-lib-gap', g);
     }
@@ -1575,6 +1580,12 @@
       el.className = 'route chgl';
       el.setAttribute('role', 'button');
       this._routeBtn = el;
+      // BROWSE DRAWING ITS SEARCH ROW LAYS THIS PAGE OUT (2026-12-20, the owner: on the Kitchen's upright tablet the player "sometimes"
+      // drew behind the sections): held upright, the room Browse keeps above the player (_upFit) is measured from that row, and Browse
+      // is made, and draws it, after this page's first layout -- often after the ResizeObserver's first word, and then nothing laid the
+      // page out again until some redraw (1.5 s in a check, up to the host's 15 s look on a quiet tablet), its list running down over
+      // the player meanwhile. This button rides in that row, so its first size is the row's arrival: measured in that frame, before paint.
+      if (this._ro) this._ro.observe(el);
       el.innerHTML = this._routeInner();
       el.addEventListener('click', function (ev) {
         ev.stopPropagation();

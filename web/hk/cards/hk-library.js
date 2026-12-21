@@ -456,6 +456,12 @@
         // page's player (its plate's 24 px inset), and the rest of the player's room (--hk-lib-gap) kept between the list
         // and them, so nothing scrolls under the player
         ':host([music][foot]) [data-hk-role="body"]{order:1}',
+        // ...AND THE PLAYER UNDER THE PLATE TAKES ITS OWN TOUCHES (2026-12-20, the owner: on the Kitchen's upright tablet the
+        // volume "swipes the page instead"): this plate runs the page's whole height, over the player's, and caught every
+        // touch meant for the player -- play / pause, the volume, the cover -- where only the gap above the search row is.
+        // Only the list and the search row are this card's to touch; the rest of the plate lets a finger through.
+        ':host([music][foot]) hk-plate{pointer-events:none}',
+        ':host([music][foot]) hk-plate > *{pointer-events:auto}',
         ':host([music][foot]) .bar{order:2;flex-direction:column;padding:0 24px 24px;margin-top:var(--hk-lib-gap, 0px)}',
         // (set into the player's plate: keys, as its own buttons are -- not the page's raised field, which vanished on it)
         ':host([music][foot]) .srow .search,:host([music][foot]) .srow .route{background:' + window.hkCards.v('key') + ';box-shadow:none;border-color:transparent}',
