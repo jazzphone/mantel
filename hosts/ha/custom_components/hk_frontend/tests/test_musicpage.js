@@ -147,5 +147,40 @@ ok('nothing playing: no calls', U.volumeCalls(null, presets, 0.5).length === 0);
   ok('...the same gap once the plate has shrunk with it', lib.style.getPropertyValue('--hk-lib-gap') === '304px', lib.style.getPropertyValue('--hk-lib-gap'));
 })();
 
+// SEVERAL SPEAKERS PLAYING, HELD UPRIGHT (2026-12-20): the player is this page's own speaker, so "Also Playing" lists only the
+// other music -- none, no list -- and marks how many rows it has (two a line; an odd last one spans; past four it scrolls)
+(function () {
+  var M0 = window.hkMusic, card = new (customElements.get('hk-music-card'))();
+  var st = function (key, title) { return { ctxs: [{ key: key, members: [key] }], members: [key], title: title, artist: 'A', playing: true, state: 'playing' }; };
+  var ss = [];
+  window.hkMusic = { streams: function () { return ss; }, contexts: function () { return []; }, home: function () { return 'lr'; },
+                     label: function (x) { return x.key; } };
+  var house = document.createElement('div'), mu = document.createElement('div');
+  card._e = { house: house, mu: mu };
+  card._up = true; card._artImage = function () {}; card._targetRooms = function () { return ['lr']; }; card._houseFit = function () {};
+  var mine = { key: 'lr' }, rows = function () { return house.children.filter(function (x) { return x.className.indexOf('cx') === 0; }); };
+  ss = [st('lr', 'Mine')];
+  card._drawHouse(mine);
+  ok('upright, only this page\'s music: no list', rows().length === 0 && !mu.hasAttribute('multi'));
+  ss = [st('lr', 'Mine'), st('k', 'Two'), st('o', 'Three'), st('b', 'Four')];
+  card._drawHouse(mine);
+  ok('...other music: listed without this page\'s own, under "Also Playing"',
+     JSON.stringify(rows().map(function (x) { return x.getAttribute('data-ctx'); })) === '["k","o","b"]' && house.children[0].textContent === 'Also Playing',
+     rows().map(function (x) { return x.getAttribute('data-ctx'); }));
+  ok('...the page marked multi, the list its count, an odd count marked', mu.hasAttribute('multi') && house.getAttribute('n') === '3' &&
+     house.hasAttribute('odd') && !house.hasAttribute('more'));
+  ss = ss.concat([st('p', 'Five'), st('q', 'Six')]);
+  card._drawHouse(mine);
+  ok('...past four rows it scrolls ([more])', house.getAttribute('n') === '5' && house.hasAttribute('more'));
+  card._up = false;
+  var EP = document.createElement('div').constructor.prototype, ia = EP.insertAdjacentHTML;
+  EP.insertAdjacentHTML = function () {};             // (the lit card's eq bars: this harness has no HTML parser)
+  card._drawHouse(mine);
+  EP.insertAdjacentHTML = ia;
+  ok('on its side, every stream as before, this page\'s lit, and no multi', rows().length === 6 && rows()[0].className.indexOf(' on') > 0 &&
+     !mu.hasAttribute('multi') && !house.hasAttribute('n'));
+  window.hkMusic = M0;
+})();
+
 print('\n' + (fail ? fail + ' FAILED, ' : 'ALL ') + pass + ' MUSIC PAGE TESTS PASS');
 if (fail) throw new Error(fail + ' failed');

@@ -96,6 +96,8 @@
   var ART_MIN = 120, CX_PITCH = 78, CX_PEEK = 24;
   // held upright, the search row's room at the player's foot until it is measured (--mu-bar, _upFit)
   var UP_BAR = 74;
+  // ...and Also Playing's heading over its rows, the gap under it included ([multi])
+  var UP_HEAD = 26;
 
   // ------------------------------------------------------------ pure (tests)
   // "Kitchen", "Kitchen and Loft", "Kitchen, Loft and Office"
@@ -365,6 +367,19 @@
     '.mu[up][compact][cols="2"] .front > .nx,.mu[up][compact][cols="2"] .front > .upn{display:none}',
     '.mu[up][compact][cols="2"] .front > .hks{grid-column:3;grid-row:1 / 5;align-self:center;margin-top:0;width:300px}',
     '.mu[up][compact] .hks .mvol,.mu[up][compact] .hks [data-act=brw],.mu[up][compact] .hks [data-act=queue]{display:none}',
+    // SEVERAL SPEAKERS PLAYING, HELD UPRIGHT ([multi], 2026-12-20, the owner: on the Kitchen's tablet it "looks poor" -- the house's
+    // rows squeezed to the cover's width over the player, the songs cut to a word, and this page's own song twice): ALSO PLAYING
+    // across the plate's top -- the other music only, each a row of what plays in the house (D: its cover, "Song -- Artist", the
+    // room, its own play / pause; a tap makes it the page's), two a line and two lines at most, then scrolling within itself with
+    // a part of the next showing -- then this page's room over the player (the speaker line, a tap the speakers), then the player
+    '.npl{display:none}',
+    '.mu[up][multi] .npl{display:flex;flex:none;min-width:0;margin:0 2px 12px;font-size:15px;font-weight:600;line-height:20px;opacity:.8}',
+    '.mu[up][multi] .left > .house{width:auto;max-width:none;align-self:stretch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));',
+    '  align-content:start;gap:10px;margin:0 0 22px;max-height:' + (UP_HEAD + 2 * 72 + 10) + 'px}',
+    '.mu[up][multi] .house[more]{max-height:' + (UP_HEAD + 2 * 72 + 2 * 10 + CX_PEEK) + 'px}',
+    '.mu[up][multi] .house[n="1"]{grid-template-columns:minmax(0,1fr)}',
+    '.mu[up][multi] .house[odd] > .cx:last-child{grid-column:1 / -1}',
+    '.mu[up][multi] .house .hl{grid-column:1 / -1;height:' + (UP_HEAD - 10) + 'px;line-height:' + (UP_HEAD - 10) + 'px;margin:0 2px}',
     // UP NEXT'S LIST: as tall as the controls beside it, never taller (contain: size), scrolling within itself, cut clean
     '.upn{display:none;flex-direction:column;min-width:0;min-height:0;contain:size;padding-left:20px;border-left:1px solid ' + window.hkCards.v('line') + '}',
     '.upn .uh{flex:none;padding:0 10px 8px;font-size:19.7px;font-weight:700}',
@@ -701,6 +716,8 @@
             '<div class="pon glass"><hk-icon icon="hk:homepod"></hk-icon><div class="tx"><small></small><b></b></div>' +
               '<button class="chg" data-k="change">Change</button></div>' +
             '<div class="house"></div>' +
+            // (several speakers playing, held upright: this page's room over the player -- [multi])
+            '<div class="npl">' + window.hkNpStrip.lineHtml({ keys: { attr: 'data-k', spk: 'speakers' } }) + '</div>' +
             '<div class="front">' +
               '<div class="artbox"><div class="art"><hk-icon icon="mdi:music"></hk-icon></div></div>' +
               // THE SPEAKER LINE over the song (the owner's mockup 12h, 2026-11-09): where it plays, a tap the speakers --
@@ -733,7 +750,7 @@
                   nx: q('.nx'), nxT: q('.nx .t'), nxTh: q('.nx .th'), right: q('.right'), rooms: q('.rooms'),
                   scrim: q('.scrim'), toast: q('.toast'), spk: q('.ttl .hksl'), line: q('.ttl .hksl'), qbtn: q('.hks [data-act=queue]'),
                   mini: q('.mini'), miniTh: q('.mini .th'), miniB: q('.mini .t b'), miniS: q('.mini .t small'), miniPP: q('.mini .pp path'), grab: q('.grab'),
-                  ul: q('.upn .ul') };
+                  ul: q('.upn .ul'), npl: q('.npl .hksl') };
       if (C.edges) C.edges(this._e.ul);
       if (this._ro) this._ro.observe(this._e.left);
       this._built = true;
@@ -993,6 +1010,7 @@
       e.ponB.setAttribute('data-fit', (c ? c.members : this._targetRooms()).join(','));
       var at = c ? c.members : this._targetRooms(), first = c ? c.key : at[0];
       window.hkNpStrip.line(e.line, at.map(this._nameOf, this), first);
+      window.hkNpStrip.line(e.npl, at.map(this._nameOf, this), first);
       // (Playing On's glyph and the mini bar's Speakers key: that room's speaker, as the line's)
       var sg = (window.hkIcons && window.hkIcons.speaker ? window.hkIcons.speaker(first) : 'hk:homepod');
       [e.pon && e.pon.querySelector('hk-icon'), this._root.querySelector('.mini .rb hk-icon')].forEach(function (x) { if (x && x.getAttribute('icon') !== sg) x.setAttribute('icon', sg); });
@@ -1062,14 +1080,21 @@
       // page's song in rooms its buttons do not reach -- or when what plays
       // is not this page's
       var show = ss.length > 1 || (ss.length === 1 && (!c || ss[0].ctxs.length > 1));
-      var sig = show ? ss.map(function (x) { return x.ctxs.map(function (y) { return y.key; }).join('+') + '|' + x.state + '|' + x.title + '|' + x.image + '|' + x.members.join(','); }).join(';') +
+      // (held upright, the player is this page's own: only the other music is listed -- none, no list)
+      var up = !!this._up, others = ss.filter(function (x) { return !isMine(x); });
+      if (up && !others.length) show = false;
+      var sig = show ? (up ? 'up#' : '') + ss.map(function (x) {
+        return x.ctxs.map(function (y) { return y.key; }).join('+') + '|' + x.state + '|' + x.title + '|' + x.image + '|' + x.members.join(',');
+      }).join(';') +
         '#' + mine + '#' + this._targetRooms().join(',') : '';
       if (sig === this._houseSig) return;
       var el = this._e.house, top = el.scrollTop, was = (this._houseSig || '').split('#')[1];
       this._houseSig = sig;
       el.innerHTML = '';
+      var mu = this._e.mu;
+      if (mu) { if (show && up) mu.setAttribute('multi', ''); else mu.removeAttribute('multi'); }
       if (!show) { this._houseFit(); return; }
-      var hl = document.createElement('div'); hl.className = 'hl'; hl.textContent = 'Playing in the house'; el.appendChild(hl);
+      var hl = document.createElement('div'); hl.className = 'hl'; hl.textContent = up ? 'Also Playing' : 'Playing in the house'; el.appendChild(hl);
       var home = Mu.home(), lit = null;
       var card = function (x, on, idle) {
         var d = document.createElement('div');
@@ -1112,8 +1137,16 @@
         el.appendChild(d);
         if (on) lit = d;
       };
-      if (!c) card(null, true, true);
-      ss.forEach(function (x) { card(x, isMine(x), false); });
+      if (up) {
+        others.forEach(function (x) { card(x, false, false); });
+        el.setAttribute('n', String(others.length));
+        if (others.length > 1 && others.length % 2 === 1) el.setAttribute('odd', ''); else el.removeAttribute('odd');
+        if (others.length > 4) el.setAttribute('more', ''); else el.removeAttribute('more');
+      } else {
+        ['n', 'odd', 'more'].forEach(function (k) { el.removeAttribute(k); });
+        if (!c) card(null, true, true);
+        ss.forEach(function (x) { card(x, isMine(x), false); });
+      }
       this._houseFit();
       // (a redraw keeps where the list was scrolled; a new choice brings its card into view)
       el.scrollTop = top;
@@ -1131,10 +1164,11 @@
       var e = this._e;
       if (!e) return;
       var el = e.house, n = el.children.length;
-      var key = this._cols + '|' + n + '|' + e.nx.hidden + '|' + e.mu.classList.contains('idle');
+      var key = this._cols + '|' + n + '|' + e.nx.hidden + '|' + e.mu.classList.contains('idle') + '|' + !!this._up;
       if (!force && key === this._houseKey) return;
       this._houseKey = key;
-      if (this._cols === 1 || !n) { el.style.maxHeight = ''; return; }
+      // (held upright, two lines and a part of the next: the CSS's own, [multi])
+      if (this._cols === 1 || !n || this._up) { el.style.maxHeight = ''; return; }
       var ab = e.art.parentNode;
       var need = e.front.scrollHeight - ab.offsetHeight + ART_MIN;
       var pon = e.mu.classList.contains('idle') ? 0 : e.pon.offsetHeight + 14;
