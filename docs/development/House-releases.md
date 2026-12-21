@@ -1981,6 +1981,18 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   flake) alone; `full --release` then passed whole.
 - With HK Frontend 1.63.3 below, the house's HK Frontend entry is 1.19 with no `idle` section.
 
+## Hotfix 0.1.172-main.09bd00df (2026-12-20): the Music page held upright
+
+- The owner, on the upright Kitchen tablet: the player sometimes drew behind Browse's sections, the volume slider swiped the
+  page, and several speakers playing at once looked poor; then "Hotfix the house". `17ac2d39`: the page watches its own
+  Plays on button (in Browse's search row, drawn after the page's first layout), so the row arriving lays the player's room
+  out before that frame paints, and the room is the plate less the row's room as it was set; Browse's see-through plate
+  takes no touches in foot mode, so every player key and the volume work (all were dead upright). `09bd00df`: upright,
+  "Also Playing" lists the other speakers two a line above a room line and the player; a row tap hands the player to it.
+- Read the pin first (`43bb794d`; on main since only these two and the record `6ae3746c`), `/root/mantel-hotfix.sh`,
+  healthy in about a minute, disk 42%. `quick` and the 11 music and now-playing browser checks passed (from local disk).
+  The running image serves both fixes.
+
 ## Hotfix 0.1.172-main.43bb794d (2026-12-20): HomeView, no room kept above the page for Safari's bar
 
 - The owner, with photos: "The page is locked now and doesn't move side to side"; then "quite a bit space above the
