@@ -1054,6 +1054,9 @@ def wire(app: web.Application, hub: Hub, token: str, connect_ha: bool) -> None:
     # direct camera sources (docs/phase13/CAMERAS-DIRECT.md phase 3): camera.mantel_* through Mantel's own go2rtc;
     # after Live TV, so its signaling wraps Live TV's wrapper. Without --go2rtc-url (the HA App) nothing is installed
     cameras_direct.register(app, hub, hooks)
+    # a notification's camera shown on paired AirPlay screens (features/airplay_alerts.py)
+    from .features import airplay_alerts
+    airplay_alerts.register(app)
     # the UniFi Protect connector (docs/phase13/CAMERAS-DIRECT.md phase 4): Connections -> UniFi Protect, its cameras
     # into cameras_direct, their events into the notifications, the doorbell's talk (app["direct_talk"]); only where
     # cameras_direct runs (GET /api/protect says so under the HA App)

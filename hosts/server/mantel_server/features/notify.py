@@ -14,6 +14,7 @@ rules (Goes Off When, the Doorbells pop-up, Not Again For, Mute 1 Hour) are the 
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections import deque
 import time
 from typing import Any, Mapping, TYPE_CHECKING
@@ -33,6 +34,7 @@ if TYPE_CHECKING:
 # the ~4500 that followed came in one by one, each ran refresh() over every entity, and the event loop spun at 100 %
 # for minutes: no page, no health answer. py-spy: Notifier.on_change -> refresh -> accessories.members.)
 REWORK_EVERY_S = 2.0
+log = logging.getLogger("mantel.notify")
 
 
 class Followed:
@@ -63,6 +65,7 @@ class Notifier:
         # through ``cache``
         self.vcache: dict[str, State | None] = {}     # machine -> the state it had at the last change
         self.virtual = {"laundry": Followed(NL), "dishwasher": Followed(NDW)}
+        self.first: list[Any] = []          # each notification's payload as it goes off, before its snapshot (airplay_alerts.py)
         self.direct: Any = None             # protect_connector.ProtectConnector: takes(eid) -> bool
         self._reworked = float("-inf")       # when on_change last worked the categories out (REWORK_EVERY_S)
         self._rework_due = False             # first states came since, inside the window: one rework follows
@@ -187,12 +190,21 @@ class Notifier:
         if payload.get("camera") and self.host.can_snap():
             self.host.spawn(self.send(payload, item.get("id"), eid))     # the snapshot first, as HA's
         else:
+            self._first(payload)
             self._out(payload, item.get("id"), eid)
         return payload
+
+    def _first(self, payload: dict[str, Any]) -> None:
+        for fn in self.first:
+            try:
+                fn(payload)
+            except Exception:  # noqa: BLE001 -- a listener's fault never stops a notification
+                log.exception("a notification's first listener")
 
     async def send(self, payload: dict[str, Any], item_id: Any, eid: Any) -> dict[str, Any]:
         """One notification out the one way (HA's async_deliver): the camera's snapshot taken first
         (notify_snaps.py; its id is the payload's ``snap``), then the screens' feed, then the wake."""
+        self._first(payload)
         if payload.get("camera") and payload.get("snap") is None and self.host.can_snap():
             payload["snap"] = await self.host.take_snapshot(str(payload["camera"]))
         self._out(payload, item_id, eid)

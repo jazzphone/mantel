@@ -29,7 +29,7 @@ DEFAULTS = {CONF_STAY: STAY_DEFAULT, CONF_SAVER: SAVER_DEFAULT, CONF_CHIME: True
 
 # one notification's fields
 ITEM_FIELDS = ("entity", "category", "exclude", "pairs", "when", "only", "cooldown", "title", "message", "important", "wake", "stay",
-               "pop", "snap", "camera", "tap", "page", "go", "allday", "tv", "tv_look")
+               "pop", "snap", "camera", "tap", "page", "go", "allday", "tv", "tv_look", "airplay")
 ONLY = ("always", "home", "away", "night")
 COOLDOWNS = (0, 60, 300, 900, 3600)
 # Tap Opens: its sheet (the notification at its top), the live camera, a

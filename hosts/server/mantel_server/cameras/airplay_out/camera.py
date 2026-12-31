@@ -1,6 +1,6 @@
 """A CAMERA ON AN AIRPLAY SCREEN for some seconds (2026-12-31, the owner: "is it possible for mantel to airplay items to
 my HomeViews when a sensor is triggered?"). The test of it: ``hk_tv/camera_on`` (Owner and Admin) shows one camera on
-one or more paired screens at once. No rule or setting starts it yet.
+one or more paired screens at once, and so does a notification that names them (features/airplay_alerts.py).
 
 * The camera is a direct one (cameras_direct.serves); its HLS stream and its short key are the Apple TV app's
   (apps/app_camera_stream.py): the person who asked must be one who may view it, and is asked again on every fetch.

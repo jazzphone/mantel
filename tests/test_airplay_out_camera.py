@@ -109,6 +109,68 @@ async def test_go2rtcs_streams_are_changed_one_at_a_time(rig):  # noqa: F811
     assert most == 1
 
 
+async def test_a_notification_shows_its_camera_on_the_free_screens(rig, monkeypatch):  # noqa: F811
+    from hk_core.house import State
+    from mantel_server.features import airplay_alerts as AA
+    from mantel_server.identity import authz
+    assert authz.NOTIFY_ACTOR == AA.ACTOR
+    r = await rig()
+    await r.cams.put(porch_cam())
+    one = await FakeScreen().start()
+    two = await FakeScreen(psi="5B1D7C30-0A52-4E0B-9E53-0C2F5C1A7D11").start()
+    try:
+        sender, alerts, n = r.app["airplay_sender"], r.app["airplay_alerts"], r.app["features"].notifier
+        monkeypatch.setattr(sender, "_base", lambda: "https://house.example")
+        ws = await r.socket("owner1", "owner")
+        sids = [await _paired(r, ws, one), await _paired(r, ws, two)]
+        assert r.app["authz"].may_view(alerts.principal(), FRONT) is False           # nothing names it yet
+        sensor = "binary_sensor.porch_person"
+        item = {"id": "a1", "entity": sensor, "when": "on", "only": "always", "cooldown": 300, "snap": True,
+                "camera": FRONT, "tap": "camera", "airplay": sids}
+        n.configure({"options": {}, "items": [item]})
+        # music plays on the second screen's speaker: only the first shows it
+        monkeypatch.setattr(alerts, "why_not", lambda sid: "music is playing" if sid == sids[1] else
+                            AA.AirplayAlerts.why_not(alerts, sid))
+        n.deliver(item, State(sensor, "on", {}), sensor)
+        await _until(lambda: alerts.shown)
+        assert set(sender.shows) == {sids[0]} and alerts.shown[0]["left"] == {sids[1]: "music is playing"}
+        # its key opens that camera's stream, signed out, and the actor may view nothing else
+        r.env.m.forget_cookies()
+        path = _address(one).removeprefix("https://house.example")
+        assert (await r.env.m.client.get(path)).status == 200
+        may = r.app["authz"].may_view
+        assert may(alerts.principal(), FRONT) is True and may(alerts.principal(), "camera.doorbell") is False
+        row = [row for row in r.app["audit"].rows() if row["action"] == "camera.airplay.play"][-1]
+        assert AA.ACTOR in str(dict(row))
+        # again while it shows: left alone, not started over
+        show = sender.shows[sids[0]][0]
+        n.deliver(item, State(sensor, "on", {}), sensor)
+        await _until(lambda: len(alerts.shown) == 2)
+        assert sender.shows[sids[0]][0] is show and alerts.shown[1]["left"][sids[0]] == "already showing something"
+        # no notification names a screen any more: its key opens nothing
+        n.configure({"options": {}, "items": [{**item, "airplay": []}]})
+        assert (await r.env.m.client.get(path)).status == 404
+        await ws.close()
+    finally:
+        await sender.close()
+        await one.close()
+        await two.close()
+
+
+async def test_a_screens_own_speaker_says_whether_music_plays(rig, monkeypatch):  # noqa: F811
+    from hk_core.house import State
+    r = await rig()
+    alerts, sender = r.app["airplay_alerts"], r.app["airplay_sender"]
+    monkeypatch.setattr(sender.screens, "get", lambda sid: {"id": sid, "name": "Den HomeView"} if sid == "s1" else None)
+    monkeypatch.setattr(r.app["live_tv_buttons"], "speakers", lambda: {"media_player.den": "Den HomeView"})
+    states = {}
+    monkeypatch.setattr(alerts.host, "house", type("H", (), {"state": staticmethod(states.get)})())
+    assert alerts.why_not("s1") is None and alerts.why_not("s2") == "no longer paired"
+    for state, why in (("playing", "music is playing"), ("paused", "music is playing"), ("idle", None)):
+        states["media_player.den"] = State("media_player.den", state, {})
+        assert alerts.why_not("s1") == why
+
+
 async def test_who_may_and_what_is_refused(rig, monkeypatch):  # noqa: F811
     r = await rig()
     await r.cams.put(porch_cam())

@@ -13,6 +13,7 @@ from typing import Any
 from ..house import House, area_of
 from . import dishwasher as ND, laundry as NL, rules, virtual
 from .accessories import Pins, about, camera_pairs, candidates, describe, kind, name_of, no_pins
+from .airplay import screens as airplay_screens
 from .const import (CONF_CHIME, CONF_DND, CONF_ITEMS, CONF_SAVER, CONF_STAY, CONF_TV, CONF_WAKE, COOLDOWNS, GO_NONE,
                     ITEM_FIELDS, ITEMS_MAX, MESSAGE_MAX, ONLY, PAGE_RE, SAVERS, STAYS, TAPS, TITLE_MAX, TV_DEFAULT, TV_LOOKS)
 from .dnd import DND_MAX, hhmm, notify_dnd
@@ -211,6 +212,13 @@ def _when(v: Any) -> str:
     return v
 
 
+def _airplay(v: Any) -> list[str]:
+    got = airplay_screens(v)
+    if got is None:
+        raise Bad("choice")
+    return got
+
+
 def _dnd(v: Any) -> dict[str, Any]:
     if not isinstance(v, dict) or set(v) - {"schedule", "from", "to", "while"}:
         raise Bad("unknown")
@@ -272,6 +280,8 @@ FIELDS = {
     # Apple TV (phase 31): this notification on the TVs, and its own look (None: the Apple TV page's)
     "tv": _bool,
     "tv_look": lambda v: None if v in (None, "", "auto") else _in(TV_LOOKS)(v),
+    # the AirPlay screens that show its camera (airplay.py)
+    "airplay": _airplay,
 }
 
 

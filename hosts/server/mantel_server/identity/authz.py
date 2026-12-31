@@ -125,6 +125,17 @@ def live_tv_button_grants(cameras: tuple[str, ...]) -> tuple[Grant, ...]:
                     note=LINKED_TV_NOTE) for c in cameras))
 
 
+# A NOTIFICATION'S CAMERA ON AIRPLAY SCREENS (features/airplay_alerts.py): its own Service actor may view, live, exactly
+# the cameras of the notifications that name a screen, and nothing else.
+NOTIFY_ACTOR = "mantel:notifications"    # airplay_alerts.ACTOR, spelled out here (a test pins the two equal)
+NOTIFY_NOTE = "a notification's camera on AirPlay screens (Settings -> Notifications)"
+
+
+def notify_grants(cameras: tuple[str, ...], action: str = "view") -> tuple[Grant, ...]:
+    return tuple(Grant(effect="allow", actions=(action,), resource_kind="entity", resource=c, users={NOTIFY_ACTOR},
+                       note=NOTIFY_NOTE) for c in cameras)
+
+
 def live_tv_button_live(cameras: tuple[str, ...]) -> tuple[Grant, ...]:
     return tuple(Grant(effect="allow", actions=("control.sensitive",), resource_kind="entity", resource=c,
                        users={LINKED_TV_ACTOR}, note=LINKED_TV_NOTE + " (live view only)") for c in cameras)
@@ -284,12 +295,14 @@ class Authz:
         # (a timer turned on in Which Timers belongs to no room, and every tablet shows its last minute, as a quick timer's)
         timers = getattr(self.app.get("timers"), "turned_on", None) or ()
         tv = self.tv_button_cameras()
-        key = (tuple(sorted(timers)), tv)
+        shown = self.notify_cameras()
+        key = (tuple(sorted(timers)), tv, shown)
         cached = self._derived.get(subject.door)
         if cached is not None and cached[0] is base and cached[2] == key:
             return cached[1]
         extra = tuple(Grant(effect="allow", actions=frozenset({"view", "control"}), resource_kind="entity", resource=e, roles=frozenset({"wall_tablet"})) for e in key[0])
-        got = replace(base, grants=tuple(base.grants) + HOUSE_GRANTS + extra + live_tv_button_grants(tv))
+        got = replace(base, grants=tuple(base.grants) + HOUSE_GRANTS + extra + live_tv_button_grants(tv)
+                      + notify_grants(shown))
         self._derived[subject.door] = (base, got, key)
         return got
 
@@ -316,6 +329,11 @@ class Authz:
         got = getattr(self.app.get("live_tv_buttons"), "cameras", None)
         return got if isinstance(got, tuple) else ()
 
+    def notify_cameras(self) -> tuple[str, ...]:
+        """The cameras a notification may show on an AirPlay screen (airplay_alerts ``cameras``), read as it is."""
+        got = getattr(self.app.get("airplay_alerts"), "cameras", None)
+        return got if isinstance(got, tuple) else ()
+
     def doorbell_policy(self, subject: Subject) -> Policy:
         """The house policy plus DOORBELL_GRANTS, and live view of the Live TV TVs' channels for the linked actor.
         Used ONLY for camera live view and talk-back."""
@@ -323,7 +341,8 @@ class Authz:
         cached = getattr(self, "_doorbell_cache", None)
         if cached is not None and cached[0] is base:
             return cached[1]
-        got = replace(base, grants=tuple(base.grants) + DOORBELL_GRANTS + live_tv_button_live(self.tv_button_cameras()))
+        got = replace(base, grants=tuple(base.grants) + DOORBELL_GRANTS + live_tv_button_live(self.tv_button_cameras())
+                      + notify_grants(self.notify_cameras(), "control.sensitive"))
         self._doorbell_cache = (base, got)
         return got
 

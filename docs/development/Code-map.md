@@ -335,6 +335,7 @@ Mantel's pages and the code both hosts share: HK's cards, modules, panels and th
 - **web/shim/settings/**
   - `about.js` — settings/about.js -- Mantel Settings, About
   - `access.js` — settings/access.js -- Mantel Settings, the Access component
+  - `airplay-alerts.js` — settings/airplay-alerts.js -- a notification's camera, live on AirPlay screens (features/airplay_alerts.py).
   - `alerts.js` — settings/alerts.js -- Mantel Settings, Alerts (alerts/api.py; docs/phase14/SYSTEM-ALERTS.md "Mantel Settings → Alerts")
   - `appletv.js` — settings/appletv.js -- Notifications on the Apple TVs (docs/phase31/PLAN.md "In Settings"; features/tv_alerts.py).
   - `assistants.js` — settings/assistants.js -- Mantel Settings, Advanced → Assistants (MCP)
@@ -425,6 +426,7 @@ The decisions both hosts make the same way (Rule 2), in Python.
   - `warm.py` — KEEP PLAYLISTS READY
 - **hk_core/notifications/**
   - `accessories.py` — WHAT A NOTIFICATION WATCHES, found in the house
+  - `airplay.py` — A NOTIFICATION'S CAMERA ON AIRPLAY SCREENS (2026-12-31, the owner
   - `banner.py` — WHAT GOES TO THE SCREENS, and when.
   - `calendars.py` — CALENDARS
   - `const.py` — Notifications' constants
@@ -585,6 +587,7 @@ Mantel Server.
   - `person_picture.py` — Home Assistant person portraits on Mantel's origin, behind the person's view grant.
 - **hosts/server/mantel_server/features/**
   - `actor.py` — Who a feature acts as and what it talks to
+  - `airplay_alerts.py` — A NOTIFICATION'S CAMERA ON AIRPLAY SCREENS (hk_core/notifications/airplay.py decides), Mantel's side.
   - `airplay_groups.py` — AirPlay Groups on Mantel's Connections screen
   - `auto.py` — FEATURES ON BY DEFAULT (docs/phase16/FEATURES-ON-BY-DEFAULT.md "The runner").
   - `dishwasher.py` — The Dishwasher

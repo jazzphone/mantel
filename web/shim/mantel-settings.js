@@ -28,6 +28,7 @@ import { pRoles } from './settings/roles.js';
 import { pFiles, photoTools } from './settings/files.js';
 import { pBackups } from './settings/backups.js';
 import { pAlerts } from './settings/alerts.js';
+import { drawItemAirPlay } from './settings/airplay-alerts.js';
 import { drawItemTv, drawNotifyTv, pAppleTv, SECTION as APPLE_TV } from './settings/appletv.js';
 import { pTimeline } from './settings/timeline.js';
 import { pService } from './settings/service.js';
@@ -203,7 +204,7 @@ export const host = {
       c.appendChild(K().group({ header: 'Direct Cameras', footer: 'RTSP cameras Mantel plays itself, without Home Assistant in the middle.' },
         [K().nav({ tile: ['mdi:cctv', C.teal], label: 'Direct Cameras', href: '#/' + ROUTE + '/cameras', fk: 'mx:page-cameras' })]));
     }
-    if (where === 'notify-item' && manages()) drawItemTv(c, ctx || {});
+    if (where === 'notify-item' && manages()) { drawItemAirPlay(c, ctx || {}); drawItemTv(c, ctx || {}); }
   },
   search() {
     if (!me) return [];
