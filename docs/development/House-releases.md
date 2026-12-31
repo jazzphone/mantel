@@ -1992,7 +1992,10 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   the show ended by itself at 30 s. Where the time went, from the log (seconds after the ask): taken by the screen 0.3,
   its first fetch 1.2, the playlist answered 3.5 (go2rtc opening the camera), the first segment 6.1, the first segments
   with a whole picture 9.2 and 10.2. The camera's key frames look to be about 4 s apart, and the stream is copied, so each
-  step waits for the next one. Two screens at once: not run yet.
+  step waits for the next one.
+- Run again on two HomeViews at once: both took it within 0.33 s, each read its own playlist of the one stream (143 and 134
+  requests), and both ended at 30 s. The second whole segments reached them 8.2 and 9.9 s after the ask, so the two start
+  up to a couple of seconds apart: nothing keeps them in step.
 
 ## Hotfix 0.1.172-main.09bd00df (2026-12-20): the Music page held upright
 
