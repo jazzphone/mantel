@@ -175,6 +175,7 @@
   "web/shim/settings/about.js",
   "web/shim/settings/access.js",
   "web/shim/settings/alerts.js",
+  "web/shim/settings/airplay-alerts.js",
   "web/shim/settings/appletv.js",
   "web/shim/settings/assistants.js",
   "web/shim/settings/audit.js",
