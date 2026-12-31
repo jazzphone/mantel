@@ -1981,6 +1981,18 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   flake) alone; `full --release` then passed whole.
 - With HK Frontend 1.63.3 below, the house's HK Frontend entry is 1.19 with no `idle` section.
 
+## Hotfix 0.1.172-main.3a8e069c5 (2026-12-31): the camera's quick stream, kept ready
+
+- The owner, of the 10 s below: "speed it up!", then "Go ahead" to the update and a run on two HomeViews. `3a8e069c`: a
+  camera on a screen plays its quick stream (a key frame every half second, `cameras/camera_ready.py`), and
+  `hk_tv/camera_ready` (Owner and Admin, audited) keeps it running for a set time. No rule starts either yet.
+- Read the pin first (`7c4434f07`; on main since only this and two records), `/root/mantel-hotfix.sh`, healthy in about
+  30 s, both components linked. `quick` passed (from local disk).
+- Measured on the house's go2rtc with a player like a HomeView's, seconds to a whole picture: nothing kept 4.3 to 8.3, the
+  copied stream kept 3.1 to 3.6, the quick one kept 0.05 to 0.5. Kept ready it costs about a quarter of a core (VAAPI).
+- Run on two HomeViews at once for 30 s ("Holy cow that was quick"): each had its first whole picture 0.9 and 1.2 s after the
+  ask (8.2 and 9.9 to the same point before), and both ended by themselves.
+
 ## Hotfix 0.1.172-main.7c4434f07 (2026-12-31): a camera on a HomeView, the test
 
 - The owner asked whether a sensor could AirPlay a camera to the HomeViews, then "Build the test". `7c4434f0`:
