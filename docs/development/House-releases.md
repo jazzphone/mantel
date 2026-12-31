@@ -1981,6 +1981,15 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   flake) alone; `full --release` then passed whole.
 - With HK Frontend 1.63.3 below, the house's HK Frontend entry is 1.19 with no `idle` section.
 
+## Hotfix 0.1.172-main.841b572aa (2026-12-31): a camera pulled only while a screen shows it
+
+- The owner: "Go ahead" to the update and a run. `841b572a`: `hk_tv/camera_ready` gone, the quick stream started when a
+  screen asks, and go2rtc's streams changed one at a time.
+- Read the pin first (`3a8e069c5`; on main since only this and its record), `/root/mantel-hotfix.sh`, healthy in about 30 s,
+  both components linked. `quick` passed (from local disk).
+- Run on two HomeViews at once for 30 s, nothing running before: both had their first whole picture 4.7 s after the ask
+  (8.2 and 9.9 with the copied stream, 0.9 and 1.2 kept ready), and both ended by themselves.
+
 ## Hotfix 0.1.172-main.3a8e069c5 (2026-12-31): the camera's quick stream, kept ready
 
 - The owner, of the 10 s below: "speed it up!", then "Go ahead" to the update and a run on two HomeViews. `3a8e069c`: a
@@ -1997,7 +2006,7 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   7.7 s to a whole picture (14 starts, median 4.4), most of it the wait for the camera's own first key frame.
 - Timing that restarted the house's go2rtc once (15:10 EST, back in seconds): the test changed its streams from two threads
   at once, and go2rtc 1.9.9 ends on that ("fatal error: concurrent map writes"). Mantel could have done the same, so on main
-  it changes them one at a time (`live_tv.streams_lock`). Not on the house yet.
+  it changes them one at a time (`live_tv.streams_lock`): the hotfix above.
 
 ## Hotfix 0.1.172-main.7c4434f07 (2026-12-31): a camera on a HomeView, the test
 
