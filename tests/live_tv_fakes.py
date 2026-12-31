@@ -54,6 +54,7 @@ class FakeGo2rtc:
         app.router.add_get("/api/frame.jpeg", self.frame)
         app.router.add_get("/api/stream.m3u8", self.hls_master)
         app.router.add_get("/api/hls/playlist.m3u8", self.hls_playlist)
+        app.router.add_get("/api/stream.mp4", self.mp4)
         return app
 
     async def hls_master(self, request: web.Request) -> web.Response:
@@ -63,6 +64,24 @@ class FakeGo2rtc:
         self.hls_sessions = getattr(self, "hls_sessions", 0) + 1
         return web.Response(text=f"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=192000\nhls/playlist.m3u8?id=hls{self.hls_sessions}\n",
                             content_type="application/vnd.apple.mpegurl")
+
+    async def mp4(self, request: web.Request) -> web.StreamResponse:
+        """A stream as one endless MP4 (camera_ready.py watches it); one whose source holds a word of ``silent`` ends
+        with nothing."""
+        src = self.streams.get(request.query.get("src", ""))
+        if src is None:
+            return web.Response(status=404)
+        r = web.StreamResponse()
+        await r.prepare(request)
+        if any(w in src for w in self.silent):
+            return r
+        self.watching = getattr(self, "watching", 0) + 1
+        try:
+            while True:
+                await r.write(b"moof")
+                await asyncio.sleep(0.01)
+        finally:
+            self.watching -= 1
 
     async def hls_playlist(self, request: web.Request) -> web.Response:
         return web.Response(text="#EXTM3U\n#EXT-X-TARGETDURATION:1\n", content_type="application/vnd.apple.mpegurl")

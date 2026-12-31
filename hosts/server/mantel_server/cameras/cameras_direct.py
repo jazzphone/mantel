@@ -111,6 +111,7 @@ from .. import connections as C
 from ..connectors import Ctx, Forbidden, Hooks, Route, read_routes, resolve, split_quality
 from ..identity.guards import guard
 from . import image_work
+from .camera_ready import QUICK_TAIL, Ready, quick_source
 from .live_tv import (
     CANDIDATE, CONFIG, ICE_SERVERS, MAX_SDP, OFFER, Go2rtc, Go2rtcError, LocalEntities, go2rtc_api_url, hls_source,
     relay_go2rtc,
@@ -367,6 +368,7 @@ class DirectCameras:
         self._tasks: set[asyncio.Task] = set()
         self.error: str | None = None
         self.log: list[dict[str, Any]] = []
+        self.ready = Ready(self)                             # the quick streams kept ready (camera_ready.py)
 
     # -- the registry (phase 4's and phase 6's API) -----------------------------------------------------
     def _store(self) -> Any:
@@ -712,22 +714,24 @@ class DirectCameras:
         return None
 
     # -- HLS: the Apple TV's player (phase 40 B3) ---------------------------------------------------------------
-    async def hls_stream(self, entity_id: str, quality: str) -> str:
+    async def hls_stream(self, entity_id: str, quality: str, quick: bool = False) -> str:
         """The camera's HLS stream in go2rtc, for a player that fetches it under a key (apps/app_camera_stream.py,
         which asked ``may_view`` first): its ``quality`` stream set up as an offer does, an HLS stream read from it
         (live_tv.hls_source), both registered with the /go2rtc/ gate as ``entity_id``'s and held a while for the
-        first fetch. Its name; ConnectionError when the camera is not a direct one or go2rtc can't."""
+        first fetch. Its name; ConnectionError when the camera is not a direct one or go2rtc can't. ``quick``: the
+        stream encoded to start at once (camera_ready.py), for a camera put on a screen."""
         src = self.serves(entity_id)
         if src is None:
             raise ConnectionError("not a direct camera")
         name = stream_name(src.slug, quality)
-        hname = name + HLS_TAIL
+        tail = QUICK_TAIL if quick else HLS_TAIL
+        hname = name + tail
         try:
             name = await self._ensure(src, quality, entity_id)
-            hname = name + HLS_TAIL
+            hname = name + tail
             if hname not in self.streams:
                 self._cancel_stop(hname)
-                await self.go2rtc.put_stream(hname, hls_source(name))
+                await self.go2rtc.put_stream(hname, quick_source(name, self.ready.hardware()) if quick else hls_source(name))
                 self.streams[hname] = src.slug
             self._proxy_gate(hname, True, entity_id)
         except (aiohttp.ClientError, asyncio.TimeoutError, Go2rtcError) as exc:
@@ -746,7 +750,7 @@ class DirectCameras:
         for ``screen_hold`` more seconds; both go ``stop_grace`` after the last hold runs out. Any other name: nothing."""
         if not stream.endswith(HLS_TAIL) or stream not in self.streams:
             return
-        base = stream[: -len(HLS_TAIL)]
+        base = stream.removesuffix(QUICK_TAIL).removesuffix(HLS_TAIL)
         now, hold = self.monotonic(), self.cam_hooks.screen_hold
         for n in (stream, base) if base in self.streams else (stream,):
             self.holds[n] = max(now + hold, self.holds.get(n, now))

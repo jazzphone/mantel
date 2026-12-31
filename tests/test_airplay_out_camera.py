@@ -9,7 +9,7 @@ from airplay_fakes import FakeScreen
 from test_airplay_out_routes import _paired
 from test_cameras_direct import porch_cam, rig  # noqa: F401 -- the fixture
 
-FRONT, HLS = "camera.mantel_front", "mantel_cam_front_high_hls"
+FRONT, HLS = "camera.mantel_front", "mantel_cam_front_high_quick_hls"
 
 
 def _address(screen: FakeScreen) -> str:
@@ -63,6 +63,35 @@ async def test_one_camera_on_two_screens_at_once_and_it_ends_by_itself(rig, monk
     finally:
         await one.close()
         await two.close()
+
+
+async def test_a_camera_kept_ready_is_watched_until_its_time_is_up(rig):  # noqa: F811
+    r = await rig()
+    await r.cams.put(porch_cam())
+    ready, fake = r.cams.ready, r.go2rtc
+    ready.retry = (0.01,)
+    r.app["live_tv"].hardware = "vaapi"
+    fake.silent = {"vaapi"}                                 # a GPU that gives nothing: the CPU takes over
+    ws = await r.socket("owner1", "owner")
+    ask = {"type": "hk_tv/camera_ready", "entity_id": FRONT, "minutes": 10}
+    assert (await r.ask(ws, 41, ask))["result"] == {"camera": FRONT, "minutes": 10}
+    await _until(lambda: getattr(fake, "watching", 0) == 1 and r.cams._held(HLS) > 0)
+    assert ready.no_gpu and [("vaapi" in s) for n, s in fake.patched if n == HLS] == [True, False]
+    assert "-force_key_frames#raw=expr:gte(t,n_forced*0.5)" in fake.streams[HLS]
+    assert r.cams._held("mantel_cam_front_high") > 0, "the camera's own stream is held with it"
+    task = ready.kept[FRONT][0]
+    # asked again: the same watcher, a new end; 0 ends it
+    await r.ask(ws, 42, {**ask, "minutes": 1})
+    assert ready.kept[FRONT][0] is task and ready.left(FRONT) <= 60
+    await r.ask(ws, 43, {**ask, "minutes": 0})
+    await _until(lambda: fake.watching == 0)
+    assert not ready.kept and task.done()
+    for minutes in (-1, 99999, "5", True):
+        assert (await r.ask(ws, 44, {**ask, "minutes": minutes}))["result"]["error"] == "not_found"
+    kid = await r.socket("kid1", "child")
+    assert "error" in await r.ask(kid, 45, ask) and not ready.kept
+    await kid.close()
+    await ws.close()
 
 
 async def test_who_may_and_what_is_refused(rig, monkeypatch):  # noqa: F811
