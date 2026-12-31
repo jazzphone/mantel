@@ -1981,6 +1981,19 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   flake) alone; `full --release` then passed whole.
 - With HK Frontend 1.63.3 below, the house's HK Frontend entry is 1.19 with no `idle` section.
 
+## Hotfix 0.1.172-main.7c4434f07 (2026-12-31): a camera on a HomeView, the test
+
+- The owner asked whether a sensor could AirPlay a camera to the HomeViews, then "Build the test". `7c4434f0`:
+  `hk_tv/camera_on` (Owner and Admin, audited) shows one direct camera on one or more paired screens for some seconds
+  (`cameras/airplay_out/camera.py`). Nothing starts it by itself.
+- Read the pin first (`09bd00df`; on main since only this and that hotfix's record), `/root/mantel-hotfix.sh`, healthy in
+  under a minute, Mantel Link and HK Frontend linked, disk 45%. `quick` passed (from local disk).
+- Run once, the Front Door on a HomeView for 30 s: the picture showed ("It worked!"), about 10 s after AirPlay started, and
+  the show ended by itself at 30 s. Where the time went, from the log (seconds after the ask): taken by the screen 0.3,
+  its first fetch 1.2, the playlist answered 3.5 (go2rtc opening the camera), the first segment 6.1, the first segments
+  with a whole picture 9.2 and 10.2. The camera's key frames look to be about 4 s apart, and the stream is copied, so each
+  step waits for the next one. Two screens at once: not run yet.
+
 ## Hotfix 0.1.172-main.09bd00df (2026-12-20): the Music page held upright
 
 - The owner, on the upright Kitchen tablet: the player sometimes drew behind Browse's sections, the volume slider swiped the
