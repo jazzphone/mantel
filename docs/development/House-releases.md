@@ -1992,6 +1992,12 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   copied stream kept 3.1 to 3.6, the quick one kept 0.05 to 0.5. Kept ready it costs about a quarter of a core (VAAPI).
 - Run on two HomeViews at once for 30 s ("Holy cow that was quick"): each had its first whole picture 0.9 and 1.2 s after the
   ask (8.2 and 9.9 to the same point before), and both ended by themselves.
+- The owner then said no to a stream kept running ("I don't like the idea of pulling camera streams 24x7"): turned off on the
+  house the same day, and `hk_tv/camera_ready` is gone from main. The quick stream started only when a screen asks: 1.9 to
+  7.7 s to a whole picture (14 starts, median 4.4), most of it the wait for the camera's own first key frame.
+- Timing that restarted the house's go2rtc once (15:10 EST, back in seconds): the test changed its streams from two threads
+  at once, and go2rtc 1.9.9 ends on that ("fatal error: concurrent map writes"). Mantel could have done the same, so on main
+  it changes them one at a time (`live_tv.streams_lock`). Not on the house yet.
 
 ## Hotfix 0.1.172-main.7c4434f07 (2026-12-31): a camera on a HomeView, the test
 

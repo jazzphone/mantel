@@ -58,7 +58,6 @@ READS_BY_TYPE: dict[str, Read] = {
     "hk_tv/play_on": Read("feature:live_tv", False, "plays a channel on a paired AirPlay screen (audited)"),
     "hk_tv/play_off": Read("feature:live_tv", False, "stops what a paired AirPlay screen plays (audited)"),
     "hk_tv/camera_on": Read("admin", False, "shows a camera on paired AirPlay screens for some seconds (audited)"),
-    "hk_tv/camera_ready": Read("admin", False, "keeps a camera's stream running for some minutes, for a screen (audited)"),
     "hk_tv/screens/manage": Read("admin", False, SETTINGS), "hk_tv/screen_pair": Read("admin", False, SETTINGS),
     "hk_tv/screen_remove": Read("admin", False, SETTINGS), "hk_tv/screen_rename": Read("admin", False, SETTINGS),
     "mantel/energy/plan": Read("feature:energy", True), "mantel/live_tv/guide": Read("feature:live_tv", True),

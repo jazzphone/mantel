@@ -111,7 +111,7 @@ from .. import connections as C
 from ..connectors import Ctx, Forbidden, Hooks, Route, read_routes, resolve, split_quality
 from ..identity.guards import guard
 from . import image_work
-from .camera_ready import QUICK_TAIL, Ready, quick_source
+from .camera_quick import QUICK_TAIL, hardware, quick_source
 from .live_tv import (
     CANDIDATE, CONFIG, ICE_SERVERS, MAX_SDP, OFFER, Go2rtc, Go2rtcError, LocalEntities, go2rtc_api_url, hls_source,
     relay_go2rtc,
@@ -368,7 +368,6 @@ class DirectCameras:
         self._tasks: set[asyncio.Task] = set()
         self.error: str | None = None
         self.log: list[dict[str, Any]] = []
-        self.ready = Ready(self)                             # the quick streams kept ready (camera_ready.py)
 
     # -- the registry (phase 4's and phase 6's API) -----------------------------------------------------
     def _store(self) -> Any:
@@ -719,7 +718,7 @@ class DirectCameras:
         which asked ``may_view`` first): its ``quality`` stream set up as an offer does, an HLS stream read from it
         (live_tv.hls_source), both registered with the /go2rtc/ gate as ``entity_id``'s and held a while for the
         first fetch. Its name; ConnectionError when the camera is not a direct one or go2rtc can't. ``quick``: the
-        stream encoded to start at once (camera_ready.py), for a camera put on a screen."""
+        stream encoded to start sooner (camera_quick.py), for a camera put on a screen."""
         src = self.serves(entity_id)
         if src is None:
             raise ConnectionError("not a direct camera")
@@ -731,7 +730,7 @@ class DirectCameras:
             hname = name + tail
             if hname not in self.streams:
                 self._cancel_stop(hname)
-                await self.go2rtc.put_stream(hname, quick_source(name, self.ready.hardware()) if quick else hls_source(name))
+                await self.go2rtc.put_stream(hname, quick_source(name, hardware(self.app)) if quick else hls_source(name))
                 self.streams[hname] = src.slug
             self._proxy_gate(hname, True, entity_id)
         except (aiohttp.ClientError, asyncio.TimeoutError, Go2rtcError) as exc:

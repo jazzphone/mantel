@@ -67,6 +67,7 @@ import logging
 import re
 import secrets
 import time
+import weakref
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Awaitable, Callable, Mapping
@@ -225,6 +226,17 @@ class Go2rtcError(Exception):
         self.status, self.detail = status, detail
 
 
+_STREAMS_LOCKS: "weakref.WeakKeyDictionary[Any, asyncio.Lock]" = weakref.WeakKeyDictionary()
+
+
+def streams_lock() -> asyncio.Lock:
+    """ONE CHANGE OF go2rtc'S STREAMS AT A TIME, whoever asks (Live TV, the cameras: one lock an event loop). go2rtc 1.9.9
+    keeps them in a map its API writes with no lock of its own: two at once ended it on the house ("fatal error: concurrent
+    map writes", 2026-12-31), and every picture with it until it was back."""
+    loop = asyncio.get_running_loop()
+    return _STREAMS_LOCKS.setdefault(loop, asyncio.Lock())
+
+
 class Go2rtc:
     """go2rtc's HTTP and WebSocket API on the backend network (no login: compose publishes no port)."""
 
@@ -249,7 +261,7 @@ class Go2rtc:
     async def put_stream(self, name: str, src: str) -> None:
         """PATCH: the stream in go2rtc's memory only (PUT would also write go2rtc.yaml, which is read-only)."""
         self.calls.append(("PATCH", name))
-        async with self.session().patch(f"{self.base}/api/streams", params={"name": name, "src": src},
+        async with streams_lock(), self.session().patch(f"{self.base}/api/streams", params={"name": name, "src": src},
                                         timeout=aiohttp.ClientTimeout(total=10)) as r:
             if r.status >= 300:
                 raise Go2rtcError(f"go2rtc refused the stream ({r.status})")
@@ -259,14 +271,14 @@ class Go2rtc:
         stream is gone either way; a failure to reach go2rtc is only logged (the tick tries again)."""
         self.calls.append(("DELETE", name))
         try:
-            async with self.session().delete(f"{self.base}/api/streams", params={"src": name},
+            async with streams_lock(), self.session().delete(f"{self.base}/api/streams", params={"src": name},
                                              timeout=aiohttp.ClientTimeout(total=10)) as r:
                 await r.read()
         except (aiohttp.ClientError, asyncio.TimeoutError) as exc:
             log.info("go2rtc: %s not removed yet (%s)", name, type(exc).__name__)
 
     async def streams(self) -> dict[str, Any]:
-        async with self.session().get(f"{self.base}/api/streams", timeout=aiohttp.ClientTimeout(total=10)) as r:
+        async with streams_lock(), self.session().get(f"{self.base}/api/streams", timeout=aiohttp.ClientTimeout(total=10)) as r:
             if r.status >= 300:
                 raise Go2rtcError(f"go2rtc streams ({r.status})")
             got = await r.json(content_type=None)

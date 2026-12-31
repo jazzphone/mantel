@@ -550,7 +550,7 @@ Mantel Server.
   - `app_watch.py` — THE APP'S WATCH TAB (the iPhone app's CarPlay page on a HomeView, 2026-11-29, the owner
   - `tablet_app.py` — Mantel for Android, managed from Mantel Settings on the home network (docs/phase26/ANDROID-APP.md "Managing a tablet").
 - **hosts/server/mantel_server/cameras/**
-  - `camera_ready.py` — A CAMERA'S QUICK STREAM, KEPT READY (2026-12-31, the owner, of a camera AirPlayed to a HomeView
+  - `camera_quick.py` — A CAMERA'S QUICK STREAM, for a camera put on a screen (2026-12-31, the owner, of a camera AirPlayed to a HomeView
   - `camera_setup.py` — RTSP CAMERAS
   - `cameras_direct.py` — DIRECT CAMERA SOURCES (docs/phase13/CAMERAS-DIRECT.md "The design -> Camera sources", phase 3).
   - `cutout.py` — TIME BEHIND

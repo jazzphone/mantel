@@ -65,33 +65,48 @@ async def test_one_camera_on_two_screens_at_once_and_it_ends_by_itself(rig, monk
         await two.close()
 
 
-async def test_a_camera_kept_ready_is_watched_until_its_time_is_up(rig):  # noqa: F811
+async def test_the_quick_stream_is_the_cameras_only_while_shown(rig):  # noqa: F811
     r = await rig()
     await r.cams.put(porch_cam())
-    ready, fake = r.cams.ready, r.go2rtc
-    ready.retry = (0.01,)
     r.app["live_tv"].hardware = "vaapi"
-    fake.silent = {"vaapi"}                                 # a GPU that gives nothing: the CPU takes over
-    ws = await r.socket("owner1", "owner")
-    ask = {"type": "hk_tv/camera_ready", "entity_id": FRONT, "minutes": 10}
-    assert (await r.ask(ws, 41, ask))["result"] == {"camera": FRONT, "minutes": 10}
-    await _until(lambda: getattr(fake, "watching", 0) == 1 and r.cams._held(HLS) > 0)
-    assert ready.no_gpu and [("vaapi" in s) for n, s in fake.patched if n == HLS] == [True, False]
-    assert "-force_key_frames#raw=expr:gte(t,n_forced*0.5)" in fake.streams[HLS]
-    assert r.cams._held("mantel_cam_front_high") > 0, "the camera's own stream is held with it"
-    task = ready.kept[FRONT][0]
-    # asked again: the same watcher, a new end; 0 ends it
-    await r.ask(ws, 42, {**ask, "minutes": 1})
-    assert ready.kept[FRONT][0] is task and ready.left(FRONT) <= 60
-    await r.ask(ws, 43, {**ask, "minutes": 0})
-    await _until(lambda: fake.watching == 0)
-    assert not ready.kept and task.done()
-    for minutes in (-1, 99999, "5", True):
-        assert (await r.ask(ws, 44, {**ask, "minutes": minutes}))["result"]["error"] == "not_found"
-    kid = await r.socket("kid1", "child")
-    assert "error" in await r.ask(kid, 45, ask) and not ready.kept
-    await kid.close()
-    await ws.close()
+    assert await r.cams.hls_stream(FRONT, "high", quick=True) == HLS
+    src = r.go2rtc.streams[HLS]
+    assert src.startswith("ffmpeg:mantel_cam_front_high#video=h264#hardware=vaapi#width=1280")
+    assert "#raw=-force_key_frames#raw=expr:gte(t,n_forced*0.5)" in src
+    assert r.cams._held(HLS) > 0 and r.cams._held("mantel_cam_front_high") > 0      # held with the stream it reads
+    # nobody fetches it: both go, and the camera is let go
+    r.cams.holds.clear()
+    for name in (HLS, "mantel_cam_front_high"):
+        r.cams._schedule_stop(name, 0)
+    await _until(lambda: not r.go2rtc.streams)
+
+
+async def test_go2rtcs_streams_are_changed_one_at_a_time(rig):  # noqa: F811
+    r = await rig()
+    now, most, patch = 0, 0, r.cams.go2rtc.session().patch
+
+    def slow(*a, **k):
+        from contextlib import asynccontextmanager
+
+        @asynccontextmanager
+        async def ctx():
+            nonlocal now, most
+            now += 1
+            most = max(most, now)
+            try:
+                async with patch(*a, **k) as got:
+                    await asyncio.sleep(0.005)
+                    yield got
+            finally:
+                now -= 1
+        return ctx()
+
+    class Session:
+        def __init__(self): self.patch = slow
+    r.cams.go2rtc.session = r.app["live_tv"].go2rtc.session = Session
+    await asyncio.gather(*(g.put_stream(f"mantel_x{i}", "ffmpeg:x") for i in range(4)
+                           for g in (r.cams.go2rtc, r.app["live_tv"].go2rtc)))
+    assert most == 1
 
 
 async def test_who_may_and_what_is_refused(rig, monkeypatch):  # noqa: F811

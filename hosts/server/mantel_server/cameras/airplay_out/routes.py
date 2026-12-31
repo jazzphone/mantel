@@ -10,7 +10,7 @@ iPhone app ask it.
 * The socket (HK's pages): ``hk_tv/screens`` (the screens a person may send to, and what each plays),
   ``hk_tv/play_on`` / ``hk_tv/play_off``; HK Settings' AirPlay Screens, Owner and Admin: ``hk_tv/screens/manage``
   (the paired ones with their addresses, and those on the network), ``hk_tv/camera_on`` (a camera on one or more
-  screens for some seconds: camera.py), ``hk_tv/camera_ready`` (its stream kept running), ``hk_tv/screen_pair`` (begin: the code shows;
+  screens for some seconds: camera.py), ``hk_tv/screen_pair`` (begin: the code shows;
   finish: the code), ``hk_tv/screen_remove``, ``hk_tv/screen_rename``.
 * The app (``apps/app_tv.py``): ``POST /api/app/tv/play`` and ``/api/app/tv/stop`` for the Live TV widget's Play On.
 * **A show ends by itself**: paused on the screen's remote, PAUSE_END_S after (the remote's press reaches Mantel at
@@ -298,19 +298,13 @@ def register(app: Any) -> Sender | None:
         return await _answer(show_camera(sender, ctx.identity, msg.get("entity_id"), msg.get("screens"),
                                          msg.get("seconds", SECONDS)))
 
-    async def camera_ready(ctx: Ctx, msg: dict):
-        _only(msg, {"entity_id", "minutes"})
-        await _manager(app, ctx)
-        return await _answer(keep_ready(sender, ctx.identity, msg.get("entity_id"), msg.get("minutes")))
-
     from ...connectors import Route
-    from .camera import SECONDS, keep_ready, show_camera
+    from .camera import SECONDS, show_camera
     read_routes(app).update({
         "hk_tv/screens": Route(request=listed), "hk_tv/screens/manage": Route(request=manage),
         "hk_tv/screen_pair": Route(request=pair), "hk_tv/screen_remove": Route(request=remove),
         "hk_tv/screen_rename": Route(request=rename), "hk_tv/play_on": Route(request=play_on),
         "hk_tv/play_off": Route(request=play_off), "hk_tv/camera_on": Route(request=camera_on),
-        "hk_tv/camera_ready": Route(request=camera_ready),
     })
     return sender
 

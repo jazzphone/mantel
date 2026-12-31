@@ -4,8 +4,7 @@ one or more paired screens at once. No rule or setting starts it yet.
 
 * The camera is a direct one (cameras_direct.serves); its HLS stream and its short key are the Apple TV app's
   (apps/app_camera_stream.py): the person who asked must be one who may view it, and is asked again on every fetch.
-* The stream is the camera's quick one (camera_ready.py). ``hk_tv/camera_ready`` (Owner and Admin) keeps it running for
-  some minutes, so a screen that asks has a picture at once; without it the camera is connected first.
+* The stream is the camera's quick one (camera_quick.py), pulled only while a screen shows it.
 * One stream, a show a screen: each screen is handed the same address at the same time and answers for itself.
 * A screen that plays Live TV is left alone (``busy``). Each show ends by itself ``seconds`` after its screen took it.
 """
@@ -24,7 +23,6 @@ log = logging.getLogger("mantel.airplay_out")
 
 SECONDS, SECONDS_MIN, SECONDS_MAX = 30, 5, 120
 MAX_AT_ONCE = 8
-READY_MAX_MIN = 24 * 60
 
 
 def _camera(app: Any, principal: Any, camera: Any) -> Any:
@@ -37,17 +35,6 @@ def _camera(app: Any, principal: Any, camera: Any) -> Any:
     if cams.serves(camera) is None:
         raise LookupError("not a direct camera")
     return cams
-
-
-async def keep_ready(sender: Any, principal: Any, camera: Any, minutes: Any) -> dict:
-    """``camera``'s quick stream kept running for ``minutes`` (0: no longer)."""
-    if not isinstance(camera, str) or isinstance(minutes, bool) or not isinstance(minutes, (int, float)) \
-            or not 0 <= minutes <= READY_MAX_MIN:
-        raise LookupError(f"a camera and its minutes (0 to {READY_MAX_MIN})")
-    cams = _camera(sender.app, principal, camera)
-    audit.config(None, principal, "camera.airplay.ready", {"camera": camera, "minutes": minutes}, app=sender.app)
-    cams.ready.keep(camera, minutes * 60)
-    return {"camera": camera, "minutes": minutes}
 
 
 async def show_camera(sender: Any, principal: Any, camera: Any, sids: Any, seconds: Any = SECONDS) -> dict:

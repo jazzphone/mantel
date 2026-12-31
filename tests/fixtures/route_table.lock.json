@@ -6392,17 +6392,6 @@
   "stream": "none",
   "why": "shows a camera on paired AirPlay screens for some seconds (audited)"
  },
- "READ hk_tv/camera_ready": {
-  "csrf": "-",
-  "handler": "/ws read",
-  "kind": "socket_read",
-  "mcp": [],
-  "module": "mantel_server.ha.socket_reads",
-  "preview": false,
-  "reads": "admin",
-  "stream": "none",
-  "why": "keeps a camera's stream running for some minutes, for a screen (audited)"
- },
  "READ hk_tv/channels": {
   "csrf": "-",
   "handler": "/ws read",
