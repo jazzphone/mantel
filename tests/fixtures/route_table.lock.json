@@ -6381,6 +6381,17 @@
   "stream": "none",
   "why": "a page's read over its signed-in socket (/ws)"
  },
+ "READ hk_tv/camera_on": {
+  "csrf": "-",
+  "handler": "/ws read",
+  "kind": "socket_read",
+  "mcp": [],
+  "module": "mantel_server.ha.socket_reads",
+  "preview": false,
+  "reads": "admin",
+  "stream": "none",
+  "why": "shows a camera on paired AirPlay screens for some seconds (audited)"
+ },
  "READ hk_tv/channels": {
   "csrf": "-",
   "handler": "/ws read",

@@ -566,6 +566,7 @@ Mantel Server.
   - `stream_keys.py` — A LIVE TV STREAM'S OWN KEY, for a screen that plays it without Mantel's sign-in (2026-11-24, the owner
   - `tv_card.py` — THE APPLE TV CARD (phase 31, docs/phase31/PLAN.md "How Mantel draws the picture")
 - **hosts/server/mantel_server/cameras/airplay_out/**
+  - `camera.py` — A CAMERA ON AN AIRPLAY SCREEN for some seconds (2026-12-31, the owner
   - `hap.py` — HOMEKIT PAIRING (HAP) for an AirPlay screen
   - `routes.py` — AIRPLAY OUT'S DOORS (phase 35)
   - `rtsp.py` — ONE AIRPLAY CONTROL CONNECTION to a screen (its port 7000)

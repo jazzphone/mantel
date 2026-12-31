@@ -9,7 +9,8 @@ iPhone app ask it.
   audit before the screen is told (a play once Live TV has said yes).
 * The socket (HK's pages): ``hk_tv/screens`` (the screens a person may send to, and what each plays),
   ``hk_tv/play_on`` / ``hk_tv/play_off``; HK Settings' AirPlay Screens, Owner and Admin: ``hk_tv/screens/manage``
-  (the paired ones with their addresses, and those on the network), ``hk_tv/screen_pair`` (begin: the code shows;
+  (the paired ones with their addresses, and those on the network), ``hk_tv/camera_on`` (a camera on one or more
+  screens for some seconds: camera.py), ``hk_tv/screen_pair`` (begin: the code shows;
   finish: the code), ``hk_tv/screen_remove``, ``hk_tv/screen_rename``.
 * The app (``apps/app_tv.py``): ``POST /api/app/tv/play`` and ``/api/app/tv/stop`` for the Live TV widget's Play On.
 * **A show ends by itself**: paused on the screen's remote, PAUSE_END_S after (the remote's press reaches Mantel at
@@ -76,7 +77,14 @@ class Sender:
         if not isinstance(got, dict) or not got.get("shared"):
             raise ConnectionError("Live TV gave no address a screen can play")
         audit.config(None, principal, "live_tv.airplay.play", detail, app=self.app)
-        url = f"{self._base()}/go2rtc/{got['shared']}"
+        await self.send(sid, screen, f"{self._base()}/go2rtc/{got['shared']}",
+                        {"channel": number, "name": ch.get("name"), "by": getattr(user, "id", None),
+                         "stream": got["shared"].split("src=", 1)[-1].split("&", 1)[0]}, self.max_show)
+        return {"playing": {"channel": number, "name": ch.get("name")}, "screen": sid}
+
+    async def send(self, sid: str, screen: dict, url: str, info: dict, limit: float) -> None:
+        """The screen handed ``url`` as its one show (an earlier one replaced), ended ``limit`` seconds on. The caller
+        has asked who may and written the audit. PermissionError: pair it again; ConnectionError: it didn't play."""
         old = self.shows.pop(sid, None)
         if old is not None:
             await old[0].stop()
@@ -84,8 +92,7 @@ class Sender:
         show = Show(screen["host"], creds, int(screen.get("port") or 7000), psi=screen.get("psi") or None,
                     on_end=lambda s, sid=sid: self._ended(sid, s),
                     on_pause=lambda s, paused, sid=sid: self._paused(sid, s, paused))
-        self.shows[sid] = (show, {"channel": number, "name": ch.get("name"), "by": getattr(user, "id", None),
-                                  "stream": got["shared"].split("src=", 1)[-1].split("&", 1)[0]})
+        self.shows[sid] = (show, info)
         try:
             await asyncio.wait_for(show.start(url), START_TIMEOUT)
         except (AirPlayError, hap.PairingError, OSError, asyncio.TimeoutError) as exc:
@@ -97,9 +104,8 @@ class Sender:
         old_limit = self._limits.pop(sid, None)
         if old_limit is not None:
             old_limit.cancel()
-        self._limits[sid] = asyncio.get_running_loop().call_later(self.max_show, self._too_long, sid, show)
+        self._limits[sid] = asyncio.get_running_loop().call_later(limit, self._too_long, sid, show)
         self._changed(sid)
-        return {"playing": {"channel": number, "name": ch.get("name")}, "screen": sid}
 
     async def stop(self, principal: Any, sid: str, via: str | None = None) -> dict:
         got = self.shows.get(sid) if isinstance(sid, str) else None
@@ -120,15 +126,18 @@ class Sender:
                 asyncio.ensure_future(show.stop())
 
     def playing(self, sid: str) -> dict | None:
+        """What Live TV plays there, or None (a camera's show is not Live TV: camera.py)."""
         got = self.shows.get(sid)
-        return {k: v for k, v in got[1].items() if k != "stream"} if got and not got[0].ended.is_set() else None
+        if got is None or got[0].ended.is_set() or "channel" not in got[1]:
+            return None
+        return {k: v for k, v in got[1].items() if k != "stream"}
 
     def _too_long(self, sid: str, show: Show) -> None:
-        """The safety net (MAX_SHOW_S): the show still on the screen ends; nobody asked, so nothing is audited."""
+        """A show's time is up (Live TV's safety net, MAX_SHOW_S; a camera's own seconds): the show still on the screen
+        ends; nobody asked, so nothing is audited."""
         cur = self.shows.get(sid)
         if cur is not None and cur[0] is show and not show.ended.is_set():
-            log.info("airplay show of %s: on for %.0f h; ending it (the safety net)", cur[1].get("name"),
-                     self.max_show / 3600)
+            log.info("airplay show of %s: its time is up; ending it", cur[1].get("name"))
             asyncio.ensure_future(show.stop())
 
     def _paused(self, sid: str, show: Show, paused: bool) -> None:
@@ -283,12 +292,19 @@ def register(app: Any) -> Sender | None:
         _only(msg, {"screen"})
         return await _answer(sender.stop(ctx.identity, msg.get("screen")))
 
+    async def camera_on(ctx: Ctx, msg: dict):
+        _only(msg, {"entity_id", "screens", "seconds"})
+        await _manager(app, ctx)
+        return await _answer(show_camera(sender, ctx.identity, msg.get("entity_id"), msg.get("screens"),
+                                         msg.get("seconds", SECONDS)))
+
     from ...connectors import Route
+    from .camera import SECONDS, show_camera
     read_routes(app).update({
         "hk_tv/screens": Route(request=listed), "hk_tv/screens/manage": Route(request=manage),
         "hk_tv/screen_pair": Route(request=pair), "hk_tv/screen_remove": Route(request=remove),
         "hk_tv/screen_rename": Route(request=rename), "hk_tv/play_on": Route(request=play_on),
-        "hk_tv/play_off": Route(request=play_off),
+        "hk_tv/play_off": Route(request=play_off), "hk_tv/camera_on": Route(request=camera_on),
     })
     return sender
 
