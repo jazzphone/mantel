@@ -111,7 +111,7 @@ from .. import connections as C
 from ..connectors import Ctx, Forbidden, Hooks, Route, read_routes, resolve, split_quality
 from ..identity.guards import guard
 from . import image_work
-from .camera_quick import QUICK_TAIL, hardware, quick_source
+from .camera_quick import QUICK_TAIL, alert_source, hardware, quick_source
 from .live_tv import (
     CANDIDATE, CONFIG, ICE_SERVERS, MAX_SDP, OFFER, Go2rtc, Go2rtcError, LocalEntities, go2rtc_api_url, hls_source,
     relay_go2rtc,
@@ -357,6 +357,7 @@ class DirectCameras:
         self.sessions: dict[str, CamSession] = {}
         self.starting = 0
         self.streams: dict[str, str] = {}                    # go2rtc stream name -> slug, set up there
+        self.hls_from: dict[str, str] = {}                   # an HLS stream -> the camera's stream it reads
         self._stop_timers: dict[str, asyncio.TimerHandle] = {}
         self.holds: dict[str, float] = {}                    # stream -> until when a player's fetches hold it (hold)
         self.monotonic: Callable[[], float] = time.monotonic
@@ -713,25 +714,27 @@ class DirectCameras:
         return None
 
     # -- HLS: the Apple TV's player (phase 40 B3) ---------------------------------------------------------------
-    async def hls_stream(self, entity_id: str, quality: str, quick: bool = False) -> str:
+    async def hls_stream(self, entity_id: str, quality: str, quick: bool = False, picture: str | None = None) -> str:
         """The camera's HLS stream in go2rtc, for a player that fetches it under a key (apps/app_camera_stream.py,
         which asked ``may_view`` first): its ``quality`` stream set up as an offer does, an HLS stream read from it
         (live_tv.hls_source), both registered with the /go2rtc/ gate as ``entity_id``'s and held a while for the
         first fetch. Its name; ConnectionError when the camera is not a direct one or go2rtc can't. ``quick``: the
-        stream encoded to start sooner (camera_quick.py), for a camera put on a screen."""
+        stream encoded to start sooner (camera_quick.py), for a camera put on a screen; with ``picture`` (an ffmpeg
+        filter) a stream of its own, for one notification's words."""
         src = self.serves(entity_id)
         if src is None:
             raise ConnectionError("not a direct camera")
         name = stream_name(src.slug, quality)
-        tail = QUICK_TAIL if quick else HLS_TAIL
+        tail = f"_{secrets.token_hex(4)}{QUICK_TAIL}" if picture else QUICK_TAIL if quick else HLS_TAIL
         hname = name + tail
         try:
             name = await self._ensure(src, quality, entity_id)
             hname = name + tail
             if hname not in self.streams:
                 self._cancel_stop(hname)
-                await self.go2rtc.put_stream(hname, quick_source(name, hardware(self.app)) if quick else hls_source(name))
-                self.streams[hname] = src.slug
+                await self.go2rtc.put_stream(hname, alert_source(name, picture) if picture else
+                                             quick_source(name, hardware(self.app)) if quick else hls_source(name))
+                self.streams[hname], self.hls_from[hname] = src.slug, name
             self._proxy_gate(hname, True, entity_id)
         except (aiohttp.ClientError, asyncio.TimeoutError, Go2rtcError) as exc:
             self.error = f"{type(exc).__name__}: {exc}"[:200]
@@ -749,7 +752,7 @@ class DirectCameras:
         for ``screen_hold`` more seconds; both go ``stop_grace`` after the last hold runs out. Any other name: nothing."""
         if not stream.endswith(HLS_TAIL) or stream not in self.streams:
             return
-        base = stream.removesuffix(QUICK_TAIL).removesuffix(HLS_TAIL)
+        base = self.hls_from.get(stream, "")
         now, hold = self.monotonic(), self.cam_hooks.screen_hold
         for n in (stream, base) if base in self.streams else (stream,):
             self.holds[n] = max(now + hold, self.holds.get(n, now))
@@ -875,6 +878,7 @@ class DirectCameras:
     async def _drop(self, name: str) -> None:
         self._cancel_stop(name)
         self.streams.pop(name, None)
+        self.hls_from.pop(name, None)
         self.holds.pop(name, None)
         self._proxy_gate(name, False)
         keys = self.app.get("stream_keys")

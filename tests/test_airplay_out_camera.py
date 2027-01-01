@@ -129,11 +129,15 @@ async def test_a_notification_shows_its_camera_on_the_free_screens(rig, monkeypa
                 "camera": FRONT, "tap": "camera", "airplay": sids}
         n.configure({"options": {}, "items": [item]})
         # music plays on the second screen's speaker: only the first shows it
-        monkeypatch.setattr(alerts, "why_not", lambda sid: "music is playing" if sid == sids[1] else
+        monkeypatch.setattr(alerts, "why_not", lambda sid, emergency=False: "music is playing" if sid == sids[1] else
                             AA.AirplayAlerts.why_not(alerts, sid))
         n.deliver(item, State(sensor, "on", {}), sensor)
         await _until(lambda: alerts.shown)
         assert set(sender.shows) == {sids[0]} and alerts.shown[0]["left"] == {sids[1]: "music is playing"}
+        # the words are on a stream of its own, made from the camera's
+        made = next(n for n in r.go2rtc.streams if n.endswith("_quick_hls"))
+        assert alerts.shown[0]["look"] == "camera" and r.cams.hls_from[made] in r.go2rtc.streams
+        assert "base64" in str(r.go2rtc.streams[made]) and " " not in str(r.go2rtc.streams[made])
         # its key opens that camera's stream, signed out, and the actor may view nothing else
         r.env.m.forget_cookies()
         path = _address(one).removeprefix("https://house.example")
@@ -155,6 +159,50 @@ async def test_a_notification_shows_its_camera_on_the_free_screens(rig, monkeypa
         await sender.close()
         await one.close()
         await two.close()
+
+
+async def test_a_notification_with_no_camera_is_a_film_of_its_own(rig, monkeypatch):  # noqa: F811
+    from hk_core.house import State
+    r = await rig()
+    den = await FakeScreen().start()
+    try:
+        sender, alerts, n = r.app["airplay_sender"], r.app["airplay_alerts"], r.app["features"].notifier
+        monkeypatch.setattr(sender, "_base", lambda: "https://house.example")
+        ws = await r.socket("owner1", "owner")
+        sid = await _paired(r, ws, den)
+        leak = {"id": "a1", "entity": "binary_sensor.sink_leak", "when": "on", "only": "always", "cooldown": 0,
+                "title": "Mail", "message": "Delivered", "airplay": [sid]}
+        n.configure({"options": {}, "items": [leak]})
+        n.deliver(leak, State("binary_sensor.sink_leak", "on", {}), "binary_sensor.sink_leak")
+        await _until(lambda: alerts.shown)
+        assert alerts.shown[0]["look"] == "black" and "took" in alerts.shown[0]["screens"][0]
+        # fetched signed out by its key, and by nothing else
+        r.env.m.forget_cookies()
+        path, get = _address(den).removeprefix("https://house.example"), r.env.m.client.get
+        got = await get(path)
+        assert got.status == 200 and "0.ts" in await got.text()
+        assert (await (await get(path.replace("index.m3u8", "0.ts"))).read())[:1] == b"G"
+        key = path.split("/")[3]
+        assert (await get(path.replace(key, "x" * 43))).status == 404 == (await get(path.replace("index.m3u8", "99.ts"))).status
+        # a screen in use is left alone, except by an emergency
+        show = sender.shows[sid][0]
+        assert alerts.why_not(sid) == "already showing something" and alerts.why_not(sid, emergency=True) is None
+        monkeypatch.setattr(AA_NA(), "emergency", lambda house, payload: True)
+        n.deliver(leak, State("binary_sensor.sink_leak", "on", {}), "binary_sensor.sink_leak")
+        await _until(lambda: len(alerts.shown) == 2)
+        assert alerts.shown[1]["look"] == "red" and sender.shows[sid][0] is not show and show.ended.is_set()
+        # its time is up: its key opens nothing
+        alerts.films[key] = (0.0, alerts.films[key][1])
+        assert (await get(path)).status == 404
+        await ws.close()
+    finally:
+        await sender.close()
+        await den.close()
+
+
+def AA_NA():
+    from hk_core.notifications import airplay
+    return airplay
 
 
 async def test_a_screens_own_speaker_says_whether_music_plays(rig, monkeypatch):  # noqa: F811

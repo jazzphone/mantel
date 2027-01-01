@@ -845,6 +845,17 @@
   "stream": "none",
   "why": "a static file or page shell any session (or the sign-in page) loads; the data behind it is guarded"
  },
+ "GET /airplay/alert/{key}/{name}": {
+  "csrf": "-",
+  "handler": "register.<locals>.film",
+  "kind": "one_time_code",
+  "mcp": [],
+  "module": "mantel_server.features.airplay_alerts",
+  "preview": false,
+  "reads": "none",
+  "stream": "none",
+  "why": "a notification's film, fetched by the AirPlay screen it was sent to, which has no session: the address carries a key of its own (32 random bytes) that opens that one film while it shows"
+ },
  "GET /api/about": {
   "audit": [],
   "csrf": "-",

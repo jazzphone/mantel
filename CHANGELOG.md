@@ -5,7 +5,7 @@ All notable changes to Mantel are listed here. Versions follow [semantic version
 ## Unreleased
 
 **Added**
-- **A notification's camera, live on an Apple HomeView:** a notification with a camera has AirPlay Screens on its page in Settings → Notifications, a switch for each paired screen. When it goes off, the camera plays there with its sound for 30 seconds. Not Again For, Mute 1 Hour and Do Not Disturb count for it too, and a screen that is playing music or Live TV is left alone.
+- **Notifications that fill an Apple HomeView:** each notification has AirPlay Screens on its page in Settings → Notifications, a switch for each paired screen, all off at first. When it goes off it takes the whole screen: a camera's plays live with sound for 30 seconds over its words, any other shows for 10 seconds, and smoke, carbon monoxide, a leak or the alarm (while Important) turns the screen red with an alarm sound for a minute. The notification's own rules count here too: how often, only when home, Mute 1 Hour, and Do Not Disturb unless it is Important. A screen playing music or Live TV is left alone, except by an emergency.
 
 **Fixed**
 - **Home Assistant's Spook no longer reports `input_number.tablet_room_idle_default` as gone:** Mantel lets go of the idle return's old house-wide helper once at start-up (a version in the settings history), so a link that ends never hands it back to HK Frontend.

@@ -13,7 +13,6 @@ from typing import Any
 from ..house import House, area_of
 from . import dishwasher as ND, laundry as NL, rules, virtual
 from .accessories import Pins, about, camera_pairs, candidates, describe, kind, name_of, no_pins
-from .airplay import screens as airplay_screens
 from .const import (CONF_CHIME, CONF_DND, CONF_ITEMS, CONF_SAVER, CONF_STAY, CONF_TV, CONF_WAKE, COOLDOWNS, GO_NONE,
                     ITEM_FIELDS, ITEMS_MAX, MESSAGE_MAX, ONLY, PAGE_RE, SAVERS, STAYS, TAPS, TITLE_MAX, TV_DEFAULT, TV_LOOKS)
 from .dnd import DND_MAX, hhmm, notify_dnd
@@ -213,7 +212,8 @@ def _when(v: Any) -> str:
 
 
 def _airplay(v: Any) -> list[str]:
-    got = airplay_screens(v)
+    from .airplay import screens              # (it words a card with tv.py, which reads this module)
+    got = screens(v)
     if got is None:
         raise Bad("choice")
     return got

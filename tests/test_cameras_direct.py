@@ -106,7 +106,7 @@ async def rig(tmp_path, monkeypatch):
         monkeypatch.setattr(ReadProxy, "request", forbidden)
         fake = FakeGo2rtc()
         g_srv = TestServer(fake.app())
-        await g_srv.start_server()
+        await g_srv.start_server(max_line_size=1 << 18)       # (go2rtc is Go's: a notification's words go in the address)
         servers = [g_srv]
         cfg = Config(data_dir=tmp_path / "data", secrets_dir=tmp_path / "secrets", port=0,
                      go2rtc_url=str(g_srv.make_url("")).rstrip("/") if go2rtc else "")

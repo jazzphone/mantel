@@ -74,7 +74,7 @@ SIGNED_OUT = frozenset({
     # the Apple TV app's live camera (apps/app_camera_stream.py, phase 40 B3)
     "/api/app/camera/stream"})
 # /go2rtc/key/: a Live TV stream's or a camera's own key (cameras/stream_keys.py): an AirPlayed screen, the Apple TV app
-SIGNED_OUT_PREFIXES = frozenset({"/mcp/preview/", "/go2rtc/key/"})
+SIGNED_OUT_PREFIXES = frozenset({"/mcp/preview/", "/go2rtc/key/", "/airplay/alert/"})
 # what opens a stream in a handler's own source (R5): a heuristic over text, stated as one
 STREAM_MARKS = re.compile(r"\b(?:web\.)?(?:StreamResponse|WebSocketResponse|FileResponse)\(|\.prepare\(|"
                           r"\bfile_response\(|\bproxy_image\(")
