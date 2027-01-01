@@ -553,6 +553,7 @@ Mantel Server.
   - `tablet_app.py` — Mantel for Android, managed from Mantel Settings on the home network (docs/phase26/ANDROID-APP.md "Managing a tablet").
 - **hosts/server/mantel_server/cameras/**
   - `alert_card.py` — A NOTIFICATION FULL SCREEN ON AN AIRPLAY SCREEN (2026-12-31)
+  - `alert_stream.py` — A CAMERA'S ALERT AS ONE STREAM
   - `alert_video.py` — A NOTIFICATION AS A SHORT VIDEO (2026-12-31)
   - `camera_quick.py` — A CAMERA'S QUICK STREAM, for a camera put on a screen (2026-12-31, the owner, of a camera AirPlayed to a HomeView
   - `camera_setup.py` — RTSP CAMERAS

@@ -39,6 +39,11 @@ def test_a_cameras_picture_keeps_its_own_shape():
         assert got.startswith(f"scale=1080:{h}:") and not set(" #'\"") & set(got) and len(got) < 120_000
 
 
+def test_live_is_said_of_the_live_picture_alone():
+    said, photo = draw(look="camera", shape=4 / 3)[0], draw(look="camera", shape=4 / 3, live=False)[0]
+    assert "LIVE" in said and "LIVE" not in photo and said.startswith(photo.removesuffix("</svg>"))
+
+
 def test_a_film_is_a_whole_hls_video():
     import av
     files = V.film(*draw(look="red"), 5, "alarm")

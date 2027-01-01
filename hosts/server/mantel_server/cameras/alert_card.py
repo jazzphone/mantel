@@ -119,7 +119,8 @@ def picture_height(shape: float | None) -> int:
 
 
 def _camera(card: dict[str, Any], fonts: Fonts, glyphs: Glyphs) -> str:
-    """The words under a camera's picture: large under a wide one, in two tight lines under a 4:3 one."""
+    """The words under a camera's picture: large under a wide one, in two tight lines under a 4:3 one. LIVE is on the live
+    picture alone (``live`` False: the photo before it)."""
     fam, h = fonts.family, picture_height(card.get("shape"))
     body = f'<rect y="{h}" width="{PT}" height="{PT - h}" fill="#000000"/>'
     if h > 340:
@@ -136,6 +137,8 @@ def _camera(card: dict[str, Any], fonts: Fonts, glyphs: Glyphs) -> str:
     if card["line"]:
         body += _text(edge, line_y, _fit(fonts, card["line"], small, 500, PT - RIGHT - edge), 500, "#FFFFFF", card["line"],
                       fam, opacity=0.8)
+    if not card.get("live", True):
+        return body
     pill = fonts.width("LIVE", 20, 700, 0.6) + 46
     return body + (f'<rect x="{LEFT}" y="34" width="{pill:.1f}" height="36" rx="18" fill="#000000" fill-opacity=".55"/>'
                    f'<circle cx="{LEFT + 19}" cy="52" r="5" fill="#FF453A"/>'

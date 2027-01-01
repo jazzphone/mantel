@@ -33,6 +33,7 @@ from hk_core import clean_areas as CA
 from hk_core.energy import plan as EP
 from hk_core.energy import settings as ES
 from hk_core.energy.const import COLORS, OPTION_KEYS as ENERGY_KEYS, SECTIONS
+from hk_core.notifications import airplay as NA
 from hk_core.notifications import banner as NB
 from hk_core.notifications import rules as NR
 from hk_core.notifications import settings as NS
@@ -73,7 +74,7 @@ SAVES: dict[str, tuple[str, frozenset, frozenset]] = {
     "hk_notify/settings/set": ("notifications", frozenset({"changes"}), frozenset()),
     "hk_notify/item/save": ("notifications", frozenset({"changes"}), frozenset({"item"})),
     "hk_notify/item/remove": ("notifications", frozenset({"item"}), frozenset()),
-    "hk_notify/test": ("notifications", frozenset({"item"}), frozenset()),
+    "hk_notify/test": ("notifications", frozenset({"item"}), frozenset({"screens"})),
     "hk_clean_areas/settings/set": ("clean_areas", frozenset({"changes"}), frozenset()),
     "hk_energy/settings/set": ("energy", frozenset({"changes"}), frozenset()),
     "hk_energy/device/set": ("energy", frozenset({"key", "changes"}), frozenset()),
@@ -503,7 +504,8 @@ class FeaturePages:
         return {"saved": out["id"]}
 
     async def notify_test(self, msg: dict[str, Any]) -> dict[str, Any]:
-        """hk_notify/test: sent now, as if it went off (Mantel's own delivery; nothing reaches the house)."""
+        """hk_notify/test: sent now, as if it went off (Mantel's own delivery; nothing reaches the house). ``screens``:
+        on these AirPlay screens alone, and nowhere else (features/airplay_alerts.py test)."""
         h = self.host
         item = next((dict(i) for i in h.notifier.items if i.get("id") == msg["item"]), None)
         if item is None:
@@ -511,6 +513,14 @@ class FeaturePages:
         eid = (members(h.house, item) or [None])[0]
         if eid is None:
             raise PageError("not_found", "It has no accessory to test with")
+        screens = msg.get("screens")
+        if screens is not None:
+            alerts = h.app.get("airplay_alerts")
+            if not NA.screens(screens) or alerts is None:
+                raise PageError("invalid_format", fields={"screens": "invalid"})
+            payload = await h.calendars.sample(item, members(h.house, item)) if item.get("category") == "calendars" else \
+                NB.build(h.house, h.notifier.opts, item, h.house.state(eid), test=True, eid=eid)
+            return await alerts.test(payload, screens)
         if item.get("category") == "calendars":
             payload = await h.calendars.sample(item, members(h.house, item))
             sent = await h.notifier.send(payload, item.get("id"), eid)

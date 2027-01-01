@@ -54,7 +54,19 @@ class FakeGo2rtc:
         app.router.add_get("/api/frame.jpeg", self.frame)
         app.router.add_get("/api/stream.m3u8", self.hls_master)
         app.router.add_get("/api/hls/playlist.m3u8", self.hls_playlist)
+        app.router.add_get("/api/hls/{file:init\\.mp4|segment\\.m4s}", self.hls_part)
         return app
+
+    hls_media: "tuple[bytes, bytes] | None" = None             # (init, a part) a camera's stream hands over; None: nothing yet
+    hls_taken = 0
+
+    async def hls_part(self, request: web.Request) -> web.Response:
+        if self.hls_media is None:
+            return web.Response(status=404)
+        if request.match_info["file"] == "init.mp4":
+            return web.Response(body=self.hls_media[0], content_type="video/mp4")
+        self.hls_taken += 1
+        return web.Response(body=self.hls_media[1], content_type="video/iso.segment")
 
     async def hls_master(self, request: web.Request) -> web.Response:
         """go2rtc's HLS master playlist: one session id per ask (``hls<n>``), the playlist under it relative."""

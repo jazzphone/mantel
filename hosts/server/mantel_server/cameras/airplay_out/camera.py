@@ -1,6 +1,6 @@
 """A CAMERA ON AN AIRPLAY SCREEN for some seconds (2026-12-31, the owner: "is it possible for mantel to airplay items to
 my HomeViews when a sensor is triggered?"). The test of it: ``hk_tv/camera_on`` (Owner and Admin) shows one camera on
-one or more paired screens at once, and so does a notification that names them (features/airplay_alerts.py).
+one or more paired screens at once. A notification that names them has a stream of its own (features/airplay_alerts.py).
 
 * The camera is a direct one (cameras_direct.serves); its HLS stream and its short key are the Apple TV app's
   (apps/app_camera_stream.py): the person who asked must be one who may view it, and is asked again on every fetch.
@@ -37,10 +37,8 @@ def _camera(app: Any, principal: Any, camera: Any) -> Any:
     return cams
 
 
-async def show_camera(sender: Any, principal: Any, camera: Any, sids: Any, seconds: Any = SECONDS,
-                      picture: str | None = None) -> dict:
-    """``picture``: a notification's words on it (alert_video.camera_filter), from the camera's medium stream.
-    ``{"camera", "seconds", "screens": [{"screen", "name", "took"} or {..., "error", "message"}]}``."""
+async def show_camera(sender: Any, principal: Any, camera: Any, sids: Any, seconds: Any = SECONDS) -> dict:
+    """``{"camera", "seconds", "screens": [{"screen", "name", "took"} or {..., "error", "message"}]}``."""
     app = sender.app
     if not isinstance(camera, str) or not isinstance(sids, list) or not 0 < len(sids) <= MAX_AT_ONCE \
             or len({s for s in sids if isinstance(s, str)}) != len(sids):
@@ -55,7 +53,7 @@ async def show_camera(sender: Any, principal: Any, camera: Any, sids: Any, secon
     if keys is None:
         raise ConnectionError("Mantel has no direct cameras here")
     base = sender._base()
-    src = await cams.hls_stream(camera, "medium" if picture else "high", quick=True, picture=picture)
+    src = await cams.hls_stream(camera, "high", quick=True)
     key = keys.mint(principal, src, ttl=CAMERA_KEY_TTL)
     url = f"{base}/go2rtc/key/{key}/api/stream.m3u8?src={src}&mp4"
     free = {sid: s for sid, s in screens.items() if sender.playing(sid) is None}

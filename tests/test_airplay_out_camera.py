@@ -5,8 +5,11 @@ from __future__ import annotations
 import asyncio
 import re
 
+import pytest
+
 from airplay_fakes import FakeScreen
 from test_airplay_out_routes import _paired
+from mantel_server.pages.feature_pages import PageError
 from test_cameras_direct import porch_cam, rig  # noqa: F401 -- the fixture
 
 FRONT, HLS = "camera.mantel_front", "mantel_cam_front_high_quick_hls"
@@ -15,6 +18,13 @@ FRONT, HLS = "camera.mantel_front", "mantel_cam_front_high_quick_hls"
 def _address(screen: FakeScreen) -> str:
     return next(d["inner"]["item"]["Content-Location"] for _, _, d in screen.requests
                 if isinstance(d, dict) and "inner" in d and d["inner"]["type"] == "insertPlayQueueItem")
+
+
+def _part() -> tuple[bytes, bytes]:
+    """A camera's init file and one second of it, as go2rtc hands them over."""
+    from mantel_server.cameras import alert_video as V
+    init, parts = V.photo(None, V.words('<svg xmlns="http://www.w3.org/2000/svg"/>', [], ""), None, 1)
+    return init, parts[0][1]
 
 
 async def _until(cond) -> None:
@@ -135,13 +145,25 @@ async def test_a_notification_shows_its_camera_on_the_free_screens(rig, monkeypa
         await _until(lambda: alerts.shown)
         assert set(sender.shows) == {sids[0]} and alerts.shown[0]["left"] == {sids[1]: "music is playing"}
         # the words are on a stream of its own, made from the camera's
+        await _until(lambda: any(n.endswith("_quick_hls") for n in r.go2rtc.streams))
         made = next(n for n in r.go2rtc.streams if n.endswith("_quick_hls"))
         assert alerts.shown[0]["look"] == "camera" and r.cams.hls_from[made] in r.go2rtc.streams
         assert "base64" in str(r.go2rtc.streams[made]) and " " not in str(r.go2rtc.streams[made])
         # its key opens that camera's stream, signed out, and the actor may view nothing else
         r.env.m.forget_cookies()
         path = _address(one).removeprefix("https://house.example")
-        assert (await r.env.m.client.get(path)).status == 200
+        get = r.env.m.client.get
+        first = await (await get(path)).text()
+        assert "photo.mp4" in first and "p1.m4s" in first and "DISCONTINUITY" not in first       # a photo at once
+        assert (await get(path.replace("index.m3u8", "p0.m4s"))).status == 200
+        assert (await get(path.replace("index.m3u8", "live.mp4"))).status == 404
+        # the camera's first picture is in: the same address goes on into it
+        r.go2rtc.hls_media = _part()
+        stream = next(f for _, f in alerts.films.values())
+        await _until(lambda: stream.live)
+        then = await (await get(path)).text()
+        assert then.startswith(first.split("#EXTINF")[0]) and then.index("p1.m4s") < then.index("DISCONTINUITY") < then.index("v0.m4s")
+        assert await (await get(path.replace("index.m3u8", "v0.m4s"))).read() == r.go2rtc.hls_media[1]
         may = r.app["authz"].may_view
         assert may(alerts.principal(), FRONT) is True and may(alerts.principal(), "camera.doorbell") is False
         row = [row for row in r.app["audit"].rows() if row["action"] == "camera.airplay.play"][-1]
@@ -159,6 +181,44 @@ async def test_a_notification_shows_its_camera_on_the_free_screens(rig, monkeypa
         await sender.close()
         await one.close()
         await two.close()
+
+
+async def test_a_test_is_for_these_screens_alone_and_the_camera_is_let_go_after(rig, monkeypatch):  # noqa: F811
+    r = await rig()
+    await r.cams.put(porch_cam())
+    den = await FakeScreen().start()
+    try:
+        sender, alerts, n = r.app["airplay_sender"], r.app["airplay_alerts"], r.app["features"].notifier
+        monkeypatch.setattr(sender, "_base", lambda: "https://house.example")
+        ws = await r.socket("owner1", "owner")
+        sid = await _paired(r, ws, den)
+        sensor = "binary_sensor.porch_person"
+        item = {"id": "a1", "entity": sensor, "when": "on", "only": "always", "cooldown": 300, "snap": True, "camera": FRONT,
+                "airplay": [sid]}
+        n.configure({"options": {}, "items": [item]})
+        monkeypatch.setattr(n, "send", lambda *a, **k: pytest.fail("a test for a screen went everywhere"))
+        pages = r.app["features"].pages
+        r.go2rtc.hls_media = _part()
+        got = await pages.notify_test({"item": "a1", "screens": [sid]})
+        assert [s["screen"] for s in got["screens"]] == [sid] and "took" in got["screens"][0] and not got["left"]
+        await _until(lambda: r.go2rtc.hls_taken)
+        # the screen goes back: the camera is not read any more
+        await sender.shows[sid][0].stop()
+        await _until(lambda: not alerts.pulls)
+        # Do Not Disturb holds for a test too, and says so; a screen it isn't paired with, and no screens at all
+        monkeypatch.setattr(AA_NA(), "dnd_on", lambda *a: True)
+        got = await pages.notify_test({"item": "a1", "screens": [sid]})
+        assert got == {"screens": [], "left": {sid: "Do Not Disturb is on"}} and not sender.shows
+        monkeypatch.setattr(AA_NA(), "dnd_on", lambda *a: False)
+        gone = "s" + "0" * 12
+        assert (await pages.notify_test({"item": "a1", "screens": [gone]}))["left"] == {gone: "no longer paired"}
+        for bad in ([], ["den"], "den"):
+            with pytest.raises(PageError):
+                await pages.notify_test({"item": "a1", "screens": bad})
+        await ws.close()
+    finally:
+        await sender.close()
+        await den.close()
 
 
 async def test_a_notification_with_no_camera_is_a_film_of_its_own(rig, monkeypatch):  # noqa: F811

@@ -3,8 +3,9 @@
     film(svg, fonts, family, seconds, sound)   the card, held ``seconds``, with its sound: an HLS playlist and its parts
     words(svg, fonts, family)                  a camera's words as a small clear PNG, for ``camera_filter``
     camera_filter(png, shape)                  ffmpeg's filter: the camera's picture at the top, the words over the rest
+    photo(jpeg, png, shape, seconds)           the same picture from the camera's still, as parts a live stream goes on from
 
-``film`` and ``words`` run in the image worker (imaging.run), so this imports nothing of the server's. The film is made
+``film``, ``words`` and ``photo`` run in the image worker (imaging.run), so this imports nothing of the server's. The film is made
 whole before the screen is asked to play it: a still picture, FPS a second, so a minute of it takes well under a second.
 
 THE WORDS GO IN THE FILTER ITSELF, as a ``data:`` address: go2rtc reaches no file of Mantel's, and an address it could
@@ -15,12 +16,14 @@ from __future__ import annotations
 import base64
 import io
 import math
+import re
 import tempfile
 from pathlib import Path
 
 from .alert_card import PT, SIZE, picture_height
 
 FPS = 5
+PHOTO_FPS = 1                # a photo's: drawn while someone waits for it, and nothing in it moves
 RATE = 48000
 PART_S = 4
 WORDS_MAX = 90_000
@@ -105,3 +108,43 @@ def camera_filter(png: bytes, shape: float | None) -> str:
     return (f"scale={SIZE}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1,"
             f"pad={SIZE}:{SIZE}:(ow-iw)/2:({h}-ih)/2:black[v];"
             rf"movie=filename=data\\:image/png\;base64\,{data}[w];[v][w]overlay")
+
+
+def photo(jpeg: bytes | None, png: bytes, shape: float | None, seconds: float) -> tuple[bytes, list[tuple[float, bytes]]]:
+    """(the init file, [(seconds, a part)]): fragmented MP4, as go2rtc's live parts are (alert_stream.py joins the two),
+    with the still where ``camera_filter`` puts the live picture. No still: the words alone."""
+    import av
+    import numpy as np
+    from PIL import Image
+    h = round(picture_height(shape) * SIZE / PT / 2) * 2
+    whole = Image.new("RGB", (SIZE, SIZE))
+    if jpeg:
+        with Image.open(io.BytesIO(jpeg)) as im:
+            fit = min(SIZE / im.width, h / im.height)
+            at = im.convert("RGB").resize((round(im.width * fit), round(im.height * fit)), Image.Resampling.LANCZOS)
+            whole.paste(at, ((SIZE - at.width) // 2, (h - at.height) // 2))
+    with Image.open(io.BytesIO(png)) as im:
+        over = im.convert("RGBA")
+        whole.paste(over, (0, 0), over)
+    still = av.VideoFrame.from_image(whole).reformat(format="yuv420p", dst_colorspace="ITU709")      # a camera's colors
+    still.colorspace = 1
+    with tempfile.TemporaryDirectory() as td:
+        opts = {"hls_time": "1", "hls_list_size": "0", "hls_segment_type": "fmp4", "hls_fmp4_init_filename": "init.mp4",
+                "hls_segment_filename": f"{td}/%d.m4s"}
+        with av.open(f"{td}/index.m3u8", "w", format="hls", options=opts) as out:
+            v = out.add_stream("libx264", rate=PHOTO_FPS, options={"preset": "superfast", "crf": "20", "tune": "stillimage",
+                                                             "g": str(PHOTO_FPS), "bf": "0", "profile": "high"})
+            v.width, v.height, v.pix_fmt = SIZE, SIZE, "yuv420p"
+            v.codec_context.colorspace = v.codec_context.color_primaries = v.codec_context.color_trc = 1
+            a = out.add_stream("aac", rate=RATE, layout="stereo", bit_rate=64_000)
+            quiet = np.zeros((2, RATE // PHOTO_FPS), dtype=np.float32)
+            for n in range(int(seconds * PHOTO_FPS)):
+                still.pts, still.time_base = n, v.codec_context.time_base
+                out.mux(v.encode(still))
+                f = av.AudioFrame.from_ndarray(quiet, format="fltp", layout="stereo")
+                f.sample_rate, f.pts = RATE, n * quiet.shape[1]
+                out.mux(a.encode(f))
+            out.mux(v.encode(None))
+            out.mux(a.encode(None))
+        lengths = re.findall(r"#EXTINF:([0-9.]+)", Path(td, "index.m3u8").read_text())
+        return Path(td, "init.mp4").read_bytes(), [(float(s), Path(td, f"{i}.m4s").read_bytes()) for i, s in enumerate(lengths)]

@@ -305,6 +305,13 @@ class Go2rtc:
                 out += [m for m in (p.get("medias") or []) if isinstance(m, str)]
         return out
 
+    async def hls(self, tail: str, timeout: float = 15.0) -> bytes | None:
+        """One file of an HLS session Mantel reads itself (alert_stream.py): ``stream.m3u8?src=..`` starts one, which
+        go2rtc ends 5 s after its last part was taken. None: not there (yet, or any more)."""
+        async with self.session().get(f"{self.base}/api/{tail}", timeout=aiohttp.ClientTimeout(total=timeout),
+                                      allow_redirects=False) as r:
+            return await r.read() if r.status == 200 else None
+
     async def frame(self, name: str, params: Mapping[str, str] | None = None,
                     max_bytes: int = 20 * 1024 * 1024, timeout: float = 15.0) -> tuple[bytes, str]:
         """One JPEG of a stream (``GET /api/frame.jpeg?src=``: go2rtc's ffmpeg decodes a keyframe, scaled by
