@@ -2216,3 +2216,8 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 
 - `b94098b5` by `mantel-hotfix.sh`, from `0.1.172-main.870d25dd7`, with nothing playing on any screen. Before: `tools/ci.py quick` 7 of 7; of `full` only `hk-frontend-js` (`test_calendar` as above). The day's 43 walk-ins put through the new turn: none of them the slide another screen had just shown, where 12 had been.
 - After: healthy, no "ERROR" or "Traceback", every screen's slides still on.
+
+## Hotfix 0.1.172-main.5d633e9d2 (2027-01-01): Camera Sound
+
+- `5d633e9d` by `mantel-hotfix.sh`, from `0.1.172-main.b94098b53`, with nothing playing on any screen. Before: `tools/ci.py quick` 7 of 7; of `full` only `hk-frontend-js` (`test_calendar` as above); the setting used on its page in Chromium and WebKit.
+- After: healthy, no "ERROR" or "Traceback", Camera Sound at Low, every screen's slides still on. Not yet heard on a real screen.
