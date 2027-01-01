@@ -100,7 +100,9 @@ class Screens:
             raw = json.loads(path.read_text()) if path is not None and path.exists() else {}
         except (OSError, ValueError):
             raw = {}
-        paired = {(s.get("psi") or s.get("host")) for s in self._all()}
+        # (or by its address: one paired by address is kept under the identifier it paired with, which need not be the
+        # one it lists itself by)
+        paired = {v for s in self._all() for v in (s.get("psi"), s.get("host")) if v}
         out = []
         for r in (raw.get("screens") or [])[:64] if isinstance(raw, dict) else []:
             if not isinstance(r, dict) or not valid_host(r.get("host")):
@@ -109,7 +111,7 @@ class Screens:
             psi = str(r.get("psi") or "")[:64]
             out.append({"name": clean_name(r.get("name")), "host": r["host"], "port": port,
                         "model": str(r.get("model") or "")[:40], "psi": psi,
-                        "paired": (psi or r["host"]) in paired})
+                        "paired": psi in paired or r["host"] in paired})
         return out
 
     # -- pairing -------------------------------------------------------------------------------------------

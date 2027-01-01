@@ -242,6 +242,10 @@ async def test_the_announcer_s_list_reaches_mantel_through_the_volume_they_share
     assert announce.write_found(found / announce.FOUND_FILE, [den]) is False
     cfg = config.parse_args(["--ha-url", "", "--data-dir", str(tmp_path / "data"), "--found-dir", str(found)])
     assert [s["name"] for s in Screens(None, routes._found_dir(cfg)).found()] == ["Den HomeView"]
+    for kept, paired in (({"psi": "another", "host": den["host"]}, True), ({"psi": "p", "host": "192.0.2.9"}, True),
+                         ({"psi": "another", "host": "192.0.2.9"}, False)):       # paired by its address, moved, not it
+        files = SimpleNamespace(load=lambda _kind, kept=kept: SimpleNamespace(screens=[kept]))
+        assert Screens(files, found).found()[0]["paired"] is paired
     assert routes._found_dir(SimpleNamespace(data_dir=tmp_path, found_dir=None)) == tmp_path       # an older compose file
     # nowhere to write: said once, not every thirty seconds
     gone = tmp_path / "missing" / announce.FOUND_FILE
