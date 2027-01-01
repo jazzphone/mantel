@@ -1981,6 +1981,24 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   flake) alone; `full --release` then passed whole.
 - With HK Frontend 1.63.3 below, the house's HK Frontend entry is 1.19 with no `idle` section.
 
+## Hotfix 0.1.172-main.4781f19fc (2026-12-31): notifications fill a HomeView
+
+- The owner approved the mockups ("this look great ... lets implement it!"), then the update and its tests ("sure!"). `4781f19f`, with
+  `77b9eb0c`..`dd06c874` before it: a notification may name AirPlay screens, which show it red (emergencies), as its
+  camera live with the words on it, or black (`hk_core/notifications/airplay.py`, `features/airplay_alerts.py`).
+- Read the pin first (`841b572aa`; every commit since was this work), `/root/mantel-hotfix.sh`, healthy in about a minute, disk
+  47% before. `quick` passed; the rest of `full` was not run.
+- Turned on for two HomeViews: smoke, leaks, the alarm, the garage doors, and a new notification for the door camera's person
+  sensor, taken out of the Cameras one. A fifth HomeView was paired, its alerts left off.
+- Run: the door camera's alert by Send Test, on two HomeViews at once and then on the newly paired one ("Yes, it worked, but it did take
+  about 10 seconds"). From the log, seconds after the test was sent: taken by the screens in about 1.7, the first playlist
+  answered 8.3 to 8.6 s after it was asked for, the wait for the stream's first whole picture.
+- The first run lasted 46 s, not 30: Mantel answered nothing for 19 s (04:00:29 to 04:00:48 UTC), so the timer that ends a show
+  ran late. An assistant's `house_find` came in as it began and was answered as it ended; whether it was the cause is not
+  known. The second run ended at 30 s.
+- NOT run: the red alert. Send Test also goes wherever the notification does (other screens with a chime, Apple TVs, phones, where
+  nothing says it is a test), so it waits for a test that plays on the AirPlay screens alone.
+
 ## Hotfix 0.1.172-main.841b572aa (2026-12-31): a camera pulled only while a screen shows it
 
 - The owner: "Go ahead" to the update and a run. `841b572a`: `hk_tv/camera_ready` gone, the quick stream started when a
