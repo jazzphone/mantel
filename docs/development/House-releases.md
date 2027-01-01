@@ -2211,3 +2211,8 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - `870d25dd` by `mantel-hotfix.sh`, from `0.1.172-main.667a79af6`. Before: `tools/ci.py quick` 7 of 7; nothing of `full`.
 - The walk-in slides before it, over six hours: 43 shown on six screens. One lock's alert was left out on a screen showing a slide ("music is playing": the slide itself), which this fixes.
 - After: healthy, no "ERROR" or "Traceback", every screen's slides still on.
+
+## Hotfix 0.1.172-main.b94098b53 (2027-01-01): one turn for the walk-in slides
+
+- `b94098b5` by `mantel-hotfix.sh`, from `0.1.172-main.870d25dd7`, with nothing playing on any screen. Before: `tools/ci.py quick` 7 of 7; of `full` only `hk-frontend-js` (`test_calendar` as above). The day's 43 walk-ins put through the new turn: none of them the slide another screen had just shown, where 12 had been.
+- After: healthy, no "ERROR" or "Traceback", every screen's slides still on.
