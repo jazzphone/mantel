@@ -1981,6 +1981,20 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
   flake) alone; `full --release` then passed whole.
 - With HK Frontend 1.63.3 below, the house's HK Frontend entry is 1.19 with no `idle` section.
 
+## Hotfix 0.1.172-main.506f9b85f (2026-12-31): AirPlay Screens lists what is on the network
+
+- The owner, offered it with the next update or now: "Install it now". `d95af503` and `506f9b85`: the announcer writes the AirPlay
+  screens it sees to a volume of its own, `mantel-found`, which Mantel only reads; its `airplay.json` had never been
+  written, the data volume being read-only to it.
+- Read the pin first (`4781f19fc`; the commits since were these two and a record). **The compose files changed too, and a hotfix changes only
+  the image**: `compose.found.yaml`, added by hand beside them and to COMPOSE_FILE in `.env` (the `.env` before it:
+  `/root/env.before-found-volume`), has what compose.yaml and compose.announce.yaml have from the next release on. Take it
+  out of COMPOSE_FILE and delete it after that release's `update`.
+- `/root/mantel-hotfix.sh`, both healthy in under a minute, disk 47% before. `quick` passed on the commit; a run before it failed
+  once on `test_tv_alerts.py`'s add to HomeKit (timed out waiting), which passed three times alone.
+- After: 15 screens listed about ten seconds after the start, the five paired ones marked paired, Mantel refused a write to
+  `/found`, and the notifications' AirPlay screens as they were.
+
 ## Hotfix 0.1.172-main.4781f19fc (2026-12-31): notifications fill a HomeView
 
 - The owner approved the mockups ("this look great ... lets implement it!"), then the update and its tests ("sure!"). `4781f19f`, with
