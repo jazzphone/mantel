@@ -202,7 +202,7 @@ class CameraAlerts:
             return rows
         try:
             if alert.mix is None:
-                alert.mix = Mix(await self._scene(alert))
+                alert.mix = Mix(await self._scene(alert), self.alerts.camera_loud)
                 await asyncio.to_thread(alert.mix.parts.ready.wait, 5.0)
                 alert.url = self.alerts.address(alert, LIMIT_S)
                 task = asyncio.ensure_future(self._run(alert))

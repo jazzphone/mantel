@@ -155,6 +155,30 @@ def test_a_photo_then_the_camera_live_in_one_unbroken_stream(monkeypatch):
     assert not mix.thread.is_alive() and not source.thread.is_alive() and source.frame is None
 
 
+def test_a_camera_is_as_loud_as_camera_sound_says():
+    import av
+
+    class Camera:
+        frame, heard = None, True
+
+        def sound(self, n):
+            return np.full((2, n), 0.5, np.float32) * np.where(np.arange(n) % 40 < 20, 1, -1).astype(np.float32)
+    level, got = [1.0], []
+    mix = M.Mix(scene(RED, sources=[Camera()]), lambda: level[0])
+    try:
+        for level[0] in (1.0, 0.12, 0.0):                               # turned down while it plays
+            at = mix.parts.made
+            until(lambda at=at: mix.parts.made >= at + 4)
+            whole = mix.parts.get("init.mp4") + mix.parts.live[-1][1]
+            with av.open(io.BytesIO(whole)) as part:
+                heard = np.concatenate([f.to_ndarray() for f in part.decode(audio=0)], axis=1)[:, 4096:]
+            got.append(float(np.sqrt((heard ** 2).mean())))
+    finally:
+        mix.close()
+    mix.thread.join(5)
+    assert got[0] > 0.3 and 0.08 < got[1] / got[0] < 0.17 and got[2] < 0.001, got
+
+
 def test_the_playlist_keeps_the_last_parts_alone():
     p = M.Parts()
     assert p.get("index.m3u8") is None and p.get("init.mp4") is None

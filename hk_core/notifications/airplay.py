@@ -29,6 +29,10 @@ SCREEN = re.compile(r"^s[0-9a-f]{12}$")        # cameras/airplay_out/screens.py'
 SCREENS_MAX = 8                                # cameras/airplay_out/camera.py's MAX_AT_ONCE
 SECONDS = 30                                   # a camera's
 LOOKS = {"red": (60, "alarm"), "camera": (SECONDS, None), "black": (10, "chime")}       # how long, and its sound
+# how loud a camera's own sound is in its notification, of what the camera sends (``live_tv.camera_sound``; 2027-01-01, the
+# owner, of a garage door on every screen at once: "It was pretty loud"). The screens' own volume is never touched.
+CAMERA_SOUND = {"off": 0.0, "low": 0.12, "medium": 0.35, "full": 1.0}
+CAMERA_SOUND_DEFAULT = "low"
 TEST_S = 10                                    # Send Test: an emergency's is short, and says it is one
 # a stock message -> the headline it makes, with the accessory's name as its line ("Smoke Detected", "Hall Smoke Alarm")
 HEADLINES = {"Smoke detected.": "Smoke Detected", "Carbon monoxide detected.": "Carbon Monoxide",

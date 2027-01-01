@@ -265,6 +265,18 @@ async def test_each_screens_own_setting_from_the_page_and_an_assistant(rig, monk
         assert not err and "took" in got_["result"] and slides.shown[0]["slide"] == "weather", got_
         await undo(rpc, got)
         assert host.settings["live_tv"]["slides"][sid] == W.DEFAULTS
+        # Camera Sound: every screen's, low until it is changed, from the page or an assistant
+        alerts = r.app["airplay_alerts"]
+        assert pages.tv_page()["camera_sound"] == "low" and 0 < alerts.camera_loud() < 0.2
+        with pytest.raises(PageError) as exc:
+            pages._tv({**piece}, {"camera_sound": "loud"})
+        assert "Medium" in exc.value.fields["camera_sound"]
+        got = await apply(rpc, "camera_sound_set", level="off")
+        assert got["result"] == {"camera_sound": "off"} and alerts.camera_loud() == 0
+        listed, err = await rpc.tool("airplay_screens")
+        assert not err and listed["camera_sound"] == "off"
+        await undo(rpc, got)
+        assert alerts.camera_sound == "low"
         for tool, args in (("walk_in_slides_set", {"changes": {"on": True}}), ("walk_in_slide_show", {})):
             bad, err = await rpc.tool(tool, screen="s" + "0" * 12, **args)
             assert err and bad["error"] == "not_found"

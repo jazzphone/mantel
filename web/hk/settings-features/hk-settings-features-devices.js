@@ -150,6 +150,16 @@
               });
             } })])));
         });
+        // (how loud a camera is in its notification, every screen alike: Mantel turns it down in the video it draws)
+        var d = P.feat('hk_tv').data;
+        if (d && d.camera_sound) {
+          var wrong = P.err('f:hk_tv:camera_sound');
+          c.appendChild(K.group({ header: 'Camera Notifications', footer: (wrong ? wrong + ' ' : '') +
+              'How loud a camera is when its notification fills a screen. The screen’s own volume stays as it is.' }, [
+            K.select({ label: 'Camera Sound', value: d.camera_sound, sk: 'f:hk_tv:camera_sound', fk: 'tv:camera_sound',
+                       options: [['off', 'Off'], ['low', 'Low'], ['medium', 'Medium'], ['full', 'Full']],
+                       onChange: function (v) { d.camera_sound = v; P.featSet('hk_tv', { camera_sound: v }); } })]));
+        }
       }
       tvPairing(P, c);
     }

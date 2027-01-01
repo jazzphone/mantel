@@ -94,6 +94,15 @@ class AirplayAlerts:
             return None
         return LB.speaker(name, None, buttons.speakers())
 
+    @property
+    def camera_sound(self) -> str:
+        """Camera Sound (AirPlay Screens): one of NA.CAMERA_SOUND."""
+        return self.host.settings["live_tv"]["camera_sound"]
+
+    def camera_loud(self) -> float:
+        """...as the part of a camera's own sound its notification plays; read at each frame, so a change is heard at once."""
+        return NA.CAMERA_SOUND[self.camera_sound]
+
     def why_not(self, sid: str, look: str = "black") -> str | None:
         """Why ``sid`` is left alone by an alert of this ``look``, or None: it is free, a camera joins the cameras it
         shows, or this is an emergency (``red``)."""
@@ -136,7 +145,7 @@ class AirplayAlerts:
             why = {sid: DND for sid in sids}
         names = {sid: (self.app["airplay_sender"].screens.get(sid) or {}).get("name") or sid for sid in sids}
         return {"title": card["title"], "look": card["look"], "seconds": card["seconds"],
-                "sound": "the camera's own" if card["look"] == "camera" else card["sound"],
+                "sound": f"the camera's own, {self.camera_sound}" if card["look"] == "camera" else card["sound"],
                 "would_show_on": [names[s] for s in sids if not why[s]], "left": {names[s]: w for s, w in why.items() if w}}
 
     async def show(self, payload: dict[str, Any], sids: list[str]) -> dict[str, Any]:

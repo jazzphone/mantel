@@ -123,6 +123,7 @@ TV_MSG = {"guide_url": "Enter an address starting with http:// or https://, or l
           "volume": "Choose a speaker, or None.",
           "picture": "Choose Fill, Zoom, Fit or Stretch.",
           "blur": "Turn Blurred Edges on or off.",
+          "camera_sound": "Choose Off, Low, Medium or Full.",
           "no_lineup": "Mantel hasn’t read this tuner’s lineup, so only channels already chosen can be kept."}
 SLIDE_MSG = {"sensor": "Choose the sensor that sees people in this screen’s room.", "slides": "Choose at least one slide.",
              "screen": "That screen isn’t paired any more.", "every": "Choose 5, 10, 15, 30 or 60 minutes.",
@@ -355,6 +356,7 @@ class FeaturePages:
             **({"home_app": h.app["live_tv_buttons"].status()}
                if "live_tv_buttons" in h.app and "airplay_sender" in h.app else {}),
             **({"slides": h.app["airplay_slides"].status()} if "airplay_slides" in h.app else {}),
+            **({"camera_sound": cfg["camera_sound"]} if "airplay_alerts" in h.app else {}),
         }
 
     # -- the saves -----------------------------------------------------------------------------------
@@ -602,13 +604,19 @@ class FeaturePages:
         errors: dict[str, str] = {}
         for k in changes:
             if k not in ("host", "guide_url", "channels", "names", "quality", "buttons", "power_on", "volume", "picture",
-                         "blur", "homekit", "slides"):
+                         "blur", "homekit", "slides", "camera_sound"):
                 errors[k] = TV_MSG["unknown"]
         if "quality" in changes:
             if str(changes["quality"]) not in ("720", "1080"):
                 errors["quality"] = TV_MSG["quality"]
             else:
                 piece["quality"] = str(changes["quality"])
+        if "camera_sound" in changes:
+            # how loud a camera is in its notification on an AirPlay screen (hk_core/notifications/airplay.py)
+            if changes["camera_sound"] not in list(NA.CAMERA_SOUND):
+                errors["camera_sound"] = TV_MSG["camera_sound"]
+            else:
+                piece["camera_sound"] = changes["camera_sound"]
         if "homekit" in changes:
             if not isinstance(changes["homekit"], bool):
                 errors["homekit"] = TV_MSG["homekit"]

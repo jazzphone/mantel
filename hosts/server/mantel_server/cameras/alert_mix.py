@@ -13,7 +13,7 @@ One alert is one unbroken HLS stream. Cameras come and go IN the picture, so the
   a second and stands in its place until then.
 * **What is drawn is a Scene**, made on the event loop (features/airplay_cameras.py) and swapped whole. A scene with other
   cameras fades in over FADE frames; one with only other words does not.
-* **The sound** is the newest camera's that has any.
+* **The sound** is the newest camera's that has any, as loud as ``loud`` says at each frame (Camera Sound).
 * **What it costs**: about a third of a core for one camera and two thirds for four, only while a screen shows it.
 """
 from __future__ import annotations
@@ -273,8 +273,8 @@ class Canvas:
 class Mix:
     """An alert's video, from its first scene until ``close``."""
 
-    def __init__(self, scene: Scene) -> None:
-        self.parts, self.scene, self.over = Parts(), scene, threading.Event()
+    def __init__(self, scene: Scene, loud: Callable[[], float] = lambda: 1.0) -> None:
+        self.parts, self.scene, self.over, self.loud = Parts(), scene, threading.Event(), loud
         self.thread = threading.Thread(target=self._run, name="alert-mix", daemon=True)
         self.thread.start()
 
@@ -289,6 +289,7 @@ class Mix:
 
     def _encode(self) -> None:
         import av
+        import numpy as np
         with av.open(self.parts, "w", format="mp4", options={
                 "movflags": "empty_moov+default_base_moof+frag_keyframe", "flush_packets": "1"}) as out:
             v = out.add_stream("libx264", rate=FPS, options={
@@ -311,7 +312,7 @@ class Mix:
                 frame.pts, frame.time_base, frame.colorspace, frame.color_range = n, v.codec_context.time_base, 1, 1
                 out.mux(v.encode(frame))
                 talks = next((s.source for s in reversed(scene.shown) if s.source is not None and s.source.heard), None)
-                sound = av.AudioFrame.from_ndarray(talks.sound(each) if talks else quiet(each), format="fltp", layout="stereo")
+                sound = av.AudioFrame.from_ndarray(talks.sound(each) * np.float32(self.loud()) if talks else quiet(each), format="fltp", layout="stereo")
                 sound.sample_rate, sound.pts = RATE, n * each
                 out.mux(a.encode(sound))
                 n += 1

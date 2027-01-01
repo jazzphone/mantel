@@ -9,7 +9,7 @@ from typing import Any, Awaitable, Callable, Mapping
 
 from hk_core import live_tv_buttons as LB
 from hk_core import walk_in as WI
-from hk_core.notifications import rules as NR, settings as NS
+from hk_core.notifications import airplay as NA, rules as NR, settings as NS
 from hk_core.screensaver import rules as SS
 
 
@@ -30,7 +30,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
     # Edges (`blur`), and whether the TVs are in HomeKit (hk_core.live_tv_buttons)
     "live_tv": {"enabled": False, "tuner": "", "guide_url": "", "channels": [], "names": {}, "quality": "720",
                 "go2rtc_once": False, "buttons": [], "power_on": {}, "volume": {}, "picture": {},
-                "blur": {}, "homekit": False, "slides": {}},
+                "blur": {}, "homekit": False, "slides": {}, "camera_sound": NA.CAMERA_SOUND_DEFAULT},
     # All Tablets' alerts and scheduled restart (feature_watch.TabletWatch), with the house settings' own
     # `tablets` choices (alert_offline, alert_charging, alert_restart, restart, restart_times)
     "tablets": {"enabled": False},
@@ -189,6 +189,8 @@ def check_settings(body: Any) -> dict[str, dict[str, Any]]:
         tv["slides"] = WI.setting(tv["slides"])
     except WI.Invalid as exc:
         raise ValueError(f"live_tv.slides: {{screen: its walk-in slides}} ({exc.args[0]})") from None
+    if tv["camera_sound"] not in list(NA.CAMERA_SOUND):
+        raise ValueError(f"live_tv.camera_sound: one of {list(NA.CAMERA_SOUND)}")
     if not isinstance(tv["homekit"], bool):
         raise ValueError("live_tv.homekit: true or false (Live TV's TVs in HomeKit)")
     au = out["auto"]
@@ -293,6 +295,6 @@ async def import_features(panel: Any, read: Callable[[dict], Awaitable[Any]], cu
         if kind == "live_tv":
             # Mantel's own, which Home Assistant never had: the Home app's TVs stay through an import
             piece.update({k: copy.deepcopy(out["live_tv"][k]) for k in ("buttons", "power_on", "volume", "picture", "blur",
-                                                                         "homekit", "slides")})
+                                                                         "homekit", "slides", "camera_sound")})
         out[kind] = piece
     return check_settings(out)

@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from hk_core import walk_in as WI
+from hk_core.notifications import airplay as NA
 from hk_core.notifications import rules
 from hk_core.notifications.airplay import SCREENS_MAX
 from hk_core.notifications.const import ITEM_FIELDS
@@ -186,6 +187,7 @@ async def airplay_screens(caller, args: dict) -> dict:
                      "left_alone_now": None if alerts is None else alerts.why_not(s["id"])} for s in got["screens"]],
         "recent": []}
     if alerts is not None:
+        out["camera_sound"] = alerts.camera_sound
         for r in list(alerts.shown)[::-1][: args.get("limit", 10)]:
             at = alerts.host.house.local_time(datetime.fromtimestamp(r["at"], timezone.utc))
             out["recent"].append({
@@ -194,6 +196,20 @@ async def airplay_screens(caller, args: dict) -> dict:
                 "failed": {s["name"]: s["error"] for s in r["screens"] if "error" in s},
                 "left_alone": {names.get(s, s): why for s, why in r["left"].items()}})
     return out
+
+
+async def camera_sound_set(caller, args: dict) -> dict:
+    alerts = caller.app.get("airplay_alerts")
+    if alerts is None:
+        raise ToolError("unavailable", "AirPlay Screens are not ready on this Mantel")
+    before = alerts.camera_sound
+    got = await change(caller, "camera_sound_set", args, lambda: save(
+        caller, {"type": "hk_tv/settings/set", "changes": {"camera_sound": args["level"]}}))
+    if got.get("applied"):
+        got["result"] = {"camera_sound": alerts.camera_sound}
+        for c in got["changes"]:
+            c["undo"] = {"tool": "camera_sound_set", "level": before}
+    return got
 
 
 async def _slides(caller) -> dict:
@@ -284,6 +300,11 @@ TOOLS = [
          "it alone just now (null: it wouldn't), and the last notifications sent to them since Mantel started: where each "
          "showed, and where it didn't and why. Pairing one stays a person's step (Mantel Settings → Live TV).",
          {"limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 10}}, airplay_screens),
+    Tool("camera_sound_set", "Change how loud cameras are on AirPlay screens",
+         "How much of a camera's own sound its notification plays on the AirPlay screens, every one alike (`camera_sound` in "
+         "airplay_screens). It leaves the screens' volume, the chime, an emergency's alarm and Live TV alone. Planned first.",
+         {"level": {"type": "string", "enum": list(NA.CAMERA_SOUND)}}, camera_sound_set, needs="settings", required=("level",),
+         write=True, no_route=NO_ROUTE_SAVE),
     Tool("walk_in_slides", "Walk-in slides",
          "Each AirPlay screen's walk-in slides (Weather, Days Until, Energy Today: one shows for some seconds when somebody "
          "walks into the screen's empty room): its settings, the sensor Mantel would choose for its room, why one wouldn't "
