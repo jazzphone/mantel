@@ -2197,4 +2197,5 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Before, too: Apple's player on a Mac showed an alert of one to four generated cameras for 34 s, no stall, read through a throwaway go2rtc of the house's version.
 - After: healthy, no "ERROR" or "Traceback", and `/api/stream.ts` of the house's go2rtc answers the server.
 - Through `/mcp`: three cameras' person sensors have notifications of their own, on the screens the first one had, and are left out of the Cameras category; the other notifications are as they were.
-- Not seen yet: real cameras in an alert, and one on a HomeView.
+- On one HomeView, by `hk_notify/test` with `screens`: four real cameras asked for about 6 s apart joined one alert, each live in 4.1-4.2 s, every request answered 200, the alert over after about 47 s and every camera let go. Mantel used about 0.9 of a core with four. The owner: "Looked good".
+- Its memory was 290 MB after that first alert, from 120; twelve alerts in a row on a Mac level off at about 310 MB.
