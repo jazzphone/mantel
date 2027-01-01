@@ -2190,3 +2190,11 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - `c067f41e` by `mantel-hotfix.sh`, from `0.1.172-main.ba161d2fc`. Before: `tools/ci.py quick` 7 of 7, and of `full` only `types-py`.
 - After: healthy, both links back 16 s after the start, no "ERROR" or "Traceback".
 - Through `/mcp`: the six tools are listed, `airplay_screens` and `notifications_list` answer, and one notification was planned and added (Dishwasher, on two screens), nothing else in the document changed. `notification_test` was not run on a screen.
+
+## Hotfix 0.1.172-main.76fb009fa (2027-01-01): up to four cameras in one AirPlay alert
+
+- `76fb009f` by `mantel-hotfix.sh`, from `0.1.172-main.c067f41e6`. Before: `tools/ci.py quick` 7 of 7, and of `full` only `types-py`.
+- Before, too: Apple's player on a Mac showed an alert of one to four generated cameras for 34 s, no stall, read through a throwaway go2rtc of the house's version.
+- After: healthy, no "ERROR" or "Traceback", and `/api/stream.ts` of the house's go2rtc answers the server.
+- Through `/mcp`: three cameras' person sensors have notifications of their own, on the screens the first one had, and are left out of the Cameras category; the other notifications are as they were.
+- Not seen yet: real cameras in an alert, and one on a HomeView.
