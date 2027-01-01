@@ -30,6 +30,7 @@ import re
 from typing import TYPE_CHECKING, Any, Mapping
 
 from hk_core import clean_areas as CA
+from hk_core import walk_in as WI
 from hk_core.energy import plan as EP
 from hk_core.energy import settings as ES
 from hk_core.energy.const import COLORS, OPTION_KEYS as ENERGY_KEYS, SECTIONS
@@ -82,6 +83,7 @@ SAVES: dict[str, tuple[str, frozenset, frozenset]] = {
     "hk_energy/device/set": ("energy", frozenset({"key", "changes"}), frozenset()),
     "hk_energy/device/section": ("energy", frozenset({"key", "section"}), frozenset()),
     "hk_tv/settings/set": ("live_tv", frozenset({"changes"}), frozenset()),
+    "hk_tv/slide/show": ("live_tv", frozenset({"screen"}), frozenset({"slide"})),
     # Music's settings: house/music (music.py MusicHost.settings_write), Music Assistant or not
     "hk_music/settings/set": ("music", frozenset({"changes"}), frozenset()),
     "hk_music/preset/save": ("music", frozenset({"name", "members"}), frozenset({"item"})),
@@ -122,6 +124,9 @@ TV_MSG = {"guide_url": "Enter an address starting with http:// or https://, or l
           "picture": "Choose Fill, Zoom, Fit or Stretch.",
           "blur": "Turn Blurred Edges on or off.",
           "no_lineup": "Mantel hasn’t read this tuner’s lineup, so only channels already chosen can be kept."}
+SLIDE_MSG = {"sensor": "Choose the sensor that sees people in this screen’s room.", "slides": "Choose at least one slide.",
+             "screen": "That screen isn’t paired any more.", "every": "Choose 5, 10, 15, 30 or 60 minutes.",
+             "seconds": "Choose 10, 15, 20 or 30 seconds.", "from": "Enter a time of day.", "to": "Enter a time of day."}
 
 
 class PageError(Exception):
@@ -349,6 +354,7 @@ class FeaturePages:
             # Live TV's TVs for Apple's Home app (cameras/live_tv_buttons.py): where Mantel plays on AirPlay screens
             **({"home_app": h.app["live_tv_buttons"].status()}
                if "live_tv_buttons" in h.app and "airplay_sender" in h.app else {}),
+            **({"slides": h.app["airplay_slides"].status()} if "airplay_slides" in h.app else {}),
         }
 
     # -- the saves -----------------------------------------------------------------------------------
@@ -381,6 +387,8 @@ class FeaturePages:
             raise PageError("not_set_up", f"{TITLES[piece]} is off in Mantel's feature settings")
         if t == "hk_notify/test":
             return await self.notify_test(msg)
+        if t == "hk_tv/slide/show":
+            return await self.slide_show(msg)
         if piece == "music":
             return await self.music_save(identity, t, msg)
         if piece == "alarm_pin":
@@ -533,6 +541,17 @@ class FeaturePages:
         sent = await h.notifier.send(payload, item.get("id"), eid)
         return {"sent": sent["id"], "snap": bool(sent.get("snap"))}
 
+    async def slide_show(self, msg: dict[str, Any]) -> dict[str, Any]:
+        """hk_tv/slide/show: a walk-in slide on one AirPlay screen now (``slide``: which, else the next one's turn)."""
+        slides, sid, slide = self.host.app.get("airplay_slides"), msg["screen"], msg.get("slide")
+        if slides is None or not isinstance(sid, str) or self.host.app["airplay_screens"].get(sid) is None:
+            raise PageError("not_found", "No such screen")
+        if slide is not None and slide not in WI.SLIDES:
+            raise PageError("invalid_format", fields={"slide": "choice"})
+        if dry_run.active():
+            return {"would_show": slides.why_not(sid) is None, "left": slides.why_not(sid)}
+        return await slides.show_now(sid, slide)
+
     def _clean(self, opts: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
         """clean_areas/settings_ws.py apply, over MantelHouse."""
         out, errors = dict(opts), {}
@@ -583,7 +602,7 @@ class FeaturePages:
         errors: dict[str, str] = {}
         for k in changes:
             if k not in ("host", "guide_url", "channels", "names", "quality", "buttons", "power_on", "volume", "picture",
-                         "blur", "homekit"):
+                         "blur", "homekit", "slides"):
                 errors[k] = TV_MSG["unknown"]
         if "quality" in changes:
             if str(changes["quality"]) not in ("720", "1080"):
@@ -634,6 +653,15 @@ class FeaturePages:
                 piece["blur"] = LB.blur_setting(changes["blur"])
             except LB.Invalid:
                 errors["blur"] = TV_MSG["blur"]
+        if "slides" in changes:
+            # walk-in slides (features/airplay_slides.py): {screen: what changes}, each screen's kept beside it
+            slides = self.host.app.get("airplay_slides")
+            try:
+                if slides is None:
+                    raise WI.Invalid("screen")
+                piece["slides"] = slides.changed(changes["slides"])
+            except WI.Invalid as exc:
+                errors["slides"] = SLIDE_MSG.get(exc.args[0], TV_MSG["unknown"])
         if errors:
             raise PageError("invalid_format", fields=errors)
         if "host" in changes:

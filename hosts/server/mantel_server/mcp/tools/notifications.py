@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
+from hk_core import walk_in as WI
 from hk_core.notifications import rules
 from hk_core.notifications.airplay import SCREENS_MAX
 from hk_core.notifications.const import ITEM_FIELDS
@@ -195,6 +196,57 @@ async def airplay_screens(caller, args: dict) -> dict:
     return out
 
 
+async def _slides(caller) -> dict:
+    page = await read(caller, {"type": "hk_tv/settings/get"})
+    if not isinstance(page, dict) or "slides" not in page:
+        raise ToolError("not_set_up", "Live TV and its AirPlay Screens are not set up on this Mantel")
+    return page["slides"]
+
+
+def _slide(one: dict) -> dict:
+    return {k: one[k] for k in WI.DEFAULTS}
+
+
+async def slides_list(caller, args: dict) -> dict:
+    got, host = await _slides(caller), caller.app["airplay_slides"]
+    names = _screens(caller)
+    return {"screens": [{"id": sid, "name": names.get(sid, sid), "settings": _slide(one), "suggested_sensor": one["suggested"],
+                         "left_alone_now": host.why_not(sid, one if one["on"] else None)} for sid, one in got["screens"].items()],
+            "sensors": got["sensors"], "choices": {"slides": list(WI.SLIDES), "every": got["every"], "seconds": got["seconds"]},
+            "recent": [{"at": host.host.house.local_time(datetime.fromtimestamp(r["at"], timezone.utc)).isoformat(timespec="seconds"),
+                        "screen": r["name"], **{k: r[k] for k in ("slide", "took", "left", "error") if r.get(k) is not None}}
+                       for r in list(host.shown)[::-1]]}
+
+
+def _one_screen(got: dict, sid: str) -> dict:
+    if sid not in got["screens"]:
+        raise ToolError("not_found", "no paired screen with that id (walk_in_slides lists them)", {"screen": "choice"})
+    return _slide(got["screens"][sid])
+
+
+async def slides_set(caller, args: dict) -> dict:
+    sid, before = args["screen"], _one_screen(await _slides(caller), args["screen"])
+    if not args["changes"]:
+        raise ToolError("invalid_arguments", "changes: at least one key", {"changes": "required"})
+    got = await change(caller, "walk_in_slides_set", args, lambda: save(
+        caller, {"type": "hk_tv/settings/set", "changes": {"slides": {sid: dict(args["changes"])}}}))
+    if got.get("applied"):
+        after = _one_screen(await _slides(caller), sid)
+        got["result"] = {"screen": sid, "settings": after}
+        for c in got["changes"]:
+            c["undo"] = {"tool": "walk_in_slides_set", "screen": sid, "changes": {k: v for k, v in before.items() if v != after[k]}}
+    return got
+
+
+async def slide_show(caller, args: dict) -> dict:
+    _one_screen(await _slides(caller), args["screen"])
+    got = await change(caller, "walk_in_slide_show", args, lambda: save(caller, {"type": "hk_tv/slide/show", **{
+        k: args[k] for k in ("screen", "slide") if args.get(k)}}))
+    if got.get("planned"):
+        got["note"] = "nothing is saved: applying it shows the slide on the screen now"
+    return got
+
+
 ID = {"type": "string", "maxLength": 32}
 SCREENS = {"type": "array", "items": {"type": "string", "maxLength": 32}, "maxItems": SCREENS_MAX}
 TOOLS = [
@@ -232,4 +284,20 @@ TOOLS = [
          "it alone just now (null: it wouldn't), and the last notifications sent to them since Mantel started: where each "
          "showed, and where it didn't and why. Pairing one stays a person's step (Mantel Settings → Live TV).",
          {"limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 10}}, airplay_screens),
+    Tool("walk_in_slides", "Walk-in slides",
+         "Each AirPlay screen's walk-in slides (Weather, Days Until, Energy Today: one shows for some seconds when somebody "
+         "walks into the screen's empty room): its settings, the sensor Mantel would choose for its room, why one wouldn't "
+         "show there just now (null: it would); the sensors and choices there are; and the last ones since Mantel started: "
+         "shown, or left out and why.", {}, slides_list, needs="settings"),
+    Tool("walk_in_slides_set", "Change a screen's walk-in slides",
+         "`changes` for one `screen` (an id from walk_in_slides): `on`, `slides` (weather, days, energy), `sensor` (the "
+         "binary sensor that sees people in its room; turned on without one, Mantel chooses by the screen's name), `every` "
+         "(at most one in this many minutes), `seconds` (how long it stays), `from` and `to` (\"07:30\"). Planned first.",
+         {"screen": ID, "changes": {"type": "object"}}, slides_set, needs="settings", required=("screen", "changes"),
+         write=True, no_route=NO_ROUTE_SAVE),
+    Tool("walk_in_slide_show", "Show a walk-in slide now",
+         "Show one on `screen` now, silent: `slide`, or the next one's turn. IT IS SEEN. It is left out in Do Not Disturb or "
+         "while the screen plays something; the plan says. Ask the person before applying it.",
+         {"screen": ID, "slide": {"type": "string", "enum": list(WI.SLIDES)}}, slide_show, needs="settings",
+         required=("screen",), write=True, no_route=NO_ROUTE_SAVE),
 ]

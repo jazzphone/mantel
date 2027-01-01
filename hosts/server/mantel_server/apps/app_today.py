@@ -23,6 +23,7 @@ website does but the dashboard and the room pages): the calendar and to-do lists
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -166,8 +167,7 @@ def weather_id(app: web.Application) -> str | None:
 
 
 async def _forecast(request: web.Request, eid: str, kind: str) -> list[dict[str, Any]] | None:
-    """One forecast, kept FORECAST_KEEP seconds for everyone (the person's view was checked first): Home Assistant's
-    subscription, its first answer, then let go."""
+    """One forecast, kept FORECAST_KEEP seconds for everyone (the person's view was checked first)."""
     keep = request.app["app_forecasts"]
     now = request.app["clock"]()
     hit = keep.get((eid, kind))
@@ -176,14 +176,23 @@ async def _forecast(request: web.Request, eid: str, kind: str) -> list[dict[str,
     reads = request.app.get("filtered_reads")
     if reads is None:
         return None
+    out = await read_forecast(lambda msg, on_event: reads.subscribe(_principal(request), msg, on_event), eid, kind)
+    if out is not None:
+        keep[(eid, kind)] = (now + FORECAST_KEEP, out)
+    return out
+
+
+async def read_forecast(subscribe: Callable[..., Awaitable[Callable[[], Awaitable[None]]]], eid: str, kind: str
+                        ) -> list[dict[str, Any]] | None:
+    """Home Assistant's forecast subscription (``subscribe(msg, on_event)`` -> how to let it go), its first answer, then
+    let go. None: refused or unanswered."""
     got: asyncio.Future = asyncio.get_running_loop().create_future()
 
     def on_event(ev: dict) -> None:
         if not got.done():
             got.set_result(ev)
     try:
-        stop = await reads.subscribe(_principal(request), {"type": "weather/subscribe_forecast", "entity_id": eid,
-                                                           "forecast_type": kind}, on_event)
+        stop = await subscribe({"type": "weather/subscribe_forecast", "entity_id": eid, "forecast_type": kind}, on_event)
     except Exception:  # noqa: BLE001 -- refused or unanswered: no forecast
         return None
     try:
@@ -197,9 +206,7 @@ async def _forecast(request: web.Request, eid: str, kind: str) -> list[dict[str,
             pass
     rows = (ev.get("forecast") if isinstance(ev, dict) else None) or []
     out = [{k: r.get(k) for k in FORECAST_KEYS if k in r} for r in rows if isinstance(r, dict)]
-    out = out[:DAILY_MAX if kind == "daily" else HOURLY_MAX]
-    keep[(eid, kind)] = (now + FORECAST_KEEP, out)
-    return out
+    return out[:DAILY_MAX if kind == "daily" else HOURLY_MAX]
 
 
 @open_route("app_dpop", reads="view", why=WHY_APP)

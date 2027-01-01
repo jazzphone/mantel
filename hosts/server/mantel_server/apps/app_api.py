@@ -458,29 +458,31 @@ async def energy(request: web.Request) -> web.Response:
         ids = sorted({r.get("power") for r in devs.values() if isinstance(r, dict) and isinstance(r.get("power"), str)})
         out["devices"] = energy_devices(plan, hub.store.states, set(_visible(request, ids)))
     if request.query.get("rings") and proxy is not None:
-        out["rings"] = await energy_rings(request, plan, proxy)
+        out["rings"] = await energy_rings(request.app, plan, proxy)
     return ok(out)
 
 
-async def energy_rings(request: web.Request, plan: dict, proxy) -> list[dict]:
+async def energy_rings(app: web.Application, plan: dict, proxy, prefs: dict | None = None) -> list[dict]:
     """The Energy Rings widget's rings (hk_core.energy.rings): today against a usual day, from the last days' hourly
-    statistics -- one read of Home Assistant's Energy settings for the solar, water and gas sources, one of the statistics."""
+    statistics -- one read of Home Assistant's Energy settings for the solar, water and gas sources (unless ``prefs`` has
+    them), one of the statistics. A walk-in slide's too (features/airplay_slides.py)."""
     from datetime import datetime, timezone
     from zoneinfo import ZoneInfo
     from hk_core.energy import rings as RG
-    try:
-        prefs = await proxy.request({"type": "energy/get_prefs"})
-    except (ConnectionError, asyncio.TimeoutError, OSError, RuntimeError):
-        prefs = {}
+    if prefs is None:
+        try:
+            prefs = await proxy.request({"type": "energy/get_prefs"})
+        except (ConnectionError, asyncio.TimeoutError, OSError, RuntimeError):
+            prefs = {}
     stats = RG.stats_of(plan, prefs if isinstance(prefs, dict) else {})
     ids = [sid for v in stats.values() for sid in v]
     if not ids:
         return []
     try:
-        tz = ZoneInfo(getattr(request.app.get("authz"), "tz", None) or "UTC")
+        tz = ZoneInfo(getattr(app.get("authz"), "tz", None) or "UTC")
     except (KeyError, ValueError):
         tz = timezone.utc
-    now = datetime.fromtimestamp(float(request.app["clock"]()), tz)
+    now = datetime.fromtimestamp(float(app["clock"]()), tz)
     midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
     try:
         res = await proxy.request({"type": "recorder/statistics_during_period",
@@ -492,7 +494,7 @@ async def energy_rings(request: web.Request, plan: dict, proxy) -> list[dict]:
         return []
     if not isinstance(res, dict):
         return []
-    states = request.app["hub"].store.states
+    states = app["hub"].store.states
     units = {k: ((states.get(v[0]) or {}).get("a") or {}).get("unit_of_measurement") for k, v in stats.items()}
     return RG.rings(stats, res, midnight.timestamp(), now.timestamp(), _start, units)
 

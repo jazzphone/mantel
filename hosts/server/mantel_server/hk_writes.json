@@ -53,6 +53,7 @@
   "hk_notify/settings/set",
   "hk_notify/test",
   "hk_tv/settings/set",
+  "hk_tv/slide/show",
   "hk_tv/watching",
   "image/delete",
   "input_select/create",

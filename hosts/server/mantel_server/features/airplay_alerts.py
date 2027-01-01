@@ -45,7 +45,7 @@ PREFIX = "/airplay/alert/"
 WHY_OPEN = ("a notification's film, fetched by the AirPlay screen it was sent to, which has no session: the address carries "
             "a key of its own (32 random bytes) that opens that one film while it shows")
 FILMS_MAX = 16
-DND, BUSY = "Do Not Disturb is on", "already showing something"
+DND, BUSY, TAKEN = "Do Not Disturb is on", "already showing something", "something else took the screen"
 TAIL_S = 3                   # a film runs on this long past its time: Mantel ends the show, never the film
 STILL_S = 2.0                # a camera's photo is waited for this long; its live picture doesn't wait for it longer
 TYPES = {".m3u8": "application/vnd.apple.mpegurl", ".ts": "video/mp2t", ".mp4": "video/mp4", ".m4s": "video/iso.segment"}
@@ -105,7 +105,8 @@ class AirplayAlerts:
             return None
         if self.cams.on(sid) is not None:
             return None if look == "camera" else BUSY
-        if sid in self.busy or show is not None and not show[0].ended.is_set():
+        # (a walk-in slide gives way to any of them: airplay_slides.py)
+        if sid in self.busy or show is not None and not show[0].ended.is_set() and "slide" not in show[1]:
             return BUSY
         if look == "camera" and self.cams.quiet(sid):
             return CLOSED
@@ -240,7 +241,7 @@ class AirplayAlerts:
             try:
                 async with self.turns[sid]:
                     if not still(sid):
-                        return {**row, "error": "an emergency took the screen"}
+                        return {**row, "error": TAKEN}
                     await sender.send(sid, screen, url, dict(info), card["seconds"])
             except (PermissionError, ConnectionError, TypeError) as exc:
                 return {**row, "error": str(exc)}

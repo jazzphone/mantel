@@ -43,7 +43,7 @@
     'hk_music/preset/save', 'hk_music/queue_play', 'hk_music/settings/set', 'hk_music/used',
     'hk_notify/item/remove', 'hk_notify/item/save', 'hk_notify/mute', 'hk_notify/settings/set',
     'hk_notify/test',
-    'hk_tv/settings/set', 'hk_tv/watching',
+    'hk_tv/settings/set', 'hk_tv/slide/show', 'hk_tv/watching',
     'image/delete',
     'input_select/create',
     'lovelace/config/save', 'lovelace/dashboards/create', 'lovelace/dashboards/delete',

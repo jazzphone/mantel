@@ -140,16 +140,72 @@
           c.appendChild(K.group({ header: s.name, footer: s.playing ? 'Playing ' + s.playing.name + '.' : (s.model || '') }, [
             K.text({ label: 'Name', value: s.name, maxlength: 64, fk: 'tv:screen:name:' + s.id, onCommit: function (v) {
               airplayAsk(P, { type: 'hk_tv/screen_rename', screen: s.id, name: v }).then(function () { A.at = 0; P.render(); });
-            } }),
+            } })].concat(slidesOf(P, s.id) ? [
+            K.nav({ label: 'Walk-In Slides', value: slidesOf(P, s.id).on ? 'On' : 'Off', href: '#/features/tv/screens/' + s.id,
+                    fk: 'tv:screen:slides:' + s.id })] : []).concat([
             K.button({ label: 'Remove', destructive: true, fk: 'tv:screen:remove:' + s.id, onClick: function () {
               K.confirm(P.shadowRoot, { title: 'Remove ' + s.name + '?', message: 'Its pairing is forgotten. To use it again, pair it with a new code.',
                                         destructive: true, ok: 'Remove' }).then(function (yes) {
                 if (yes) airplayAsk(P, { type: 'hk_tv/screen_remove', screen: s.id }).then(function () { A.at = 0; P.render(); });
               });
-            } })]));
+            } })])));
         });
       }
       tvPairing(P, c);
+    }
+    // WALK-IN SLIDES (2027-01-01; Mantel's features/airplay_slides.py, hk_core/walk_in.py): a screen's own weather, days
+    // until and energy, each for some seconds as somebody walks into its empty room. What the page is told is
+    // `slides`: { screens: { id: its setting and the sensor Mantel would choose }, sensors, every, seconds }.
+    var SLIDES = [['weather', 'Weather', 'Now, today’s high and low, and the hours ahead'],
+                  ['days', 'Days Until', 'The next holiday, birthday or all-day event'],
+                  ['energy', 'Energy Today', 'The Energy Rings, against a usual day']];
+    function slidesOf(P, sid) {
+      var d = P.feat('hk_tv').data;
+      return (d && d.slides && d.slides.screens[sid]) || null;
+    }
+    function tvSlides(P, c, d, sid) {
+      var S = d.slides || { screens: {}, sensors: [] }, one = S.screens[sid], err = P.err('f:hk_tv:slides');
+      if (!one) { c.appendChild(K.group({}, [K.info({ label: 'This screen isn’t paired any more.' })])); return; }
+      var set = function (ch) {
+        var x = {}; x[sid] = ch;
+        Object.assign(one, ch);                       // (shown at once: the page's copy first, the answer replaces it)
+        P.featSet('hk_tv', { slides: x });
+      };
+      var named = function (id) { return S.sensors.filter(function (s) { return s.entity === id; })[0]; };
+      var sensor = one.sensor || one.suggested || '', seen = named(sensor);
+      var pick = K.nav({ label: 'Room Sensor', value: seen ? seen.name : sensor || 'Choose…', fk: 'tv:slides:sensor', sk: 'f:hk_tv:slides',
+        href: P.picker('tv-slides-' + sid, { title: 'Room Sensor', value: sensor || null,
+          items: function () { return S.sensors.map(function (s) { return { value: s.entity, label: s.name, sub: s.room || s.entity }; }); },
+          onPick: function (v) { if (v) set({ sensor: v }); } }) });
+      c.appendChild(K.group({ footer: (err ? err + ' ' : '') + 'When someone walks into the room after it has been empty for two minutes, a slide shows for ' +
+          one.seconds + ' seconds, then the screen goes back to its own face. Nothing shows over music, Live TV, a camera or a notification, or during Do Not ' +
+          'Disturb. Closing a slide on the screen stops them there for an hour.' }, [
+        K.toggle({ label: 'Walk-In Slides', on: !!one.on, sk: 'f:hk_tv:slides', fk: 'tv:slides:on', onChange: function (on) { set({ on: on }); } }), pick]));
+      if (!one.on) return;
+      c.appendChild(K.group({ header: 'Slides', footer: 'They take turns, one each time. One with nothing to show is passed over.' }, SLIDES.map(function (x) {
+        var on = one.slides.indexOf(x[0]) >= 0;
+        return K.check({ label: x[1], sub: x[2], multi: true, on: on, fk: 'tv:slides:' + x[0], onClick: function () {
+          set({ slides: SLIDES.map(function (y) { return y[0]; }).filter(function (k) { return k === x[0] ? !on : one.slides.indexOf(k) >= 0; }) });
+        } });
+      })));
+      var choice = function (label, k, unit) {
+        return K.select({ label: label, value: String(one[k]), fk: 'tv:slides:' + k, options: (S[k] || []).map(function (n) { return [String(n), n + ' ' + unit]; }),
+                          onChange: function (v) { var ch = {}; ch[k] = +v; set(ch); } });
+      };
+      var time = function (label, k) {
+        return K.text({ label: label, type: 'time', value: one[k], fk: 'tv:slides:' + k, onCommit: function (v) { if (v) { var ch = {}; ch[k] = v.slice(0, 5); set(ch); } } });
+      };
+      c.appendChild(K.group({ header: 'When', footer: 'The same time twice is all day.' }, [
+        choice('At Most Every', 'every', 'minutes'), choice('Stays For', 'seconds', 'seconds'), time('From', 'from'), time('To', 'to')]));
+      var A = P._slideNow = P._slideNow || /** @type {any} */ ({});
+      c.appendChild(K.group({ footer: A.sid === sid && A.said ? A.said : 'Shows the next one on the screen now.' }, [
+        K.button({ label: 'Show One Now', fk: 'tv:slides:now', onClick: function () {
+          A.sid = sid; A.said = 'Sending it…'; P.render();
+          Promise.resolve(P.actions().callWS({ type: 'hk_tv/slide/show', screen: sid })).then(function (r) {
+            var w = (r && (r.left || r.error)) || '';
+            A.said = !r ? 'No answer.' : w ? 'Not shown: ' + w + '.' : 'Shown.';
+          }, function (e) { A.said = 'Not shown: ' + String((e && e.message) || e); }).then(function () { P.announce(A.said); P.render(); });
+        } })]));
     }
     // PAIRING A SCREEN (AirPlay Screens, and Live TV's Home App page): the code being typed, the screens on the network,
     // one by its address. `paired` runs once a screen is paired (the Home App page reads its screens again).
@@ -812,7 +868,7 @@
     KIT.musicPlaylist = musicPlaylist; KIT.musicPlaylists = musicPlaylists; KIT.musicPreset = musicPreset;
     KIT.musicPresets = musicPresets; KIT.musicSpeakers = musicSpeakers; KIT.musicTop = musicTop;
     KIT.notAdded = notAdded; KIT.openIn = openIn; KIT.own = own; KIT.playlistSub = playlistSub;
-    KIT.removeRow = removeRow; KIT.setFeature = setFeature; KIT.tvChannel = tvChannel; KIT.tvChannels = tvChannels; KIT.tvScreens = tvScreens;
+    KIT.removeRow = removeRow; KIT.setFeature = setFeature; KIT.tvChannel = tvChannel; KIT.tvChannels = tvChannels; KIT.tvScreens = tvScreens; KIT.tvSlides = tvSlides;
     KIT.tvHome = tvHome; KIT.tvMain = tvMain; KIT.tvPairing = tvPairing; KIT.waiting = waiting;
   };
 })();

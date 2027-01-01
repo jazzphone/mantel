@@ -32,7 +32,7 @@
   // are Mantel's too, so HK Frontend can leave Home Assistant (docs/phase9/MANTEL-LINK.md "Parity").
   var FEATURE_SAVES = ['hk_notify/settings/set', 'hk_notify/item/save', 'hk_notify/item/remove', 'hk_notify/test',
                        'hk_clean_areas/settings/set', 'hk_energy/settings/set', 'hk_energy/device/set',
-                       'hk_energy/device/section', 'hk_tv/settings/set',
+                       'hk_energy/device/section', 'hk_tv/settings/set', 'hk_tv/slide/show',
                        'hk_music/settings/set', 'hk_music/item/remove', 'hk_music/playlist/save',
                        'hk_music/playlists/order', 'hk_music/preset/save',
                        'hk_alarm_pin/settings/set', 'hk_alarm_pin/add', 'hk_alarm_pin/remove',

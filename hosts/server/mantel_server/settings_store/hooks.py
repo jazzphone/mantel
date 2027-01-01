@@ -169,7 +169,7 @@ HA_WRITES = frozenset({
 FEATURE_SAVES = frozenset({
     "hk_notify/settings/set", "hk_notify/item/save", "hk_notify/item/remove", "hk_notify/test",
     "hk_clean_areas/settings/set", "hk_energy/settings/set", "hk_energy/device/set", "hk_energy/device/section",
-    "hk_tv/settings/set",
+    "hk_tv/settings/set", "hk_tv/slide/show",          # (a walk-in slide now: Mantel's own, to an AirPlay screen)
     # Music's settings (house/music, music.py) and the Alarm PIN's (alarm_pin.py's table): Mantel's own
     "hk_music/settings/set", "hk_music/item/remove", "hk_music/playlist/save", "hk_music/playlists/order",
     "hk_music/preset/save",

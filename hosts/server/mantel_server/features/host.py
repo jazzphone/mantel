@@ -119,6 +119,7 @@ class FeatureHost:
         self._followed: dict[str, str | None] = {}
         self._in_use_timers: dict[str, asyncio.TimerHandle] = {}
         self._tasks: set[asyncio.Task] = set()
+        self.hears: list[Callable[[set[str]], None]] = []      # told of each state change (airplay_slides.py)
         self._reload_lock = asyncio.Lock()
         self.features_lock = asyncio.Lock()          # one change of house/mantel_features at a time (saves, auto.py)
         self._feed_unsub: Callable[[], None] | None = None
@@ -398,6 +399,11 @@ class FeatureHost:
             self.notifier.on_change(changed)
         except Exception:  # noqa: BLE001 -- notifications' bug never keeps the Sleep Screen from hearing states
             log.exception("features: notifications failed on a state change")
+        for hear in self.hears:
+            try:
+                hear(changed)
+            except Exception:  # noqa: BLE001 -- nor a walk-in slide's
+                log.exception("features: a listener failed on a state change")
         try:
             for eng in list(self.engines.values()):
                 hit = [e for e in eng.listens() if e in changed and e in self._followed]

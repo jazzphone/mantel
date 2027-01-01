@@ -31,6 +31,8 @@ EVENTS_KEPT = 40
 # airplay-cli notes): pause, play, play/pause. None: not a pause either way
 REMOTE = {"paus": True, "play": False, "plps": None}
 
+CLOSED_THERE = "the screen closed the show"            # somebody there did (or another sender took it)
+
 
 def _uuid() -> str:
     return str(uuid.uuid4()).upper()
@@ -244,7 +246,7 @@ class Show:
 
     def _lost(self) -> None:
         if not self.ended.is_set():
-            self._end("the screen closed the show")
+            self._end(CLOSED_THERE)
 
     async def stop(self) -> None:
         if self.ended.is_set():

@@ -376,6 +376,7 @@ The decisions both hosts make the same way (Rule 2), in Python.
   - `dishwasher.py` — The Dishwasher
   - `flowprint.py` — THE WATER PAGE'S FIXTURES, FROM FLOWPRINT, for the iPhone app (its CarPlay Water page on a HomeView, 2026-11-30, the owner
   - `glyphs.py` — AN ACCESSORY'S GLYPH, as the screens draw it, for what draws it elsewhere (2026-11-24, the owner
+  - `holidays.py` — THE HOLIDAY CALENDAR, on the host (2027-01-01)
   - `house.py` — THE HOUSE PORT
   - `laundry.py` — Laundry
   - `live_tv_buttons.py` — Live TV in Apple's Home app as a TV (2026-11-26, the owner), the rules with no host in them.
@@ -388,6 +389,7 @@ The decisions both hosts make the same way (Rule 2), in Python.
   - `tv.py` — TVs
   - `tv_remote.py` — THE TV REMOTE, as data (the iPhone app's CarPlay Watch tab, 2026-11-29)
   - `vacuum_water.py` — A vacuum's water tank that ran dry, held until someone clears it (2026-11-09, the owner), the rules with no host in them.
+  - `walk_in.py` — WALK-IN SLIDES ON AIRPLAY SCREENS (2027-01-01, the owner
   - `your_files.py` — YOUR FILES' CHECKS, written once
 - **hk_core/art/**
   - `fetch.py` — WHERE ARTWORK MAY BE FETCHED FROM, and the fetch (moved here from HK Frontend's art.py, 2026-10-29, for Mantel too).
@@ -570,6 +572,7 @@ Mantel Server.
   - `photos.py` — MANTEL PHOTOS
   - `protect_api.py` — UNIFI PROTECT'S PUBLIC API, AS MANTEL'S OWN CLIENT (docs/phase13/CAMERAS-DIRECT.md, phase 4
   - `protect_connector.py` — THE UNIFI PROTECT CONNECTOR (docs/phase13/CAMERAS-DIRECT.md, phase 4, and phase 5's wiring of direct talk).
+  - `slide_card.py` — A WALK-IN SLIDE, drawn square for an Apple HomeView (2027-01-01)
   - `stream_keys.py` — A LIVE TV STREAM'S OWN KEY, for a screen that plays it without Mantel's sign-in (2026-11-24, the owner
   - `tv_card.py` — THE APPLE TV CARD (phase 31, docs/phase31/PLAN.md "How Mantel draws the picture")
 - **hosts/server/mantel_server/cameras/airplay_out/**
@@ -594,6 +597,7 @@ Mantel Server.
   - `airplay_alerts.py` — NOTIFICATIONS FULL SCREEN ON AIRPLAY SCREENS (hk_core/notifications/airplay.py decides and words them), Mantel's side.
   - `airplay_cameras.py` — CAMERA ALERTS THAT GROW AND SHRINK (2027-01-01, the owner
   - `airplay_groups.py` — AirPlay Groups on Mantel's Connections screen
+  - `airplay_slides.py` — WALK-IN SLIDES ON AIRPLAY SCREENS (hk_core/walk_in.py decides and words them), Mantel's side.
   - `auto.py` — FEATURES ON BY DEFAULT (docs/phase16/FEATURES-ON-BY-DEFAULT.md "The runner").
   - `dishwasher.py` — The Dishwasher
   - `energy_plan.py` — The Energy page's inputs on Mantel

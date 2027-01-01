@@ -53,7 +53,7 @@ class Sender:
     def _base(self) -> str:
         url = getattr(self.app.get("cfg"), "public_url", "") or ""
         if not url.startswith("https://"):
-            raise ConnectionError("Mantel has no https address a screen can fetch Live TV from")
+            raise ConnectionError("Mantel has no https address a screen can fetch a picture from")
         return url.rstrip("/")
 
     async def play(self, principal: Any, number: str, sid: str, via: str | None = None) -> dict:
