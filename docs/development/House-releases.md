@@ -2199,3 +2199,9 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - Through `/mcp`: three cameras' person sensors have notifications of their own, on the screens the first one had, and are left out of the Cameras category; the other notifications are as they were.
 - On one HomeView, by `hk_notify/test` with `screens`: four real cameras asked for about 6 s apart joined one alert, each live in 4.1-4.2 s, every request answered 200, the alert over after about 47 s and every camera let go. Mantel used about 0.9 of a core with four. The owner: "Looked good".
 - Its memory was 290 MB after that first alert, from 120; twelve alerts in a row on a Mac level off at about 310 MB.
+
+## Hotfix 0.1.172-main.667a79af6 (2027-01-01): walk-in slides on AirPlay screens
+
+- `667a79af` by `mantel-hotfix.sh`, from `0.1.172-main.76fb009fa`. Before: `tools/ci.py quick` 7 of 7, and of `full` only `hk-frontend-js`, where `test_calendar` fails in January with or without this change; the settings page used by hand in Chromium and WebKit, and the three slides drawn from the house's own data.
+- After: healthy, no "ERROR" or "Traceback".
+- Through `/mcp`: each of the six paired screens was suggested its own room's sensor, and `walk_in_slides_set` turned the slides on for all six with the defaults (all three slides, every 15 minutes, 15 s, 7:30 AM to 9:30 PM).
