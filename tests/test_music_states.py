@@ -17,6 +17,7 @@ from conftest import Mantel
 from connector_fakes import wait_for
 from test_music import Env, build
 
+from hk_core.music import airplay as AP
 from mantel_server.music import music_states as S
 from mantel_server.connectors import media_art
 
@@ -138,6 +139,51 @@ async def test_the_speakers_states_are_music_assistants_and_survive_has_restart(
             break
         assert "unavailable" not in json.dumps(frame.get("changes") or {}), frame
     await ws.close()
+
+
+async def test_what_mantel_airplays_to_a_screen_is_no_music(on):
+    """2027-01-01: Live TV, an alert or a slide on a HomeView showed as "Safari" playing on the players and the screensaver."""
+    class Sender:
+        shows: list = []
+
+        def on_now(self):
+            return self.shows
+    sender, music = Sender(), on.app["music"]
+    on.app["airplay_sender"] = sender
+    receiver = {"playback_state": "playing", "active_source": "com.apple.TVAirPlay", "volume_level": 30,
+                "device_info": {"identifiers": {"ip_address": "192.0.2.7"}}, "extra_attributes": {"airplay_group_id": "G1"},
+                "current_media": {"uri": "apple-device://ap1/5968DF94", "title": "Safari"}}
+
+    async def says(**kw):
+        p = {**on.ma.model["ma-kitchen"], **kw}
+        on.ma.model["ma-kitchen"] = p
+        n = music.states.events
+        await on.ma.push({"event": "player_updated", "object_id": "ma-kitchen", "data": p})
+        await wait_for(lambda: music.states.events > n)
+    # somebody's own AirPlay (a phone) is music, as before
+    await says(**receiver)
+    assert st(on, K)["s"] == "playing" and st(on, K)["a"]["media_title"] == "Safari"
+    # Mantel's own show is on that screen (by its address; its name was changed in Mantel): nothing plays there
+    sender.shows = [{"host": "192.0.2.7", "name": "Renamed"}]
+    music.states.screens_changed(0.05)
+    a = st(on, K)["a"]
+    assert st(on, K)["s"] == "idle" and a["volume_level"] == 0.3
+    assert not {"media_title", "media_content_id", "airplay_group_id"} & set(a) and a.get("app_id") != "com.apple.TVAirPlay"
+    await says(volume_level=40)
+    assert st(on, K)["s"] == "idle" and st(on, K)["a"]["volume_level"] == 0.4
+    # Music Assistant's own music there is music all the same
+    await says(active_source="ma-kitchen", current_media={"uri": "library://track/1", "title": "Snow"})
+    assert st(on, K)["s"] == "playing" and st(on, K)["a"]["media_title"] == "Snow"
+    # let go: read again a moment later, a player still AirPlayed to is somebody else's
+    await says(**receiver)
+    assert st(on, K)["s"] == "idle"
+    sender.shows = []
+    music.states.screens_changed(0.01)
+    assert st(on, K)["s"] == "playing"
+    # by its name where no address is given, and no other speaker is touched
+    assert AP.shown_on({"name": "Den HomeView"}, [{"host": "192.0.2.9", "name": "den homeview"}])
+    assert not AP.shown_on({"name": "Den HomeView"}, [{"host": "192.0.2.9", "name": "Kitchen HomeView"}, {"host": None, "name": None}])
+    assert not AP.shown_on({}, [{"host": None, "name": None}])
 
 
 async def test_commands_go_to_music_assistant_with_ha_gone(on):

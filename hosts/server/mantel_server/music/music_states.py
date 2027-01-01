@@ -22,6 +22,10 @@ every Music card, the Side Pane and the screensaver read "?". So, while Music As
   background (hk_core.music.airplay ``StreamCovers``); until then, and for a song not found, Music Assistant's. The
   HomeView sends no length or position either: the found song's length, and where it is counted from when it was first
   seen (``SongClock``), make its progress bar.
+* **What Mantel itself AirPlays to a screen is no music** (2027-01-01): while Live TV, a camera, a notification or a
+  walk-in slide is on a HomeView, its player reads idle here, so nothing that reads it (the players, the screensaver,
+  the rooms, a Music Is Playing rule, the apps) takes it for music (hk_core.music.airplay ``at_rest``). The sender
+  says where it plays (cameras/airplay_out ``on_now``) and when that changes (``screens_changed``).
 * **Which entity is which player**: the entity registry's ``music_assistant`` entries (music.ma_players), Mantel's
   copy, which outlives an HA restart. A speaker's name is HA's last ``friendly_name`` for it, else MA's.
 * **Music Assistant away**: the last states stay for ``GRACE`` seconds (MA restarting), then read ``unavailable``.
@@ -204,6 +208,7 @@ class MusicStates:
         self.wall: Callable[[], float] = time.time
         self.loaded_wall = 0.0                  # when Music Assistant was last read whole (a song playing then: no start)
         self._looks: set[asyncio.Task] = set()
+        self._later: asyncio.TimerHandle | None = None      # a screen just let go: read again once its player has
 
     @property
     def ma(self) -> Any:
@@ -215,6 +220,9 @@ class MusicStates:
             self._task = asyncio.get_running_loop().create_task(self._run())
 
     async def stop(self) -> None:
+        if self._later is not None:
+            self._later.cancel()
+            self._later = None
         if self._stop is not None:
             self._stop()
             self._stop = None
@@ -327,6 +335,8 @@ class MusicStates:
         away = self.lost_at is not None and self.clock() - self.lost_at >= GRACE
         out: dict[str, tuple[str, dict[str, Any]]] = {}
         store = self.hub.store.states
+        sender = self.app.get("airplay_sender")
+        ours = sender.on_now() if sender is not None else []
         for eid, pid in ent.items():
             ha = store.get(eid)
             if ha is not None and ha is not self.local.mine.get(eid):
@@ -334,6 +344,8 @@ class MusicStates:
             p = self.players.get(pid)
             if p is None or away:
                 p = {"player_id": pid, "available": False}
+            elif ours and AP.shown_on(p, ours):
+                p = AP.at_rest(p)
             out[eid] = ha_state(eid, p, self.players, self.queues, entity_of, self.names.get(eid))
             self._stream_extras(eid, p, *out[eid])
         return out
@@ -388,6 +400,16 @@ class MusicStates:
         name = (ha.get("a") or {}).get("friendly_name")
         if isinstance(name, str) and name and ha.get("s") != "unavailable":
             self.names[eid] = name
+
+    def screens_changed(self, after: float) -> None:
+        """Mantel's own AirPlay began or ended on a screen: the speakers read again now, and ``after`` seconds on,
+        when a screen it let go counts as any other again."""
+        if not self.on:
+            return
+        self.sync()
+        if self._later is not None:
+            self._later.cancel()
+        self._later = asyncio.get_running_loop().call_later(after, self.sync)
 
     def sync(self) -> set[str]:
         want = self.wanted()

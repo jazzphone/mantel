@@ -38,6 +38,7 @@ log = logging.getLogger("mantel.airplay_out")
 
 START_TIMEOUT = 20.0
 MAX_SHOW_S = 2 * 3600.0           # the safety net: a show ends this long after it started
+LET_GO_S = 5.0                    # a screen's player may say it still plays this long after its show ended
 PAUSE_END_S = 5.0                 # a show paused on the screen's remote ends this long after, unless played again
 
 
@@ -48,6 +49,8 @@ class Sender:
         self.max_show, self.pause_end = MAX_SHOW_S, PAUSE_END_S
         self._limits: dict[str, asyncio.TimerHandle] = {}      # screen id -> its show's safety net
         self._pauses: dict[str, asyncio.TimerHandle] = {}      # screen id -> its paused show's end
+        self._where: dict[str, dict] = {}                      # screen id -> its {host, name}, as last sent to
+        self._let_go: dict[str, float] = {}                    # screen id -> when its last show ended (the loop's clock)
         self.on_change: list[Callable[[str], None]] = []       # a screen's show started or ended (its id)
 
     def _base(self) -> str:
@@ -93,10 +96,12 @@ class Sender:
                     on_end=lambda s, sid=sid: self._ended(sid, s),
                     on_pause=lambda s, paused, sid=sid: self._paused(sid, s, paused))
         self.shows[sid] = (show, info)
+        self._where[sid] = {"host": screen.get("host"), "name": screen.get("name")}
         try:
             await asyncio.wait_for(show.start(url), START_TIMEOUT)
         except (AirPlayError, hap.PairingError, OSError, asyncio.TimeoutError) as exc:
             self.shows.pop(sid, None)
+            self._let_go[sid] = asyncio.get_running_loop().time()
             self._changed(sid)
             if isinstance(exc, hap.PairingError) and exc.code == 2:
                 raise PermissionError("the screen no longer knows Mantel: pair it again in Settings") from exc
@@ -131,6 +136,15 @@ class Sender:
         if got is None or got[0].ended.is_set() or "channel" not in got[1]:
             return None
         return {k: v for k, v in got[1].items() if k != "stream"}
+
+    def on_now(self) -> list[dict]:
+        """The screens ({host, name}) a show of Mantel's is on, or was until LET_GO_S ago: what their players say
+        they play is Mantel's own, never music (music/music_states.py)."""
+        if not self.shows and not self._let_go:
+            return []
+        now = asyncio.get_running_loop().time()
+        self._let_go = {sid: at for sid, at in self._let_go.items() if now - at < LET_GO_S}
+        return [self._where[sid] for sid in {*self.shows, *self._let_go} if sid in self._where]
 
     def _too_long(self, sid: str, show: Show) -> None:
         """A show's time is up (Live TV's safety net, MAX_SHOW_S; a camera's own seconds): the show still on the screen
@@ -168,6 +182,7 @@ class Sender:
         cur = self.shows.get(sid)
         if cur is not None and cur[0] is show:
             del self.shows[sid]
+            self._let_go[sid] = asyncio.get_running_loop().time()
             for timers in (self._limits, self._pauses):
                 t = timers.pop(sid, None)
                 if t is not None:
@@ -218,6 +233,9 @@ def register(app: Any) -> Sender | None:
     tv = app.get("live_tv")
     if tv is not None and hasattr(tv, "on_drop"):
         tv.on_drop.append(sender.stream_dropped)
+    music = app.get("music")
+    if music is not None:            # (what its player says it plays is then Mantel's own, never music)
+        sender.on_change.append(lambda _sid: music.states.screens_changed(LET_GO_S + 0.1))
     if hasattr(app, "on_cleanup"):
         app.on_cleanup.append(sender.close)
 

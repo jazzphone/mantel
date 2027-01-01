@@ -123,6 +123,10 @@ async def test_everything_else_comes_first(rig, monkeypatch):  # noqa: F811
         # an alert takes the screen from a slide at once, and that is nobody closing it
         assert "took" in await slides.show_now(sid, None)
         show = sender.shows[sid][0]
+        # (its speaker says it plays: that is the slide itself, 2027-01-01: a lock's alert was left out for it)
+        monkeypatch.setattr(alerts, "speaker", lambda name: "media_player.den")
+        r.app["hub"].store.apply_event({"a": {"media_player.den": {"s": "playing", "a": {}}}})
+        assert r.app["features"].house.state("media_player.den").state == "playing"
         assert alerts.why_not(sid) is None is alerts.why_not(sid, "camera") and slides.why_not(sid) == "already showing something"
         mail = {"id": "a1", "entity": "binary_sensor.mailbox", "when": "on", "only": "always", "cooldown": 0, "title": "Mail",
                 "message": "Delivered", "airplay": [sid]}
@@ -130,6 +134,7 @@ async def test_everything_else_comes_first(rig, monkeypatch):  # noqa: F811
         n.deliver(mail, State("binary_sensor.mailbox", "on", {}), "binary_sensor.mailbox")
         await _until(lambda: alerts.shown)
         assert show.ended.is_set() and sender.shows[sid][1]["alert"] == "Mail" and not slides.closed
+        r.app["hub"].store.apply_event({"c": {"media_player.den": {"+": {"s": "idle"}}}})
         # the alert shows: no slide over it, asked for or not
         assert slides.why_not(sid, {**one, "every": 0}) == "already showing something" == (await slides.show_now(sid, None))["left"]
         await sender.shows[sid][0].stop()

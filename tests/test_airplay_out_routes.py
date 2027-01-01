@@ -105,6 +105,7 @@ async def test_a_channel_plays_on_a_screen_by_its_key_and_stops(rig, monkeypatch
 
 
 async def test_a_screen_that_ends_the_show_is_no_longer_playing(rig, monkeypatch):  # noqa: F811
+    from mantel_server.cameras.airplay_out import routes as R
     r = await rig()
     screen = await FakeScreen().start()
     try:
@@ -112,13 +113,23 @@ async def test_a_screen_that_ends_the_show_is_no_longer_playing(rig, monkeypatch
         monkeypatch.setattr(sender, "_base", lambda: "https://house.example")
         ws = await r.socket("owner1", "owner")
         sid = await _paired(r, ws, screen)
+        # (the speakers' states are told where Mantel's own show is: never music, music/music_states.py)
+        told = []
+        monkeypatch.setattr(r.app["music"].states, "screens_changed", lambda after: told.append((after, sender.on_now())))
+        assert sender.on_now() == []
         await r.ask(ws, 31, {"type": "hk_tv/play_on", "channel": "4.1", "screen": sid})
+        where = [{"host": "127.0.0.1", "name": "Den HomeView"}]
+        assert sender.on_now() == where
         screen.stop()
         for _ in range(100):
             if sender.playing(sid) is None:
                 break
             await asyncio.sleep(0.02)
         assert sender.playing(sid) is None
+        # let go, its player may say it plays for a moment more
+        assert [w for _after, w in told] == [where, where] and told[0][0] > R.LET_GO_S and sender.on_now() == where
+        monkeypatch.setattr(R, "LET_GO_S", 0)
+        assert sender.on_now() == []
         # a screen that forgot Mantel is said so, not a silent failure
         screen.refuse_verify = True
         got = (await r.ask(ws, 32, {"type": "hk_tv/play_on", "channel": "4.1", "screen": sid}))["result"]

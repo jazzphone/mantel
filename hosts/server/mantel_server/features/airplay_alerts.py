@@ -110,6 +110,8 @@ class AirplayAlerts:
             return BUSY
         if look == "camera" and self.cams.quiet(sid):
             return CLOSED
+        if show is not None and not show[0].ended.is_set():
+            return None                                      # the slide it gives way to: what its speaker plays is that
         speaker = self.speaker(screen.get("name"))
         st = self.host.house.state(speaker) if speaker else None
         return None if st is None or NA.free(st.state) else "music is playing"

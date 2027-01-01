@@ -10,6 +10,7 @@ All notable changes to Mantel are listed here. Versions follow [semantic version
 - **An assistant can set up notifications and walk-in slides:** nine new tools list, add, change, remove and test them, choose the AirPlay screens each one fills, and say what each screen shows and why it was left alone. Each change is planned first and answers how to undo it.
 
 **Fixed**
+- **What Mantel AirPlays to an Apple HomeView no longer shows as music.** Live TV, a camera, a notification or a walk-in slide on a HomeView read as "Safari" playing on the music players, the screensaver, the rooms and Music Is Playing rules. Music and AirPlay from your own devices show as before. Needs Music Assistant connected to Mantel.
 - **AirPlay Screens lists the HomeViews and Apple TVs on your network** in Docker and on the LXC, so one is paired without typing its address. The service that looks for them had nowhere to write its list; it now has a small volume of its own, `mantel-found`, which Mantel only reads.
 - **Home Assistant's Spook no longer reports `input_number.tablet_room_idle_default` as gone:** Mantel lets go of the idle return's old house-wide helper once at start-up (a version in the settings history), so a link that ends never hands it back to HK Frontend.
 

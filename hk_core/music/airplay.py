@@ -18,6 +18,9 @@ as a player of its own, playing an outside stream (its source ``com.apple.tvairp
   menu, and the players say where it comes from: "Music on Living Room HomeView", or "AirPlay from Living Room
   HomeView" on the rooms it sends to, or "AirPlay" from a device that is no speaker of the house (an iPhone).
   hk-base-music.js reads the same rules for the pages (``hkMusic.contexts``' ``outside`` and ``from``).
+* THE HOST'S OWN AIRPLAY IS NO MUSIC (``shown_on``, ``at_rest``; 2027-01-01). Mantel AirPlays Live TV, cameras,
+  notifications and walk-in slides to a HomeView, and the HomeView's player says it plays "Safari": the same words an
+  iPhone's AirPlay gives, so only the host's list of where it is playing tells them apart.
 * ITS COVER (``StreamCovers``). Music Assistant asks each HomePod for the artwork, and a HomePod AirPlayed to by a
   HomeView has none ("Artwork not present in response", MA's log), so Music Assistant's picture of it is an address
   that answers 404. The song is looked up in Music Assistant's search instead (Apple Music, ~0.3 s), once per song:
@@ -92,6 +95,28 @@ def toggle(house: House, players: list[str], player: str) -> tuple[str, str | li
 
 MA_APP = "music_assistant"                                   # Music Assistant's own stream
 RECEIVER_APPS = ("com.apple.TVAirPlay", "com.apple.tvairplayd")   # a speaker's AirPlay receiver: it is sent to
+
+
+def shown_on(player: Mapping[str, Any], screens: Iterable[Mapping[str, Any]]) -> bool:
+    """``player`` (a Music Assistant player) is one of ``screens`` ({host, name}: where the host itself is AirPlaying
+    now): the same address, or the same name."""
+    info = player.get("device_info")
+    info = info if isinstance(info, Mapping) else {}
+    ids = info.get("identifiers")
+    hosts = {info.get("ip_address"), ids.get("ip_address") if isinstance(ids, Mapping) else None} - {None, ""}
+    names = {_norm(player.get(k)) for k in ("display_name", "name")} - {""}
+    return any(s.get("host") in hosts or _norm(s.get("name")) in names for s in screens)
+
+
+def at_rest(player: Mapping[str, Any]) -> Mapping[str, Any]:
+    """``player`` as it reads while the host's own AirPlay is on its screen (Live TV, a camera, a notification, a
+    walk-in slide; 2027-01-01, the owner: "all these airplay sessions, including live tv, show up ... as music
+    playing"): idle, playing nothing. Anything but its AirPlay receiver playing (Music Assistant's music, its own
+    app) is music, and is left as it is."""
+    if player.get("active_source") not in RECEIVER_APPS:
+        return player
+    return {**player, "playback_state": "idle", "state": "idle", "active_source": player.get("player_id"),
+            "current_media": None, "extra_attributes": {}}
 
 
 def outside(attributes: Mapping[str, Any]) -> bool:
