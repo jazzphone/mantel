@@ -137,7 +137,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH=/opt/venv/bin:$PATH
 RUN groupadd --system --gid 10001 mantel \
  && useradd --system --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin mantel \
- && install -d -o 10001 -g 10001 -m 0750 /data
+ && install -d -o 10001 -g 10001 -m 0750 /data \
+ && install -d -o 10001 -g 10001 -m 0755 /found
+# (/found: a new volume mounted there takes this folder's owner, so the announcer, 10001 too, can write it)
 COPY --from=deps /opt/venv /opt/venv
 # --chmod: the source tree may come from a share where every file is owner-only (SMB on the NAS);
 # the image's non-root user must be able to read it.

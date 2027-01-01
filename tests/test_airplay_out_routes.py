@@ -226,3 +226,29 @@ async def test_a_show_paused_on_the_screens_remote_ends_soon_after(rig, monkeypa
         await ws.close()
     finally:
         await screen.close()
+
+
+async def test_the_announcer_s_list_reaches_mantel_through_the_volume_they_share(tmp_path, caplog):
+    """The announcer may only read the data folder (2026-11-24: its list was never written there, On This Network stayed
+    empty). Its own volume, MANTEL_FOUND_DIR on both sides, and the two compose files agree on it."""
+    from pathlib import Path
+    from types import SimpleNamespace
+    from mantel_server import config
+    from mantel_server.cameras.airplay_out import routes
+    from mantel_server.cameras.airplay_out.screens import Screens
+    found = tmp_path / "found"
+    found.mkdir()
+    den = {"name": "Den HomeView", "host": "192.0.2.20", "port": 7000, "model": "HomeAccessory17,1", "psi": "p"}
+    assert announce.write_found(found / announce.FOUND_FILE, [den]) is False
+    cfg = config.parse_args(["--ha-url", "", "--data-dir", str(tmp_path / "data"), "--found-dir", str(found)])
+    assert [s["name"] for s in Screens(None, routes._found_dir(cfg)).found()] == ["Den HomeView"]
+    assert routes._found_dir(SimpleNamespace(data_dir=tmp_path, found_dir=None)) == tmp_path       # an older compose file
+    # nowhere to write: said once, not every thirty seconds
+    gone = tmp_path / "missing" / announce.FOUND_FILE
+    with caplog.at_level("WARNING", "mantel.announce"):
+        assert announce.write_found(gone, [den]) is True and announce.write_found(gone, [den], True) is True
+    assert caplog.text.count("could not write") == 1
+    compose = Path(__file__).resolve().parents[1] / "packaging/compose"
+    server, looker = (compose / "compose.yaml").read_text(), (compose / "compose.announce.yaml").read_text()
+    assert "mantel-found:/found:ro" in server and "mantel-found:/found\n" in looker
+    assert all("MANTEL_FOUND_DIR: /found" in f for f in (server, looker))

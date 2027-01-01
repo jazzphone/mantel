@@ -272,7 +272,7 @@ Each is a file you add to `COMPOSE_FILE` in `.env`, then `docker compose up -d -
 |---|---|
 | `compose.gpu.yaml` | The Intel iGPU (QuickSync) for Live TV's transcode. Also set `MANTEL_RENDER_GID` to the `render` group's id: `getent group render \| cut -d: -f3`. |
 | `compose.connect.yaml` | [Mantel Connect](Mantel-Connect.md): Mantel in Home Assistant's sidebar and the Companion app. |
-| `compose.announce.yaml` | Announces Mantel on your network, so [Mantel Link](Mantel-Link.md) in Home Assistant offers **Discovered: Mantel**. |
+| `compose.announce.yaml` | Announces Mantel on your network, so [Mantel Link](Mantel-Link.md) in Home Assistant offers **Discovered: Mantel**, and finds the HomeViews and Apple TVs that Settings lists to pair for AirPlay. |
 | `compose.byo-proxy.yaml` | Your own reverse proxy instead of Caddy ([above](#your-own-reverse-proxy)). |
 
 Music Assistant and Live TV are set up in Mantel itself: see [Music and Cameras](Music-and-Cameras.md).

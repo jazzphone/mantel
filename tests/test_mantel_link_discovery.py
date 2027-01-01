@@ -215,6 +215,9 @@ def test_the_entrypoint_turns_discovery_on_in_each_mode(tmp_path):
     env = {"MANTEL_PUBLIC_URL": "https://mantel.example.com/"}
     args, _ = entrypoint.plan([], env, options_path=tmp_path / "none")
     assert args[args.index("--announce-file") + 1] == "/data/announce.json" and "--supervisor-url" not in args
+    assert "--found-dir" not in args, "a compose file from before it: the data folder"
+    args, _ = entrypoint.plan([], {**env, "MANTEL_FOUND_DIR": "/found"}, options_path=tmp_path / "none")
+    assert args[args.index("--found-dir") + 1] == "/found"
     args, _ = entrypoint.plan([], {**env, "MANTEL_ANNOUNCE": "0"}, options_path=tmp_path / "none")
     assert "--announce-file" not in args
     from mantel_server.config import parse_args
@@ -242,6 +245,7 @@ def test_hassio_api_only_with_discovery_and_the_host_network_for_the_announcer_a
     assert [p for p in pc.check_compose(root / "packaging/compose/compose.announce.yaml")
             if p.startswith("compose service ")] == []
     for bad in (over.replace("mantel-data:/data:ro", "mantel-data:/data"),
+                over.replace("mantel-found:/found", "mantel-data:/found"),
                 over.replace('user: "10001:10001"', 'user: "0:0"')):
         f = tmp_path / "compose.announce.yaml"
         f.write_text(bad)

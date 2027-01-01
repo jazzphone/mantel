@@ -34,6 +34,8 @@ Docker / Proxmox LXC (compose)   settings from MANTEL_* environment variables (n
                                       service, which advertises Mantel by zeroconf (_mantel._tcp) so Home
                                       Assistant's Mantel Link offers "Discovered: Mantel"; 0/no turns it off.
                                       docs/phase9/MANTEL-LINK.md.
+    MANTEL_FOUND_DIR       compose  /found (compose.yaml sets it): the small volume `announce` lists the network's
+                                      AirPlay screens in, passed as --found-dir. Mantel only reads it.
 
 Home Assistant App (add-on)      recognised by SUPERVISOR_TOKEN in the environment plus /data/options.json.
                                  The built-in App credential is HA's own SUPERVISOR_TOKEN: it is moved into a
@@ -221,6 +223,8 @@ def container_args(env: dict[str, str]) -> list[str]:
                            "MANTEL_CF_ACCESS_TEAM", "MANTEL_CF_ACCESS_AUD")
     if env.get("MANTEL_ANNOUNCE", "1").strip().lower() not in ("0", "no", "false", "off"):
         args += ["--announce-file", f"{env.get('MANTEL_DATA_DIR', '/data')}/announce.json"]
+    if env.get("MANTEL_FOUND_DIR", "").strip():
+        args += ["--found-dir", env["MANTEL_FOUND_DIR"].strip()]
     return args
 
 

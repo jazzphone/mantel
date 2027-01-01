@@ -100,6 +100,8 @@ services:
       MANTEL_ALLOW_HOSTS: ${MANTEL_ALLOW_HOSTS:-}
       MANTEL_HA_TOKEN_FILE: /run/secrets/ha_token
       MANTEL_DATA_DIR: /data
+      # the AirPlay screens on the network, listed by compose.announce.yaml's service (empty without it)
+      MANTEL_FOUND_DIR: /found
       MANTEL_PORT: "8765"
       # The Intercom's listener for Music Assistant (phase 17, docs/phase17/INTERCOM.md): the container port below.
       # Plain HTTP, serves only one-time links, and listens only while the Intercom is on in Mantel Settings; it is
@@ -136,6 +138,7 @@ services:
       MANTEL_READ_ONLY: ${MANTEL_READ_ONLY:-}
     volumes:
       - mantel-data:/data
+      - mantel-found:/found:ro
       # the nightly encrypted backup's target (the NAS mount on the host); off unless
       # MANTEL_BACKUP_TARGET is set to /backups
       - ${MANTEL_BACKUP_DIR:-./backups}:/backups
@@ -245,6 +248,7 @@ networks:
 
 volumes:
   mantel-data: {}
+  mantel-found: {}
   caddy-data: {}
   caddy-config: {}
 

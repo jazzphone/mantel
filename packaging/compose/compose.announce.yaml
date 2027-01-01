@@ -7,7 +7,8 @@
 # address; MANTEL_ANNOUNCE, on by default). This service reads that file and answers mDNS. It is the ONLY
 # service anywhere in Mantel's packaging on the host's network (package_check.py allows it here alone, and only
 # like this): multicast never leaves Docker's bridges. It runs as 10001 with no capabilities, a read-only root
-# and nothing but the data volume, read-only. Without it, add Mantel Link by hand (Mantel's address and a
+# and nothing but the data volume, read-only, and mantel-found, a volume that holds one file: the AirPlay screens it
+# sees on the network, which Mantel reads for Settings' AirPlay Screens (On This Network). Without it, add Mantel Link by hand (Mantel's address and a
 # pairing code), or let the host's own avahi announce Mantel: `docker compose exec mantel-server python -m
 # mantel_server.network.announce --avahi --file /data/announce.json` prints a service file for /etc/avahi/services/.
 services:
@@ -18,6 +19,8 @@ services:
     depends_on:
       - mantel-server
     entrypoint: ["python", "-m", "mantel_server.network.announce", "--file", "/data/announce.json"]
+    environment:
+      MANTEL_FOUND_DIR: /found
     user: "10001:10001"
     network_mode: host
     read_only: true
@@ -30,6 +33,7 @@ services:
     pids_limit: 32
     volumes:
       - mantel-data:/data:ro
+      - mantel-found:/found
     healthcheck:
       test: ["CMD", "python", "-m", "mantel_server.network.announce", "--check", "--file", "/data/announce.json"]
       interval: 60s

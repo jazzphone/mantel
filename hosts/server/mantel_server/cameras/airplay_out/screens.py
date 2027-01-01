@@ -5,8 +5,8 @@ the network, and pairing one (its code on its screen, typed in HK Settings).
   ``<data_dir>/connections/airplay-screens.connection``, the at-rest key, every encrypted backup). A screen's key is
   only ever used here: never in an answer, a log line or an audit row.
 * **Found** by the announcer, which runs on the host's network where mDNS reaches (network/announce.py writes
-  ``airplay.json`` beside ``announce.json``: the ``_airplay._tcp`` receivers that play video). Read here, never trusted
-  for more than a name and an address: pairing proves the screen.
+  ``airplay.json``, in the volume the two share, else in the data folder: the ``_airplay._tcp`` receivers that play
+  video). Read here, never trusted for more than a name and an address: pairing proves the screen.
 * **Paired** in two steps a few minutes apart at most (``PAIR_TTL``): ``begin`` makes the screen show its code and keeps
   the attempt in memory, ``finish`` takes the code. Pairing the same screen again replaces its key.
 """
@@ -49,12 +49,12 @@ def valid_host(host: Any) -> bool:
 
 
 class Screens:
-    """``app["airplay_screens"]``. ``files``: a connections.SealedFiles (or anything with load/save); ``data_dir``:
+    """``app["airplay_screens"]``. ``files``: a connections.SealedFiles (or anything with load/save); ``found_dir``:
     where the announcer writes what it found."""
 
-    def __init__(self, files: Any, data_dir: Path | None, clock: Callable[[], float] = time.time,
+    def __init__(self, files: Any, found_dir: Path | None, clock: Callable[[], float] = time.time,
                  begin: Callable[..., Any] = Pairing.begin) -> None:
-        self.files, self.data_dir, self.clock, self._begin = files, data_dir, clock, begin
+        self.files, self.found_dir, self.clock, self._begin = files, found_dir, clock, begin
         self._pending: dict[str, tuple[float, dict, Pairing]] = {}
 
     # -- kept ----------------------------------------------------------------------------------------------
@@ -95,7 +95,7 @@ class Screens:
     # -- found ---------------------------------------------------------------------------------------------
     def found(self) -> list[dict]:
         """What the announcer last saw (name, host, port, model, psi), the paired ones marked."""
-        path = self.data_dir / FOUND_FILE if self.data_dir is not None else None
+        path = self.found_dir / FOUND_FILE if self.found_dir is not None else None
         try:
             raw = json.loads(path.read_text()) if path is not None and path.exists() else {}
         except (OSError, ValueError):

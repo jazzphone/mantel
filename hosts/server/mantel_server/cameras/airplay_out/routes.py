@@ -211,7 +211,7 @@ def register(app: Any) -> Sender | None:
         return None
     from ...connections import SealedFiles
     from .screens import ScreensFile
-    screens = Screens(SealedFiles(cfg.connections_dir, box, record=ScreensFile), _data_dir(cfg),
+    screens = Screens(SealedFiles(cfg.connections_dir, box, record=ScreensFile), _found_dir(cfg),
                       clock=app.get("clock") or time.time)
     sender = Sender(app, screens)
     app["airplay_screens"], app["airplay_sender"] = screens, sender
@@ -316,8 +316,11 @@ def _screens_changed(app: Any) -> None:
         host.spawn(house.refresh())
 
 
-def _data_dir(cfg: Any):
+def _found_dir(cfg: Any):
+    """Where the announcer lists the screens it sees: the volume the two share, else the data folder."""
     from pathlib import Path
+    if getattr(cfg, "found_dir", None):
+        return Path(cfg.found_dir)
     return Path(cfg.data_dir).expanduser() if getattr(cfg, "data_dir", None) else None
 
 

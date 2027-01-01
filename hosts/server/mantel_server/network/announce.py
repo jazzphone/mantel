@@ -20,8 +20,10 @@ home network:
 The instance id is Mantel Link's config entry's unique id, so a second announcement never makes a second entry.
 
 **It also looks** (phase 35): the AirPlay receivers on the network that play video (``_airplay._tcp``, features bit 0:
-a HomeView, an Apple TV) go to ``airplay.json`` beside the announcement file, for HK Settings' AirPlay Screens
-(cameras/airplay_out/screens.py). A name and an address only: pairing proves a screen.
+a HomeView, an Apple TV) go to ``airplay.json``, for HK Settings' AirPlay Screens (cameras/airplay_out/screens.py).
+A name and an address only: pairing proves a screen. The announcer may only read Mantel's data folder, so compose gives
+the list a small volume of its own (``--found-dir``, MANTEL_FOUND_DIR: this service writes it, Mantel reads it); without
+one it goes beside the announcement file.
 Needs the ``zeroconf`` library (Home Assistant's own); without it the announcer says so and stops.
 """
 from __future__ import annotations
@@ -30,6 +32,7 @@ import argparse
 import asyncio
 import json
 import logging
+import os
 import socket
 from pathlib import Path
 from typing import Any
@@ -101,9 +104,10 @@ def local_addresses() -> list[str]:
     return out
 
 
-async def run(path: Path, every: float = 30.0, zc: Any = None, interfaces: list[str] | None = None) -> None:
-    """Announce what the file says, following it; until cancelled. `interfaces`: only these addresses
-    (tests keep it on loopback); default all."""
+async def run(path: Path, every: float = 30.0, zc: Any = None, interfaces: list[str] | None = None,
+              found: Path | None = None) -> None:
+    """Announce what the file says, following it; until canceled. `interfaces`: only these addresses
+    (tests keep it on loopback); default all. `found`: where the AirPlay screens seen are listed."""
     try:
         from zeroconf.asyncio import AsyncZeroconf
     except ImportError:
@@ -113,7 +117,7 @@ async def run(path: Path, every: float = 30.0, zc: Any = None, interfaces: list[
     azc = zc or (AsyncZeroconf(interfaces=interfaces) if interfaces else AsyncZeroconf())
     current = None
     info = None
-    looking = asyncio.create_task(_looking(azc, path.with_name(FOUND_FILE), every))
+    looking = asyncio.create_task(_looking(azc, found or path.with_name(FOUND_FILE), every))
     try:
         while True:
             body = read(path)
@@ -157,11 +161,25 @@ def airplay_screen(service: str, props: dict, addresses: list[str], port: int) -
             "psi": (text("psi") or text("pi"))[:64]}
 
 
+def write_found(out: Path, screens: list[dict], failed: bool = False) -> bool:
+    """The list written whole, or True: it couldn't be (said once, not every time: ``failed`` is the last answer)."""
+    tmp = out.with_name(f".{out.name}.tmp")
+    try:
+        tmp.write_text(json.dumps({"screens": screens}, sort_keys=True))
+        tmp.replace(out)
+    except OSError as exc:
+        if not failed:
+            log.warning("announce: could not write %s (%s): AirPlay screens are paired by their address", out, exc)
+        return True
+    return False
+
+
 async def watch_airplay(azc: Any, out: Path, every: float = 30.0) -> None:
     """Keep ``out`` listing the video receivers seen, until canceled."""
     from zeroconf import ServiceStateChange
     from zeroconf.asyncio import AsyncServiceBrowser, AsyncServiceInfo
     names: set[str] = set()
+    failed = False
 
     def changed(zeroconf, service_type, name, state_change) -> None:
         (names.add if state_change != ServiceStateChange.Removed else names.discard)(name)
@@ -177,12 +195,7 @@ async def watch_airplay(azc: Any, out: Path, every: float = 30.0) -> None:
                     got = airplay_screen(name, info.properties or {}, info.parsed_addresses(), info.port or 7000)
                     if got is not None:
                         found.append(got)
-            tmp = out.with_name(f".{out.name}.tmp")
-            try:
-                tmp.write_text(json.dumps({"screens": found}, sort_keys=True))
-                tmp.replace(out)
-            except OSError as exc:
-                log.warning("announce: could not write %s (%s)", out, exc)
+            failed = write_found(out, found, failed)
     finally:
         await browser.async_cancel()
 
@@ -213,6 +226,8 @@ def avahi_service(body: dict[str, str]) -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Announce Mantel on the home network (_mantel._tcp)")
     ap.add_argument("--file", default="/data/announce.json", help="what Mantel wrote (its --announce-file)")
+    ap.add_argument("--found-dir", default=os.environ.get("MANTEL_FOUND_DIR", ""), metavar="PATH",
+                    help=f"where the AirPlay screens seen are listed ({FOUND_FILE}); default: beside --file")
     ap.add_argument("--every", type=float, default=30.0, help="how often to look at the file again (seconds)")
     ap.add_argument("--check", action="store_true", help="only check the file holds an announcement (healthcheck)")
     ap.add_argument("--avahi", action="store_true", help="print the announcement as an avahi service file")
@@ -229,7 +244,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     try:
-        asyncio.run(run(Path(a.file), a.every, interfaces=a.interface or None))
+        asyncio.run(run(Path(a.file), a.every, interfaces=a.interface or None,
+                        found=Path(a.found_dir) / FOUND_FILE if a.found_dir else None))
     except KeyboardInterrupt:
         pass
     return 0

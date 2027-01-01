@@ -97,6 +97,8 @@ class Config:
     # host-network announcer advertises by zeroconf (announce.py)
     supervisor_url: str = ""
     announce_file: Path | None = None
+    # where that announcer lists the AirPlay screens it sees (None: the data folder)
+    found_dir: Path | None = None
     # Mantel Connect (connect_pairing.py): Mantel Server OUTSIDE HA, reached by the Connect App in HA's sidebar
     # over mutual TLS on its own port. Implies ingress mode (identity from the paired App's X-Remote-User-*
     # headers), but trusts no socket peer: `ingress_peers` stays empty unless --ingress is also given.
@@ -274,6 +276,8 @@ def parse_args(argv: list[str] | None = None) -> Config:
     p.add_argument("--announce-file", default="", metavar="PATH",
                    help="Docker/LXC: write what to announce by zeroconf (_mantel._tcp, no secret) here, for the "
                         "host-network announcer (python -m mantel_server.network.announce)")
+    p.add_argument("--found-dir", default="", metavar="PATH",
+                   help="Docker/LXC: where that announcer lists the AirPlay screens on the network (default: --data-dir)")
     p.add_argument("--connect", action="store_true",
                    help="Mantel Connect: also listen (TLS, client certificates) for the Connect App in Home Assistant's "
                         "sidebar, and offer pairing (mantel connect pair; /admin). Off by default")
@@ -461,6 +465,7 @@ def parse_args(argv: list[str] | None = None) -> Config:
                  ha_managed_by_app=bool(a.ha_managed_by_app),
                  supervisor_url=a.supervisor_url.rstrip("/"),
                  announce_file=Path(a.announce_file) if a.announce_file else None,
+                 found_dir=Path(a.found_dir) if a.found_dir else None,
                  log_level=a.log_level, go2rtc_url=a.go2rtc_url.rstrip("/"),
                  live_tv_hardware="" if a.live_tv_hardware == "none" else a.live_tv_hardware,
                  direct_port=a.direct_port, stream_port=a.stream_port, direct_tls="" if a.direct_tls == "none" else a.direct_tls,

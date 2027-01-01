@@ -238,10 +238,11 @@ def _as_list(value) -> list:
 def _announcer_ok(path: Path, sname: str, svc: dict) -> bool:
     """Mantel's zeroconf announcer (announce.py) may use the host's network, because multicast never leaves
     Docker's bridges: only in the opt-in compose.announce.yaml, only as `announce`, running as 10001, with no
-    secrets, ports, devices or capabilities, and nothing mounted but Mantel's data volume read-only."""
+    secrets, ports, devices or capabilities, and nothing mounted but Mantel's data volume read-only and the volume it
+    lists the AirPlay screens in."""
     return (path.name == "compose.announce.yaml" and sname == "announce" and str(svc.get("user")) == "10001:10001"
             and not svc.get("secrets") and not svc.get("ports") and not svc.get("devices") and not svc.get("cap_add")
-            and [str(v) for v in _as_list(svc.get("volumes"))] == ["mantel-data:/data:ro"]
+            and [str(v) for v in _as_list(svc.get("volumes"))] == ["mantel-data:/data:ro", "mantel-found:/found"]
             and svc.get("pid") != "host" and svc.get("ipc") != "host")
 
 
