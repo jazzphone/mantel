@@ -671,6 +671,7 @@ Mantel Server.
   - `deploy.py` — Making deploying easy (docs/phase12/MCP-SERVER.md "Making deploying easy")
   - `house.py` — Reading the house
   - `music.py` — Music
+  - `notifications.py` — Notifications (Settings -> Notifications) and the AirPlay screens that show them
   - `screens.py` — Screens and Home Grid
   - `settings.py` — Settings
   - `timeline.py` — The House Timeline for assistants (docs/phase19/HOUSE-TIMELINE.md "MCP")

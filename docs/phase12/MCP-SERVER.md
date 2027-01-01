@@ -42,7 +42,7 @@ on the Settings page, it is refused here with the same code, fields and words.
 | `protocol.py` | `/mcp`: Streamable HTTP, both protocol eras, hand-written on aiohttp (no new dependency) |
 | `dispatch.py` | a tool call as a page's read / save / command; plan, then apply; the audit row first |
 | `plans.py` | the signed plan handle |
-| `tools/` | `house.py`, `settings.py`, `screens.py`, `music.py`, `deploy.py`, `audit.py`, `commands.py` |
+| `tools/` | `house.py`, `settings.py`, `screens.py`, `music.py`, `notifications.py`, `deploy.py`, `audit.py`, `commands.py` |
 | `resources.py` | resources and prompts |
 | `oauth.py` | signing an assistant in: OAuth 2.1 + PKCE, registration, consent, tokens, revocation |
 | `preview.py` | a screen's read-only preview link |
@@ -139,7 +139,7 @@ request. The page also shows the address to connect to, how to connect Claude Co
 assistant (an Owner sees everyone's, an Admin their own) with Revoke (`mcp.revoke`). The Audit Log page gains a
 **Through** filter (any / an assistant / none; `GET /api/audit?via=`) and names the assistant on each row.
 
-## The tools (44)
+## The tools (50)
 
 Names are `area_verb`. Each says the scope it needs; `tools/list` lists only the caller's, in a fixed order, with
 `readOnlyHint` / `destructiveHint` / `idempotentHint`. Arguments are checked strictly against the schema (no
@@ -151,6 +151,7 @@ unknown keys) before anything runs.
 | Settings | `settings_get`, `settings_schema` (`read`); `settings_change`, `accessory_set` (`settings`); `settings_rename` (`settings`, Owner only: renamed entities, Design-Notes.md "Renamed entities"); `settings_history` (`audit`); `settings_restore` (`restore`) |
 | Screens (`screens`) | `screens_list`, `screen_get` (`read`); `screen_create`, `screen_rename`, `screen_move`, `screen_remove`, `grid_cards`, `grid_starter`, `grid_set`, `grid_place`, `grid_remove` |
 | Music | `music_settings`, `music_library` (`read`); `music_playlist_save`, `music_preset_save`, `music_item_remove`, `music_pills_order`, `music_settings_set`, `music_relink` (`settings`) |
+| Notifications | `notifications_list`, `airplay_screens` (`read`); `notification_save`, `notification_remove`, `notifications_set`, `notification_test` (`settings`): a change's undo is one of these tools, since `house/mantel_features` is not a document `settings_restore` takes; a test's plan says where it would show and sends nothing (added 2027-01-01) |
 | Deploying | `settings_apply` (`settings`); `screen_export`, `screen_import`, `screen_templates`, `screen_from_template`, `screen_preview` (`screens`); `tablet_setup` (`settings`) |
 | Audit / commands | `audit_recent` (`audit`); `house_command` (`commands`) |
 

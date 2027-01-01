@@ -40,6 +40,8 @@ from hk_core.notifications import settings as NS
 from hk_core.notifications.accessories import members
 from hk_core.notifications.const import CONF_ITEMS, ITEMS_MAX
 
+from .. import dry_run
+
 if TYPE_CHECKING:
     from ..features import FeatureHost
 
@@ -520,7 +522,9 @@ class FeaturePages:
                 raise PageError("invalid_format", fields={"screens": "invalid"})
             payload = await h.calendars.sample(item, members(h.house, item)) if item.get("category") == "calendars" else \
                 NB.build(h.house, h.notifier.opts, item, h.house.state(eid), test=True, eid=eid)
-            return await alerts.test(payload, screens)
+            return alerts.would(payload, screens) if dry_run.active() else await alerts.test(payload, screens)
+        if dry_run.active():                         # an assistant's plan (mcp/tools/notifications.py): nothing is sent
+            return {"would": "show it now on every Mantel screen, phone, Apple TV and AirPlay screen it goes to"}
         if item.get("category") == "calendars":
             payload = await h.calendars.sample(item, members(h.house, item))
             sent = await h.notifier.send(payload, item.get("id"), eid)

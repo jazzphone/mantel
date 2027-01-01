@@ -43,6 +43,7 @@ PREFIX = "/airplay/alert/"
 WHY_OPEN = ("a notification's film, fetched by the AirPlay screen it was sent to, which has no session: the address carries "
             "a key of its own (32 random bytes) that opens that one film while it shows")
 FILMS_MAX = 16
+DND = "Do Not Disturb is on"
 TAIL_S = 3                   # a film runs on this long past its time: Mantel ends the show, never the film
 STILL_S = 2.0                # a camera's photo is waited for this long; its live picture doesn't wait for it longer
 PULL_MORE_S = 20.0           # the longest a screen takes to take it (routes.START_TIMEOUT): its time starts then
@@ -79,6 +80,10 @@ class AirplayAlerts:
         sids = NA.goes(self.host.house, self.host.notifier.opts or {}, payload, self.host.now())
         if sids:
             self.host.spawn(self.show(dict(payload), sids))
+        elif payload.get("type") == "notification" and NA.screens(payload.get("airplay")):
+            self.shown.append({"at": time.time(), "look": None, "title": str(payload.get("title") or "Notification"),
+                               "camera": payload.get("camera"), "screens": [],
+                               "left": {sid: DND for sid in payload["airplay"]}})
 
     def speaker(self, name: Any) -> str | None:
         """The screen's own speaker: the one with its name (never the one chosen for its TV's volume, which may be none)."""
@@ -105,9 +110,22 @@ class AirplayAlerts:
         """Shown on ``sids`` alone, as if it went off: {"screens": [{screen, name, took | error}], "left": {id: why}}."""
         allowed = NA.goes(self.host.house, self.host.notifier.opts or {}, {**payload, "airplay": sids}, self.host.now())
         if not allowed:
-            return {"screens": [], "left": {sid: "Do Not Disturb is on" for sid in sids}}
+            return {"screens": [], "left": {sid: DND for sid in sids}}
         got = await self.show(payload, allowed)
         return {k: got[k] for k in ("screens", "left")}
+
+    def would(self, payload: dict[str, Any], sids: list[str]) -> dict[str, Any]:
+        """What ``test`` would do now, and nothing shown (an assistant's plan, mcp/tools/notifications.py)."""
+        house, now, cams = self.host.house, self.host.now(), self.app.get("cameras_direct")
+        card = NA.card(house, payload, now, camera=cams is not None and cams.serves(payload.get("camera")) is not None)
+        if NA.goes(house, self.host.notifier.opts or {}, {**payload, "airplay": sids}, now):
+            why = {sid: self.why_not(sid, card["look"] == "red") for sid in sids}
+        else:
+            why = {sid: DND for sid in sids}
+        names = {sid: (self.app["airplay_sender"].screens.get(sid) or {}).get("name") or sid for sid in sids}
+        return {"title": card["title"], "look": card["look"], "seconds": card["seconds"],
+                "sound": "the camera's own" if card["look"] == "camera" else card["sound"],
+                "would_show_on": [names[s] for s in sids if not why[s]], "left": {names[s]: w for s, w in why.items() if w}}
 
     async def show(self, payload: dict[str, Any], sids: list[str]) -> dict[str, Any]:
         house, now = self.host.house, self.host.now()

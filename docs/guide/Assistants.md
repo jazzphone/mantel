@@ -46,8 +46,8 @@ A client that can sign in, such as Claude Code, needs only the address. When it 
 
 | Tick | Lets it |
 |---|---|
-| **Read** | Read the house, its settings, screens and Music |
-| **Change Settings** | Change the house's, screens', tablets', accessories' and Music's settings |
+| **Read** | Read the house, its settings, screens, notifications and Music |
+| **Change Settings** | Change the house's, screens', tablets', accessories' and Music's settings, and notifications |
 | **Screens and Home Grid** | Add, rename, move and remove screens, and lay out their Home Grid |
 | **Audit Log** | Read the audit log and settings history |
 | **Restore** | Roll a settings document back to an earlier version |
@@ -67,6 +67,7 @@ Things an assistant can do in one conversation:
 - **Build a screen from a template:** kitchen, hallway, family, nightstand, guest room or living room, filled from your own house.
 - **Copy a screen:** export one screen and import it as another, with its lights and cameras matched to another room's by name.
 - **Fix Music after a move:** when Music Assistant's library changes and playlist pills stop working, it matches each one again by name and lists any it couldn't match.
+- **Set up notifications:** turn a kind on or off, choose which Apple HomeViews it fills, try it on one of them, and say why one didn't show. A test is seen and may be heard, so it is planned first like any change.
 - **Answer "what changed this week?"** from the audit log.
 
 An assistant can also open a **preview** of a screen in its own browser, to look at what it built. The preview link works once, for five minutes, and the screen it opens can't change anything or open Mantel Settings: it reaches only what a screen draws from, never people, sessions, devices or the audit log. An assistant's resources (`mantel://…`) answer to the same ticks as its tools.

@@ -6,6 +6,7 @@ All notable changes to Mantel are listed here. Versions follow [semantic version
 
 **Added**
 - **Notifications that fill an Apple HomeView:** each notification has AirPlay Screens on its page in Settings → Notifications, a switch for each paired screen, all off at first. When it goes off it takes the whole screen: a camera's shows a photo at once and then plays live with sound (LIVE comes up with it), 30 seconds in all, over its words, any other shows for 10 seconds, and smoke, carbon monoxide, a leak or the alarm (while Important) turns the screen red with an alarm sound for a minute. The notification's own rules count here too: how often, only when home, Mute 1 Hour, and Do Not Disturb unless it is Important. A screen playing music or Live TV is left alone, except by an emergency. Test on These Screens shows it on them alone, with no phone or other screen hearing of it.
+- **An assistant can set up notifications:** six new tools list, add, change, remove and test them, choose the AirPlay screens each one fills, and say what each screen shows and why it was left alone. Each change is planned first and answers how to undo it.
 
 **Fixed**
 - **AirPlay Screens lists the HomeViews and Apple TVs on your network** in Docker and on the LXC, so one is paired without typing its address. The service that looks for them had nowhere to write its list; it now has a small volume of its own, `mantel-found`, which Mantel only reads.
