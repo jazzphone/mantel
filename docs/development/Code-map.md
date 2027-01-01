@@ -553,7 +553,8 @@ Mantel Server.
   - `tablet_app.py` — Mantel for Android, managed from Mantel Settings on the home network (docs/phase26/ANDROID-APP.md "Managing a tablet").
 - **hosts/server/mantel_server/cameras/**
   - `alert_card.py` — A NOTIFICATION FULL SCREEN ON AN AIRPLAY SCREEN (2026-12-31)
-  - `alert_stream.py` — A CAMERA'S ALERT AS ONE STREAM
+  - `alert_grid.py` — ONE TO FOUR CAMERAS IN ONE ALERT
+  - `alert_mix.py` — SEVERAL CAMERAS AS ONE VIDEO THAT MANTEL DRAWS ITSELF (2027-01-01, the owner
   - `alert_video.py` — A NOTIFICATION AS A SHORT VIDEO (2026-12-31)
   - `camera_quick.py` — A CAMERA'S QUICK STREAM, for a camera put on a screen (2026-12-31, the owner, of a camera AirPlayed to a HomeView
   - `camera_setup.py` — RTSP CAMERAS
@@ -591,6 +592,7 @@ Mantel Server.
 - **hosts/server/mantel_server/features/**
   - `actor.py` — Who a feature acts as and what it talks to
   - `airplay_alerts.py` — NOTIFICATIONS FULL SCREEN ON AIRPLAY SCREENS (hk_core/notifications/airplay.py decides and words them), Mantel's side.
+  - `airplay_cameras.py` — CAMERA ALERTS THAT GROW AND SHRINK (2027-01-01, the owner
   - `airplay_groups.py` — AirPlay Groups on Mantel's Connections screen
   - `auto.py` — FEATURES ON BY DEFAULT (docs/phase16/FEATURES-ON-BY-DEFAULT.md "The runner").
   - `dishwasher.py` — The Dishwasher

@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import asyncio
 import re
+from contextlib import asynccontextmanager
 
 import pytest
 
 from airplay_fakes import FakeScreen
 from test_airplay_out_routes import _paired
 from mantel_server.pages.feature_pages import PageError
+from mantel_server.cameras import alert_mix
+from test_alert_mix import film
 from test_cameras_direct import porch_cam, rig  # noqa: F401 -- the fixture
 
 FRONT, HLS = "camera.mantel_front", "mantel_cam_front_high_quick_hls"
@@ -18,13 +21,6 @@ FRONT, HLS = "camera.mantel_front", "mantel_cam_front_high_quick_hls"
 def _address(screen: FakeScreen) -> str:
     return next(d["inner"]["item"]["Content-Location"] for _, _, d in screen.requests
                 if isinstance(d, dict) and "inner" in d and d["inner"]["type"] == "insertPlayQueueItem")
-
-
-def _part() -> tuple[bytes, bytes]:
-    """A camera's init file and one second of it, as go2rtc hands them over."""
-    from mantel_server.cameras import alert_video as V
-    init, parts = V.photo(None, V.words('<svg xmlns="http://www.w3.org/2000/svg"/>', [], ""), None, 1)
-    return init, parts[0][1]
 
 
 async def _until(cond) -> None:
@@ -119,92 +115,217 @@ async def test_go2rtcs_streams_are_changed_one_at_a_time(rig):  # noqa: F811
     assert most == 1
 
 
-async def test_a_notification_shows_its_camera_on_the_free_screens(rig, monkeypatch):  # noqa: F811
+@asynccontextmanager
+async def _house(rig, monkeypatch, screens=1, cameras=("front",)):  # noqa: F811
+    """(the rig, its screens' ids, the fake screens, go(camera, sids): that camera sees someone)."""
     from hk_core.house import State
+    r = await rig()
+    for slug in cameras:
+        await r.cams.put(porch_cam(slug=slug))
+    fakes = [await FakeScreen(psi=f"5B1D7C30-0A52-4E0B-9E53-0C2F5C1A7D{i:02d}").start() for i in range(screens)]
+    for wait in ("OPEN_S", "READ_S", "AGAIN_S"):
+        monkeypatch.setattr(alert_mix, wait, 0.4)                       # a camera that sends nothing isn't waited for
+    sender, n = r.app["airplay_sender"], r.app["features"].notifier
+    monkeypatch.setattr(sender, "_base", lambda: "https://house.example")
+    ws = await r.socket("owner1", "owner")
+    sids = [await _paired(r, ws, f) for f in fakes]
+    items: dict[str, dict] = {}
+
+    def go(camera, to=None):
+        sensor = f"binary_sensor.{camera}_person_detected"
+        item = items[camera] = {"id": camera, "entity": sensor, "when": "on", "only": "always", "cooldown": 0, "snap": True,
+                                "title": camera.title(), "camera": f"camera.mantel_{camera}", "airplay": sids if to is None else to}
+        n.configure({"options": {}, "items": list(items.values())})
+        n.deliver(item, State(sensor, "on", {}), sensor)
+    try:
+        yield r, sids, fakes, go
+    finally:
+        await r.app["airplay_alerts"].cams.close()
+        await ws.close()
+        await sender.close()
+        for f in fakes:
+            await f.close()
+
+
+async def test_a_notification_shows_its_camera_on_the_free_screens(rig, monkeypatch):  # noqa: F811
     from mantel_server.features import airplay_alerts as AA
     from mantel_server.identity import authz
     assert authz.NOTIFY_ACTOR == AA.ACTOR
-    r = await rig()
-    await r.cams.put(porch_cam())
-    one = await FakeScreen().start()
-    two = await FakeScreen(psi="5B1D7C30-0A52-4E0B-9E53-0C2F5C1A7D11").start()
-    try:
-        sender, alerts, n = r.app["airplay_sender"], r.app["airplay_alerts"], r.app["features"].notifier
-        monkeypatch.setattr(sender, "_base", lambda: "https://house.example")
-        ws = await r.socket("owner1", "owner")
-        sids = [await _paired(r, ws, one), await _paired(r, ws, two)]
-        assert r.app["authz"].may_view(alerts.principal(), FRONT) is False           # nothing names it yet
-        sensor = "binary_sensor.porch_person"
-        item = {"id": "a1", "entity": sensor, "when": "on", "only": "always", "cooldown": 300, "snap": True,
-                "camera": FRONT, "tap": "camera", "airplay": sids}
-        n.configure({"options": {}, "items": [item]})
-        # music plays on the second screen's speaker: only the first shows it
-        monkeypatch.setattr(alerts, "why_not", lambda sid, emergency=False: "music is playing" if sid == sids[1] else
-                            AA.AirplayAlerts.why_not(alerts, sid))
-        n.deliver(item, State(sensor, "on", {}), sensor)
-        await _until(lambda: alerts.shown)
-        assert set(sender.shows) == {sids[0]} and alerts.shown[0]["left"] == {sids[1]: "music is playing"}
-        # the words are on a stream of its own, made from the camera's
-        await _until(lambda: any(n.endswith("_quick_hls") for n in r.go2rtc.streams))
-        made = next(n for n in r.go2rtc.streams if n.endswith("_quick_hls"))
-        assert alerts.shown[0]["look"] == "camera" and r.cams.hls_from[made] in r.go2rtc.streams
-        assert "base64" in str(r.go2rtc.streams[made]) and " " not in str(r.go2rtc.streams[made])
-        # its key opens that camera's stream, signed out, and the actor may view nothing else
-        r.env.m.forget_cookies()
-        path = _address(one).removeprefix("https://house.example")
-        get = r.env.m.client.get
-        first = await (await get(path)).text()
-        assert "photo.mp4" in first and "p1.m4s" in first and "DISCONTINUITY" not in first       # a photo at once
-        assert (await get(path.replace("index.m3u8", "p0.m4s"))).status == 200
-        assert (await get(path.replace("index.m3u8", "live.mp4"))).status == 404
-        # the camera's first picture is in: the same address goes on into it
-        r.go2rtc.hls_media = _part()
-        stream = next(f for _, f in alerts.films.values())
-        await _until(lambda: stream.live)
-        then = await (await get(path)).text()
-        assert then.startswith(first.split("#EXTINF")[0]) and then.index("p1.m4s") < then.index("DISCONTINUITY") < then.index("v0.m4s")
-        assert await (await get(path.replace("index.m3u8", "v0.m4s"))).read() == r.go2rtc.hls_media[1]
+    async with _house(rig, monkeypatch, 2) as (r, sids, fakes, go):
+        sender, alerts = r.app["airplay_sender"], r.app["airplay_alerts"]
         may = r.app["authz"].may_view
+        assert may(alerts.principal(), FRONT) is False                   # nothing names it yet
+        # music plays on the second screen's speaker: only the first shows it
+        monkeypatch.setattr(alerts, "why_not", lambda sid, look="black": "music is playing" if sid == sids[1] else
+                            AA.AirplayAlerts.why_not(alerts, sid, look))
+        go("front")
+        await _until(lambda: alerts.shown)
+        assert alerts.shown[0]["look"] == "camera" and alerts.shown[0]["left"] == {sids[1]: "music is playing"}
+        assert set(sender.shows) == {sids[0]} and alerts.cams.showing[0].cameras == [FRONT]
+        # its key opens that alert's stream, signed out, and the actor may view nothing else
+        r.env.m.forget_cookies()
+        path, get = _address(fakes[0]).removeprefix("https://house.example"), r.env.m.client.get
+        got = await (await get(path)).text()
+        assert "init.mp4" in got and "v0.m4s" in got
+        assert (await get(path.replace("index.m3u8", "v0.m4s"))).status == 200 == (await get(path.replace("index.m3u8", "init.mp4"))).status
+        assert (await get(path.replace("index.m3u8", "v99999.m4s"))).status == 404
+        # the camera's own stream is read, and its picture takes the photo's place
+        tile = alerts.cams.showing[0].tiles[0]
+        assert not tile.live
+        r.go2rtc.ts = film()
+        await _until(lambda: tile.live)
         assert may(alerts.principal(), FRONT) is True and may(alerts.principal(), "camera.doorbell") is False
         row = [row for row in r.app["audit"].rows() if row["action"] == "camera.airplay.play"][-1]
         assert AA.ACTOR in str(dict(row))
-        # again while it shows: left alone, not started over
-        show = sender.shows[sids[0]][0]
-        n.deliver(item, State(sensor, "on", {}), sensor)
-        await _until(lambda: len(alerts.shown) == 2)
-        assert sender.shows[sids[0]][0] is show and alerts.shown[1]["left"][sids[0]] == "already showing something"
         # no notification names a screen any more: its key opens nothing
-        n.configure({"options": {}, "items": [{**item, "airplay": []}]})
-        assert (await r.env.m.client.get(path)).status == 404
-        await ws.close()
-    finally:
-        await sender.close()
-        await one.close()
-        await two.close()
+        r.app["features"].notifier.configure({"options": {}, "items": []})
+        assert (await get(path)).status == 404
+
+
+async def test_cameras_join_the_alert_and_leave_it_one_by_one(rig, monkeypatch):  # noqa: F811
+    from mantel_server.features import airplay_cameras as AC
+    names = ["drive", "yard", "front", "side", "deck"]
+    async with _house(rig, monkeypatch, 2, names) as (r, sids, fakes, go):
+        sender, alerts = r.app["airplay_sender"], r.app["airplay_alerts"]
+        r.go2rtc.ts = film(1)
+        go("drive")
+        await _until(lambda: len(alerts.shown) == 1)
+        [alert] = alerts.cams.showing
+        shows, drive = [sender.shows[s][0] for s in sids], alert.tiles[0]
+        for i, name in enumerate(names[1:4], 2):
+            go(name)
+            await _until(lambda: len(alerts.shown) == i)
+        # one alert, one video, the same shows: nothing was started over
+        assert alerts.cams.showing == [alert] and alert.cameras == [f"camera.mantel_{n}" for n in names[:4]]
+        assert [sender.shows[s][0] for s in sids] == shows and not alerts.shown[3]["left"]
+        assert all(s["joined"] for s in alerts.shown[3]["screens"])
+        await _until(lambda: alert.mix.scene.cameras == tuple(alert.cameras))
+        # a camera that goes off again starts its time again, as the newest; a fifth takes the oldest one's place
+        go("drive")
+        await _until(lambda: len(alerts.shown) == 5)
+        assert alert.tiles[-1] is drive and len(alert.tiles) == 4
+        await _until(lambda: r.go2rtc.watching == 4)
+        go("deck")
+        await _until(lambda: len(alerts.shown) == 6)
+        assert alert.cameras == [f"camera.mantel_{n}" for n in ("front", "side", "drive", "deck")]
+        await _until(lambda: r.go2rtc.watching == 4 and len(alerts.cams.pulled) == 4)        # the yard's is let go
+        # each leaves when its own time is up, and the last one takes the alert with it
+        assert all(0 < t.until - AC.time.monotonic() <= AC.SECONDS for t in alert.tiles)
+        for t in alert.tiles[:3]:
+            t.until = 0
+        await _until(lambda: alert.cameras == ["camera.mantel_deck"])
+        await _until(lambda: alert.mix.scene.cameras == ("camera.mantel_deck",))
+        assert not any(s.ended.is_set() for s in shows)
+        alert.tiles[0].until = 0
+        await _until(lambda: not sender.shows and not alerts.cams.showing)
+        await _until(lambda: not r.go2rtc.watching and not r.cams._reading and not alert.mix.thread.is_alive())
+        assert all(any(w.startswith("TEARDOWN") for w, _, _ in f.requests) for f in fakes) and not alerts.films
+        assert alerts.why_not(sids[0], "camera") is None, "it ended by itself: nobody closed it"
+
+
+async def test_a_screen_shows_only_the_cameras_that_name_it(rig, monkeypatch):  # noqa: F811
+    async with _house(rig, monkeypatch, 2, ["drive", "yard"]) as (r, sids, _fakes, go):
+        sender, alerts = r.app["airplay_sender"], r.app["airplay_alerts"]
+        go("drive")
+        await _until(lambda: len(alerts.shown) == 1)
+        kept = sender.shows[sids[1]][0]
+        go("yard", sids[:1])
+        await _until(lambda: len(alerts.shown) == 2)
+        on = {s: alerts.cams.on(s).cameras for s in sids}
+        assert on == {sids[0]: ["camera.mantel_drive", "camera.mantel_yard"], sids[1]: ["camera.mantel_drive"]}
+        assert sender.shows[sids[1]][0] is kept and len(alerts.cams.pulled) == 2, "each camera is read once"
+
+
+async def test_closed_on_the_screen_it_stays_closed_a_while(rig, monkeypatch):  # noqa: F811
+    async with _house(rig, monkeypatch, 1, ["drive", "yard"]) as (r, [sid], _fakes, go):
+        sender, alerts = r.app["airplay_sender"], r.app["airplay_alerts"]
+        go("drive")
+        await _until(lambda: len(alerts.shown) == 1)
+        assert alerts.why_not(sid) == "already showing something" and alerts.why_not(sid, "red") is None
+        await sender.shows[sid][0].stop()
+        await _until(lambda: not alerts.cams.showing and not alerts.cams.pulled)
+        go("yard")
+        await _until(lambda: len(alerts.shown) == 2)
+        assert "closed" in alerts.shown[1]["left"][sid] and not sender.shows
+        assert alerts.why_not(sid) is None, "anything else still shows"
+        alerts.cams.closed[sid] -= 999
+        go("yard")
+        await _until(lambda: len(alerts.shown) == 3)
+        assert sid in sender.shows
+
+
+async def test_an_emergency_takes_the_screen_from_the_cameras(rig, monkeypatch):  # noqa: F811
+    async with _house(rig, monkeypatch, 1, ["drive"]) as (r, [sid], _fakes, go):
+        sender, alerts = r.app["airplay_sender"], r.app["airplay_alerts"]
+        go("drive")
+        await _until(lambda: len(alerts.shown) == 1)
+        monkeypatch.setattr(AA_NA(), "emergency", lambda house, payload: True)
+        got = await alerts.show({"type": "notification", "title": "Leak", "kind": "leak"}, [sid])
+        assert got["look"] == "red" and "took" in got["screens"][0]
+        await _until(lambda: not alerts.cams.showing)
+        assert sender.shows[sid][1]["alert"] == "Leak" and not sender.shows[sid][0].ended.is_set(), "the cameras' end is not its"
+        assert alerts.why_not(sid, "camera") == "already showing something"
+
+
+async def test_an_emergency_keeps_a_screen_a_camera_was_on_its_way_to(rig, monkeypatch):  # noqa: F811
+    async with _house(rig, monkeypatch, 1, ["drive"]) as (r, [sid], _fakes, go):
+        sender, alerts = r.app["airplay_sender"], r.app["airplay_alerts"]
+        async with alerts.turns[sid]:                                    # the screen is slow to take what it was sent
+            go("drive")
+            await _until(lambda: alerts.cams.showing and alerts.cams.showing[0].url)
+            monkeypatch.setattr(AA_NA(), "emergency", lambda house, payload: True)
+            red = asyncio.ensure_future(alerts.show({"type": "notification", "title": "Leak", "kind": "leak"}, [sid]))
+            await _until(lambda: sid in alerts.busy)
+        assert "took" in (await red)["screens"][0]
+        await _until(lambda: len(alerts.shown) == 2)
+        assert "error" in next(s for s in alerts.shown if s["look"] == "camera")["screens"][0]
+        assert sender.shows[sid][1]["alert"] == "Leak" and not sender.shows[sid][0].ended.is_set()
+
+
+async def test_a_camera_with_no_picture_at_all_is_its_words_alone(rig, monkeypatch):  # noqa: F811
+    async with _house(rig, monkeypatch, 1, ["drive"]) as (r, [sid], _fakes, go):
+        alerts = r.app["airplay_alerts"]
+
+        async def none(*_a):
+            raise ConnectionError("gone")
+        monkeypatch.setattr(r.cams, "pull", none)
+        monkeypatch.setattr(r.cams, "still", none)
+        go("drive")
+        await _until(lambda: alerts.shown)
+        assert alerts.shown[0]["look"] == "black" and "took" in alerts.shown[0]["screens"][0] and not alerts.cams.showing
+
+
+def test_which_alert_a_camera_joins():
+    from mantel_server.features.airplay_cameras import groups
+    both, a, b = {"A", "B"}, {"A"}, {"B"}
+    assert groups([], {"x": both}, "x", ["A", "B"]) == [(None, ["x"], ["A", "B"])]
+    assert groups([both], {"w": both, "x": both}, "x", ["A", "B"]) == [(0, ["w", "x"], ["A", "B"])]
+    assert groups([both], {"w": both, "x": a}, "x", ["A"]) == [(None, ["w", "x"], ["A"])]             # B keeps w alone
+    assert groups([a], {"w": a, "x": both}, "x", ["A", "B"]) == [(0, ["w", "x"], ["A"]), (None, ["x"], ["B"])]
+    assert groups([a, b], {"w": both, "x": both}, "x", ["A", "B"]) == [(0, ["w", "x"], ["A", "B"])]   # the two come together
+    assert groups([a], {"x": a, "w": a}, "x", ["A"]) == [(0, ["w", "x"], ["A"])]                      # again: the newest
+    assert groups([a], {c: a for c in "stuvx"}, "x", ["A"]) == [(0, ["t", "u", "v", "x"], ["A"])]
 
 
 async def test_a_test_is_for_these_screens_alone_and_the_camera_is_let_go_after(rig, monkeypatch):  # noqa: F811
-    r = await rig()
-    await r.cams.put(porch_cam())
-    den = await FakeScreen().start()
-    try:
+    async with _house(rig, monkeypatch) as (r, [sid], _fakes, _go):
         sender, alerts, n = r.app["airplay_sender"], r.app["airplay_alerts"], r.app["features"].notifier
-        monkeypatch.setattr(sender, "_base", lambda: "https://house.example")
-        ws = await r.socket("owner1", "owner")
-        sid = await _paired(r, ws, den)
         sensor = "binary_sensor.porch_person"
         item = {"id": "a1", "entity": sensor, "when": "on", "only": "always", "cooldown": 300, "snap": True, "camera": FRONT,
                 "airplay": [sid]}
         n.configure({"options": {}, "items": [item]})
         monkeypatch.setattr(n, "send", lambda *a, **k: pytest.fail("a test for a screen went everywhere"))
         pages = r.app["features"].pages
-        r.go2rtc.hls_media = _part()
+        r.go2rtc.ts = film(1)
         got = await pages.notify_test({"item": "a1", "screens": [sid]})
         assert [s["screen"] for s in got["screens"]] == [sid] and "took" in got["screens"][0] and not got["left"]
-        await _until(lambda: r.go2rtc.hls_taken)
+        await _until(lambda: r.go2rtc.watching)
         # the screen goes back: the camera is not read any more
         await sender.shows[sid][0].stop()
-        await _until(lambda: not alerts.pulls)
+        await _until(lambda: not alerts.cams.pulled and not r.go2rtc.watching)
+        # just closed, and asked for again by someone: shown
+        assert (await pages.notify_test({"item": "a1", "screens": [sid]}))["screens"]
+        await sender.shows[sid][0].stop()
         # Do Not Disturb holds for a test too, and says so; a screen it isn't paired with, and no screens at all
         monkeypatch.setattr(AA_NA(), "dnd_on", lambda *a: True)
         got = await pages.notify_test({"item": "a1", "screens": [sid]})
@@ -215,10 +336,6 @@ async def test_a_test_is_for_these_screens_alone_and_the_camera_is_let_go_after(
         for bad in ([], ["den"], "den"):
             with pytest.raises(PageError):
                 await pages.notify_test({"item": "a1", "screens": bad})
-        await ws.close()
-    finally:
-        await sender.close()
-        await den.close()
 
 
 async def test_a_notification_with_no_camera_is_a_film_of_its_own(rig, monkeypatch):  # noqa: F811
@@ -246,7 +363,7 @@ async def test_a_notification_with_no_camera_is_a_film_of_its_own(rig, monkeypat
         assert (await get(path.replace(key, "x" * 43))).status == 404 == (await get(path.replace("index.m3u8", "99.ts"))).status
         # a screen in use is left alone, except by an emergency
         show = sender.shows[sid][0]
-        assert alerts.why_not(sid) == "already showing something" and alerts.why_not(sid, emergency=True) is None
+        assert alerts.why_not(sid) == "already showing something" and alerts.why_not(sid, "red") is None
         monkeypatch.setattr(AA_NA(), "emergency", lambda house, payload: True)
         n.deliver(leak, State("binary_sensor.sink_leak", "on", {}), "binary_sensor.sink_leak")
         await _until(lambda: len(alerts.shown) == 2)

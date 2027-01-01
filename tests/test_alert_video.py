@@ -1,7 +1,6 @@
 """cameras/alert_card.py and alert_video.py: a notification drawn for an AirPlay screen, and made a video."""
 import io
 
-from PIL import Image
 
 from mantel_server.cameras import alert_card as C, alert_video as V, tv_card
 
@@ -30,13 +29,10 @@ def test_a_headline_keeps_to_two_lines_that_fit():
 def test_a_cameras_picture_keeps_its_own_shape():
     assert [C.picture_height(s) for s in (16 / 9, 4 / 3, 3 / 4, None, 99)] == [306, 408, 408, 306, 306]
     for shape, h in ((4 / 3, 810), (16 / 9, 608)):
-        png = V.words(*draw(look="camera", shape=shape))
-        with Image.open(io.BytesIO(png)) as im:
-            rgba = im.convert("RGBA")
-            assert im.size == (C.SIZE, C.SIZE)
-            assert rgba.getpixel((540, h - 8))[3] == 0 and rgba.getpixel((1000, h + 8)) == (0, 0, 0, 255)
-        got = V.camera_filter(png, shape)
-        assert got.startswith(f"scale=1080:{h}:") and not set(" #'\"") & set(got) and len(got) < 120_000
+        rest, mine = V.overlay(*draw(look="camera", shape=shape))[0]
+        assert rest.shape == mine.shape == (C.SIZE, C.SIZE)
+        assert rest[h - 8, 540] == 256 and mine[h - 8, 540] == 0                      # the picture's alone
+        assert rest[h + 8, 1000] == 0 and mine[h + 8, 1000] == 16 * 256               # black, and nothing of it
 
 
 def test_live_is_said_of_the_live_picture_alone():

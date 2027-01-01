@@ -31,7 +31,8 @@ export function drawItemAirPlay(c, ctx) {
     if (ok === false) { it.airplay = before; redraw(); }
   };
   c.appendChild(group({ header: 'AirPlay Screens',
-    footer: (it.snap ? 'Fills the screen when it goes off: a photo from its camera, then the camera live with sound, for 30 seconds; with no camera, the notification for 10.'
+    footer: (it.snap ? 'Fills the screen when it goes off: a photo from its camera, then the camera live with sound, for 30 seconds. ' +
+      'Another camera that goes off meanwhile joins it, up to four, and each leaves after its own 30. With no camera, the notification for 10.'
       : 'Fills the screen for 10 seconds when it goes off.') +
       ' A screen that is playing music or Live TV is left alone. ' +
       (it.important ? 'It is Important, so it shows during Do Not Disturb too. Smoke, carbon monoxide, leaks and the alarm stay a minute, sound an alarm and interrupt anything.'

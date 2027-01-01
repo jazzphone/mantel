@@ -1,32 +1,26 @@
 """A NOTIFICATION AS A SHORT VIDEO (2026-12-31): an AirPlay screen plays video, so a card (alert_card.py) is one.
 
     film(svg, fonts, family, seconds, sound)   the card, held ``seconds``, with its sound: an HLS playlist and its parts
-    words(svg, fonts, family)                  a camera's words as a small clear PNG, for ``camera_filter``
-    camera_filter(png, shape)                  ffmpeg's filter: the camera's picture at the top, the words over the rest
-    photo(jpeg, png, shape, seconds)           the same picture from the camera's still, as parts a live stream goes on from
+    overlay(svg, fonts, family)                the words over an alert's cameras, as alert_mix.py lays them on each frame
 
-``film``, ``words`` and ``photo`` run in the image worker (imaging.run), so this imports nothing of the server's. The film is made
-whole before the screen is asked to play it: a still picture, FPS a second, so a minute of it takes well under a second.
-
-THE WORDS GO IN THE FILTER ITSELF, as a ``data:`` address: go2rtc reaches no file of Mantel's, and an address it could
-fetch would be one more thing open. Kept to a few colors, they are some 10 KB; an argument may be 128 KB (WORDS_MAX).
+Both run in the image worker (imaging.run), so this imports nothing of the server's. The film is made whole before the
+screen is asked to play it: a still picture, FPS a second, so a minute of it takes well under a second.
 """
 from __future__ import annotations
 
-import base64
 import io
 import math
-import re
 import tempfile
 from pathlib import Path
+from typing import Any
 
-from .alert_card import PT, SIZE, picture_height
+from .alert_card import SIZE
+
+Overlay = list[tuple[Any, Any]]               # (256 less the words' share, their color by it), for Y, U and V
 
 FPS = 5
-PHOTO_FPS = 1                # a photo's: drawn while someone waits for it, and nothing in it moves
 RATE = 48000
 PART_S = 4
-WORDS_MAX = 90_000
 # (seconds from its start, pitch, how long it rings, how loud: 1 is full scale)
 ALARM = [(t, f, 0.34, 0.5) for t, f in ((0.0, 880.0), (0.4, 1108.7), (0.8, 880.0), (1.2, 1108.7))]
 ALARM_EVERY = 3.0
@@ -87,64 +81,21 @@ def film(svg: str, font_files: list[str], family: str, seconds: float, sound: st
         return {p.name: p.read_bytes() for p in Path(td).iterdir()}
 
 
-def words(svg: str, font_files: list[str], family: str) -> bytes:
-    from PIL import Image
-    with Image.open(io.BytesIO(_png(svg, font_files, family))) as im:
-        rgba = im.convert("RGBA")
-        for colors in (96, 32, 12):
-            out = io.BytesIO()
-            rgba.quantize(colors, method=Image.Quantize.FASTOCTREE).save(out, "PNG", optimize=True)
-            if len(out.getvalue()) * 4 / 3 < WORDS_MAX:
-                break
-        return out.getvalue()
-
-
-def camera_filter(png: bytes, shape: float | None) -> str:
-    """One argument with no space in it (go2rtc splits there). A camera taller than 4:3 stands whole in the middle."""
-    h = round(picture_height(shape) * SIZE / PT / 2) * 2
-    data = base64.b64encode(png).decode("ascii")
-    if len(data) > 120_000:
-        raise ValueError("the words are too large for ffmpeg's command line")
-    return (f"scale={SIZE}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1,"
-            f"pad={SIZE}:{SIZE}:(ow-iw)/2:({h}-ih)/2:black[v];"
-            rf"movie=filename=data\\:image/png\;base64\,{data}[w];[v][w]overlay")
-
-
-def photo(jpeg: bytes | None, png: bytes, shape: float | None, seconds: float) -> tuple[bytes, list[tuple[float, bytes]]]:
-    """(the init file, [(seconds, a part)]): fragmented MP4, as go2rtc's live parts are (alert_stream.py joins the two),
-    with the still where ``camera_filter`` puts the live picture. No still: the words alone."""
-    import av
+def overlay(svg: str, font_files: list[str], family: str) -> Overlay:
+    """The words as the mixer lays them over every frame: how much of each pixel is theirs, and their own color planes,
+    already multiplied by it (BT.709, as a camera's picture is)."""
     import numpy as np
     from PIL import Image
-    h = round(picture_height(shape) * SIZE / PT / 2) * 2
-    whole = Image.new("RGB", (SIZE, SIZE))
-    if jpeg:
-        with Image.open(io.BytesIO(jpeg)) as im:
-            fit = min(SIZE / im.width, h / im.height)
-            at = im.convert("RGB").resize((round(im.width * fit), round(im.height * fit)), Image.Resampling.LANCZOS)
-            whole.paste(at, ((SIZE - at.width) // 2, (h - at.height) // 2))
-    with Image.open(io.BytesIO(png)) as im:
-        over = im.convert("RGBA")
-        whole.paste(over, (0, 0), over)
-    still = av.VideoFrame.from_image(whole).reformat(format="yuv420p", dst_colorspace="ITU709")      # a camera's colors
-    still.colorspace = 1
-    with tempfile.TemporaryDirectory() as td:
-        opts = {"hls_time": "1", "hls_list_size": "0", "hls_segment_type": "fmp4", "hls_fmp4_init_filename": "init.mp4",
-                "hls_segment_filename": f"{td}/%d.m4s"}
-        with av.open(f"{td}/index.m3u8", "w", format="hls", options=opts) as out:
-            v = out.add_stream("libx264", rate=PHOTO_FPS, options={"preset": "superfast", "crf": "20", "tune": "stillimage",
-                                                             "g": str(PHOTO_FPS), "bf": "0", "profile": "high"})
-            v.width, v.height, v.pix_fmt = SIZE, SIZE, "yuv420p"
-            v.codec_context.colorspace = v.codec_context.color_primaries = v.codec_context.color_trc = 1
-            a = out.add_stream("aac", rate=RATE, layout="stereo", bit_rate=64_000)
-            quiet = np.zeros((2, RATE // PHOTO_FPS), dtype=np.float32)
-            for n in range(int(seconds * PHOTO_FPS)):
-                still.pts, still.time_base = n, v.codec_context.time_base
-                out.mux(v.encode(still))
-                f = av.AudioFrame.from_ndarray(quiet, format="fltp", layout="stereo")
-                f.sample_rate, f.pts = RATE, n * quiet.shape[1]
-                out.mux(a.encode(f))
-            out.mux(v.encode(None))
-            out.mux(a.encode(None))
-        lengths = re.findall(r"#EXTINF:([0-9.]+)", Path(td, "index.m3u8").read_text())
-        return Path(td, "init.mp4").read_bytes(), [(float(s), Path(td, f"{i}.m4s").read_bytes()) for i, s in enumerate(lengths)]
+    with Image.open(io.BytesIO(_png(svg, font_files, family))) as im:
+        px = np.asarray(im.convert("RGBA"), dtype=np.float32)
+    r, g, b, a = (px[..., i] for i in range(4))
+    luma = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    planes, a = (16 + luma * 219 / 255, 128 + (b - luma) / 1.8556 * 224 / 255, 128 + (r - luma) / 1.5748 * 224 / 255), a / 255
+
+    def half(p):
+        return p.reshape(SIZE // 2, 2, SIZE // 2, 2).mean(axis=(1, 3))
+    small = half(a)
+    alphas = a, small, small
+    mine = planes[0] * a, half(planes[1] * a), half(planes[2] * a)
+    return [((256 - np.rint(al * 256)).astype(np.uint16), np.rint(m * 256).astype(np.uint16))
+            for al, m in zip(alphas, mine, strict=True)]

@@ -1,8 +1,8 @@
 """NOTIFICATIONS FULL SCREEN ON AIRPLAY SCREENS (hk_core/notifications/airplay.py decides and words them), Mantel's side.
 
     the Notifier (``first``: before the snapshot is taken) -> ``on_event`` -> the screens that are free
-    -> a camera's: one stream, its photo at once and then live, the words on both (cameras/alert_stream.py)
-       any other, or a camera with neither: a short film of its card (alert_card.py, alert_video.film)
+    -> a camera's: it joins the alert they show, or starts one (features/airplay_cameras.py)
+       any other, or a camera with no picture: a short film of its card (alert_card.py, alert_video.film)
     -> fetched from ``/airplay/alert/<key>/`` -> each screen goes back by itself when its time is up
 
 * **A screen in use is left alone**: one that plays Live TV, a camera or another alert already, and one whose own speaker
@@ -11,8 +11,8 @@
 * **Who it acts as**: the Service actor ``mantel:notifications``, never a person. It may view exactly the cameras of the
   notifications that name a screen (``cameras``; authz.policy_for), and its key is asked again on every fetch.
 * **A film's key** opens that one film, for as long as it shows and a little more; kept in memory, FILMS_MAX at most.
-* The camera is pulled only while a screen shows it (``_pull``). One notification at a time starts, so two at once never
-  both take a screen.
+* A screen is taken before anything is waited for (``busy``, an Alert's ``screens``), so two at once never both take it, and
+  one that is slow to answer holds up no other.
 * **A test for these screens alone** (``test``; HK Settings' Test on These Screens): the same show, and nothing else the
   notification does: no phone, no banner, no chime elsewhere, nothing in its history.
 """
@@ -23,7 +23,8 @@ import io
 import logging
 import secrets
 import time
-from collections import OrderedDict, deque
+from collections import OrderedDict, defaultdict, deque
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -32,9 +33,10 @@ from aiohttp import web
 from hk_core import live_tv_buttons as LB
 from hk_core.notifications import airplay as NA
 
-from ..cameras import alert_card, alert_stream, alert_video, imaging, tv_card
+from ..cameras import alert_card, alert_video, imaging, tv_card
 from ..identity.guards import open_route
 from ..storage import audit
+from .airplay_cameras import CLOSED, Alert, CameraAlerts
 
 log = logging.getLogger("mantel.airplay_alerts")
 
@@ -43,12 +45,11 @@ PREFIX = "/airplay/alert/"
 WHY_OPEN = ("a notification's film, fetched by the AirPlay screen it was sent to, which has no session: the address carries "
             "a key of its own (32 random bytes) that opens that one film while it shows")
 FILMS_MAX = 16
-DND = "Do Not Disturb is on"
+DND, BUSY = "Do Not Disturb is on", "already showing something"
 TAIL_S = 3                   # a film runs on this long past its time: Mantel ends the show, never the film
 STILL_S = 2.0                # a camera's photo is waited for this long; its live picture doesn't wait for it longer
-PULL_MORE_S = 20.0           # the longest a screen takes to take it (routes.START_TIMEOUT): its time starts then
 TYPES = {".m3u8": "application/vnd.apple.mpegurl", ".ts": "video/mp2t", ".mp4": "video/mp4", ".m4s": "video/iso.segment"}
-NAMES = r"index\.m3u8|\d{1,3}\.ts|(?:photo|live)\.mp4|[pv]\d{1,4}\.m4s"          # a film's files, and an alert stream's
+NAMES = r"index\.m3u8|\d{1,3}\.ts|init\.mp4|v\d{1,6}\.m4s"                      # a film's files, and a camera alert's
 
 
 class AirplayAlerts:
@@ -57,11 +58,12 @@ class AirplayAlerts:
     def __init__(self, app: Any, host: Any) -> None:
         self.app, self.host = app, host
         self._cameras: tuple[Any, tuple[str, ...]] = (None, ())       # (the notifications it was worked out from, them)
-        self.lock = asyncio.Lock()
+        self.busy: set[str] = set()                          # screens a film is on its way to
+        self.turns: defaultdict[str, asyncio.Lock] = defaultdict(asyncio.Lock)       # one thing at a time is sent to a screen
         self.shown: deque[dict[str, Any]] = deque(maxlen=20)
-        self.films: OrderedDict[str, tuple[float, Any]] = OrderedDict()      # key -> (until, its files: dict or AlertStream)
+        self.films: OrderedDict[str, tuple[float, Any]] = OrderedDict()      # key -> (until, its files: a dict, or an Alert)
         self.shapes: dict[str, float] = {}        # a camera's picture: its width for each 1 of height
-        self.pulls: set[asyncio.Future] = set()
+        self.cams = CameraAlerts(self)
         cfg = app.get("cfg")
         hk = Path(cfg.user_files_dir) / "hk" if cfg is not None and getattr(cfg, "data_dir", None) else None
         cache = Path(cfg.data_dir).expanduser() / "cache" / "tv-alerts" if hk is not None else None
@@ -92,16 +94,21 @@ class AirplayAlerts:
             return None
         return LB.speaker(name, None, buttons.speakers())
 
-    def why_not(self, sid: str, emergency: bool = False) -> str | None:
-        """Why ``sid`` is left alone, or None: it is free, or this is an emergency."""
+    def why_not(self, sid: str, look: str = "black") -> str | None:
+        """Why ``sid`` is left alone by an alert of this ``look``, or None: it is free, a camera joins the cameras it
+        shows, or this is an emergency (``red``)."""
         sender = self.app["airplay_sender"]
         screen, show = sender.screens.get(sid), sender.shows.get(sid)
         if screen is None:
             return "no longer paired"
-        if emergency:
+        if look == "red":
             return None
-        if show is not None and not show[0].ended.is_set():
-            return "already showing something"
+        if self.cams.on(sid) is not None:
+            return None if look == "camera" else BUSY
+        if sid in self.busy or show is not None and not show[0].ended.is_set():
+            return BUSY
+        if look == "camera" and self.cams.quiet(sid):
+            return CLOSED
         speaker = self.speaker(screen.get("name"))
         st = self.host.house.state(speaker) if speaker else None
         return None if st is None or NA.free(st.state) else "music is playing"
@@ -111,6 +118,8 @@ class AirplayAlerts:
         allowed = NA.goes(self.host.house, self.host.notifier.opts or {}, {**payload, "airplay": sids}, self.host.now())
         if not allowed:
             return {"screens": [], "left": {sid: DND for sid in sids}}
+        for sid in allowed:
+            self.cams.closed.pop(sid, None)                  # someone asked for it
         got = await self.show(payload, allowed)
         return {k: got[k] for k in ("screens", "left")}
 
@@ -119,7 +128,7 @@ class AirplayAlerts:
         house, now, cams = self.host.house, self.host.now(), self.app.get("cameras_direct")
         card = NA.card(house, payload, now, camera=cams is not None and cams.serves(payload.get("camera")) is not None)
         if NA.goes(house, self.host.notifier.opts or {}, {**payload, "airplay": sids}, now):
-            why = {sid: self.why_not(sid, card["look"] == "red") for sid in sids}
+            why = {sid: self.why_not(sid, card["look"]) for sid in sids}
         else:
             why = {sid: DND for sid in sids}
         names = {sid: (self.app["airplay_sender"].screens.get(sid) or {}).get("name") or sid for sid in sids}
@@ -129,37 +138,42 @@ class AirplayAlerts:
 
     async def show(self, payload: dict[str, Any], sids: list[str]) -> dict[str, Any]:
         house, now = self.host.house, self.host.now()
-        async with self.lock:
-            self._cameras = (None, ())
-            cams, camera = self.app.get("cameras_direct"), payload.get("camera")
-            card = NA.card(house, payload, now, camera=cams is not None and cams.serves(camera) is not None)
-            why = {sid: self.why_not(sid, card["look"] == "red") for sid in sids}
+        self._cameras = (None, ())
+        cams, camera = self.app.get("cameras_direct"), payload.get("camera")
+        card = NA.card(house, payload, now, camera=cams is not None and cams.serves(camera) is not None)
+        why = {sid: self.why_not(sid, card["look"]) for sid in sids}
+        got: list[dict[str, Any]] | None = None
+        if card["look"] == "camera":
             free = [sid for sid in sids if why[sid] is None]
-            for sid in sids:
-                if why[sid]:
-                    log.info("airplay alert: %s not shown on %s (%s)", card["title"], sid, why[sid])
-            got: list[dict[str, Any]] = []
-            if free and card["look"] == "camera":
-                got = await self._live(str(camera), card, free)
-                free = [sid for sid in free if not any(r["screen"] == sid and "took" in r for r in got)]
-                if free:                                     # the camera didn't play: its words alone
-                    card = NA.card(house, payload, now, camera=False)
-            if free:
-                got = [r for r in got if "took" in r] + await self._film(card, free)
-            for row in got:
-                if row.get("error"):
-                    log.warning("airplay alert: %s on %s: %s", card["title"], row.get("name"), row["error"])
-            row = {"at": time.time(), "look": card["look"], "title": card["title"], "camera": camera,
-                   "screens": got, "left": {s: w for s, w in why.items() if w}}
-            self.shown.append(row)
-            return row
+            if free and self.app["authz"].may_view(self.principal(), camera) is True:
+                got = await self.cams.show(str(camera), card, free)
+            elif free:
+                log.warning("airplay alert: %s may not be shown", camera)
+            if free and got is None:                         # no picture of it: its words alone
+                card = NA.card(house, payload, now, camera=False)
+                why = {sid: why[sid] or self.why_not(sid, card["look"]) for sid in sids}
+        if got is None:
+            free = [sid for sid in sids if why[sid] is None]
+            got = await self._film(card, free) if free else []
+        for sid in sids:
+            if why[sid] is None and all(r["screen"] != sid for r in got):
+                why[sid] = BUSY
+            if why[sid]:
+                log.info("airplay alert: %s not shown on %s (%s)", card["title"], sid, why[sid])
+        for r in got:
+            if r.get("error"):
+                log.warning("airplay alert: %s on %s: %s", card["title"], r.get("name"), r["error"])
+        row = {"at": time.time(), "look": card["look"], "title": card["title"], "camera": camera,
+               "screens": got, "left": {s: w for s, w in why.items() if w}}
+        self.shown.append(row)
+        return row
 
     # -- drawing ---------------------------------------------------------------------------------------------------
-    async def _svg(self, card: dict[str, Any]) -> tuple[str, list[str], str]:
+    async def svg(self, draw: Callable[..., str], *args: Any) -> tuple[str, list[str], str]:
         loop = asyncio.get_running_loop()
         await loop.run_in_executor(None, self.fonts.refresh)        # a woff2 is unpacked once: off the event loop
         self.glyphs.refresh()
-        svg = await loop.run_in_executor(None, alert_card.svg, card, self.fonts, self.glyphs)
+        svg = await loop.run_in_executor(None, draw, *args, self.fonts, self.glyphs)
         return svg, self.fonts.files, self.fonts.family
 
     async def photo(self, camera: str) -> bytes | None:
@@ -175,55 +189,6 @@ class AirplayAlerts:
             log.info("airplay alert: no photo of %s (%s)", camera, type(exc).__name__)
             return None
 
-    async def _live(self, camera: str, card: dict[str, Any], sids: list[str]) -> list[dict[str, Any]]:
-        began, me = time.monotonic(), self.principal()
-        if self.app["authz"].may_view(me, camera) is not True:
-            log.warning("airplay alert: %s may not be shown", camera)
-            return []
-        try:
-            still = asyncio.ensure_future(self.photo(camera))
-            if camera not in self.shapes:                    # known from an earlier one: the words are drawn meanwhile
-                await still
-            shape = self.shapes.get(camera)
-            png, still_png = [await imaging.run(alert_video.words, *await self._svg({**card, "shape": shape, "live": live}))
-                              for live in (True, False)]
-            photo = await still
-            picture, cams = alert_video.camera_filter(png, shape), self.app["cameras_direct"]
-            name = None
-            if photo is None:                                # nothing to show yet: is there a live picture at all?
-                name = await cams.hls_stream(camera, "medium", quick=True, picture=picture)
-            stream = alert_stream.AlertStream(
-                await imaging.run(alert_video.photo, photo, still_png, shape, card["seconds"] + TAIL_S), camera)
-            url = self._url(stream, card["seconds"])
-        except Exception as exc:  # noqa: BLE001 -- its words alone are shown then
-            log.warning("airplay alert: %s could not be shown (%s: %s)", camera, type(exc).__name__, exc)
-            return []
-        audit.config(None, me, "camera.airplay.play", {"camera": camera, "seconds": card["seconds"], "screens": [
-            (self.app["airplay_screens"].get(s) or {}).get("name") for s in sids]}, app=self.app)
-        sent = asyncio.Event()
-        pulling = asyncio.ensure_future(self._pull(stream, name, picture, card["seconds"], sent))
-        self.pulls.add(pulling)
-        pulling.add_done_callback(self.pulls.discard)
-        got = await self._send(card, sids, url, {"camera": camera, "name": camera, "alert_stream": stream})
-        sent.set()                                           # from now on, only while a screen shows it
-        log.info("airplay alert: %s with its screens in %.1f s (%s)", camera, time.monotonic() - began,
-                 "photo first" if photo else "no photo")
-        return got
-
-    async def _pull(self, stream: alert_stream.AlertStream, name: str | None, picture: str, seconds: float,
-                    sent: asyncio.Event) -> None:
-        """The live picture read while the alert's screens show it, and no longer."""
-        cams, sender, until = self.app["cameras_direct"], self.app["airplay_sender"], time.monotonic() + seconds + PULL_MORE_S
-
-        def going() -> bool:
-            return time.monotonic() < until and (not sent.is_set() or any(
-                info.get("alert_stream") is stream and not show.ended.is_set() for show, info in sender.shows.values()))
-        try:
-            name = name or await cams.hls_stream(stream.camera, "medium", quick=True, picture=picture)
-            await stream.pull(cams.go2rtc, name, going, cams.hold)
-        except ConnectionError as exc:
-            log.warning("airplay alert: %s has no live picture (%s); its photo stays", stream.camera, exc)
-
     # -- a card's film ----------------------------------------------------------------------------------------------
     def keep(self, files: Any, seconds: float) -> str:
         now = time.monotonic()
@@ -235,30 +200,48 @@ class AirplayAlerts:
         self.films[key] = (now + seconds + 30, files)
         return key
 
-    def _url(self, files: Any, seconds: float) -> str:
+    def forget(self, files: Any) -> None:
+        for key in [k for k, (_until, f) in self.films.items() if f is files]:
+            del self.films[key]
+
+    def address(self, files: Any, seconds: float) -> str:
         return f"{self.app['airplay_sender']._base()}{PREFIX}{self.keep(files, seconds)}/index.m3u8"
 
     async def _film(self, card: dict[str, Any], sids: list[str]) -> list[dict[str, Any]]:
+        self.busy |= set(sids)
+        try:
+            for sid in sids:
+                self.cams.leave(sid)
+            return await self._play(card, sids)
+        finally:
+            self.busy -= set(sids)
+
+    async def _play(self, card: dict[str, Any], sids: list[str]) -> list[dict[str, Any]]:
         names = {sid: (self.app["airplay_sender"].screens.get(sid) or {}).get("name") for sid in sids}
         try:
-            files = await imaging.run(alert_video.film, *await self._svg(card), card["seconds"] + TAIL_S, card["sound"])
-            url = self._url(files, card["seconds"])
+            files = await imaging.run(alert_video.film, *await self.svg(alert_card.svg, card), card["seconds"] + TAIL_S, card["sound"])
+            url = self.address(files, card["seconds"])
         except Exception as exc:  # noqa: BLE001 -- one that won't draw never stops the next
             log.exception("airplay alert: %s could not be drawn", card["title"])
             return [{"screen": s, "name": names[s], "error": type(exc).__name__} for s in sids]
         audit.config(None, self.principal(), "airplay.alert.play", {
             "title": card["title"], "look": card["look"], "seconds": card["seconds"], "screens": list(names.values())},
             app=self.app)
-        return await self._send(card, sids, url, {"alert": card["title"], "name": card["title"]})
+        return await self.send(card, sids, url, {"alert": card["title"], "name": card["title"]})
 
-    async def _send(self, card: dict[str, Any], sids: list[str], url: str, info: dict[str, Any]) -> list[dict[str, Any]]:
+    async def send(self, card: dict[str, Any], sids: list[str], url: str, info: dict[str, Any],
+                   still: Callable[[str], bool] = lambda sid: True) -> list[dict[str, Any]]:
+        """``still``: asked as its turn comes, whether the screen is this alert's yet (an emergency may have taken it)."""
         sender = self.app["airplay_sender"]
 
         async def one(sid: str) -> dict[str, Any]:
             screen, began = sender.screens.get(sid), time.monotonic()
             row = {"screen": sid, "name": (screen or {}).get("name")}
             try:
-                await sender.send(sid, screen, url, dict(info), card["seconds"])
+                async with self.turns[sid]:
+                    if not still(sid):
+                        return {**row, "error": "an emergency took the screen"}
+                    await sender.send(sid, screen, url, dict(info), card["seconds"])
             except (PermissionError, ConnectionError, TypeError) as exc:
                 return {**row, "error": str(exc)}
             return {**row, "took": round(time.monotonic() - began, 2)}
@@ -267,7 +250,7 @@ class AirplayAlerts:
     async def fetch(self, request: web.Request) -> web.StreamResponse:
         until, files = self.films.get(request.match_info["key"], (0.0, {}))
         name = request.match_info["name"]
-        if isinstance(files, alert_stream.AlertStream) and self.app["authz"].may_view(self.principal(), files.camera) is not True:
+        if isinstance(files, Alert) and not all(self.app["authz"].may_view(self.principal(), c) is True for c in files.cameras):
             raise web.HTTPNotFound()
         body = files.get(name) if until > time.monotonic() else None
         if body is None:
@@ -296,7 +279,6 @@ def register(app: Any) -> AirplayAlerts | None:
     app.setdefault("public_prefixes", set()).add(PREFIX)
 
     async def close(_app: Any) -> None:
-        for task in list(alerts.pulls):
-            task.cancel()
+        await alerts.cams.close()
     app.on_cleanup.append(close)
     return alerts

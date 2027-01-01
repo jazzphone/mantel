@@ -111,7 +111,7 @@ from .. import connections as C
 from ..connectors import Ctx, Forbidden, Hooks, Route, read_routes, resolve, split_quality
 from ..identity.guards import guard
 from . import image_work
-from .camera_quick import QUICK_TAIL, alert_source, hardware, quick_source
+from .camera_quick import QUICK_TAIL, hardware, quick_source
 from .live_tv import (
     CANDIDATE, CONFIG, ICE_SERVERS, MAX_SDP, OFFER, Go2rtc, Go2rtcError, LocalEntities, go2rtc_api_url, hls_source,
     relay_go2rtc,
@@ -362,6 +362,7 @@ class DirectCameras:
         self.holds: dict[str, float] = {}                    # stream -> until when a player's fetches hold it (hold)
         self.monotonic: Callable[[], float] = time.monotonic
         self._stills_busy: dict[str, int] = {}               # stream -> stills being drawn from it
+        self._reading: dict[str, int] = {}                   # stream -> how many times Mantel reads it itself (pull)
         self.still_providers: dict[str, StillProvider] = {}
         self.matched: dict[str, str] = {}                    # slug -> Home Assistant's camera it is (no overlay entity)
         self.aliases: dict[str, str] = {}                    # HA's camera entity -> slug: Video From Direct
@@ -714,26 +715,24 @@ class DirectCameras:
         return None
 
     # -- HLS: the Apple TV's player (phase 40 B3) ---------------------------------------------------------------
-    async def hls_stream(self, entity_id: str, quality: str, quick: bool = False, picture: str | None = None) -> str:
+    async def hls_stream(self, entity_id: str, quality: str, quick: bool = False) -> str:
         """The camera's HLS stream in go2rtc, for a player that fetches it under a key (apps/app_camera_stream.py,
         which asked ``may_view`` first): its ``quality`` stream set up as an offer does, an HLS stream read from it
         (live_tv.hls_source), both registered with the /go2rtc/ gate as ``entity_id``'s and held a while for the
         first fetch. Its name; ConnectionError when the camera is not a direct one or go2rtc can't. ``quick``: the
-        stream encoded to start sooner (camera_quick.py), for a camera put on a screen; with ``picture`` (an ffmpeg
-        filter) a stream of its own, for one notification's words."""
+        stream encoded to start sooner (camera_quick.py), for a camera put on a screen."""
         src = self.serves(entity_id)
         if src is None:
             raise ConnectionError("not a direct camera")
         name = stream_name(src.slug, quality)
-        tail = f"_{secrets.token_hex(4)}{QUICK_TAIL}" if picture else QUICK_TAIL if quick else HLS_TAIL
+        tail = QUICK_TAIL if quick else HLS_TAIL
         hname = name + tail
         try:
             name = await self._ensure(src, quality, entity_id)
             hname = name + tail
             if hname not in self.streams:
                 self._cancel_stop(hname)
-                await self.go2rtc.put_stream(hname, alert_source(name, picture) if picture else
-                                             quick_source(name, hardware(self.app)) if quick else hls_source(name))
+                await self.go2rtc.put_stream(hname, quick_source(name, hardware(self.app)) if quick else hls_source(name))
                 self.streams[hname], self.hls_from[hname] = src.slug, name
             self._proxy_gate(hname, True, entity_id)
         except (aiohttp.ClientError, asyncio.TimeoutError, Go2rtcError) as exc:
@@ -746,6 +745,27 @@ class DirectCameras:
             raise ConnectionError("the camera's stream is unavailable") from exc
         self.hold(hname)
         return hname
+
+    async def pull(self, entity_id: str, quality: str) -> tuple[str, str]:
+        """The camera's own stream for Mantel to read itself (cameras/alert_mix.py; the caller asked ``may_view``): its
+        name, and its address in go2rtc. It is kept until ``let_go``. ConnectionError as ``hls_stream``'s."""
+        src = self.serves(entity_id)
+        if src is None:
+            raise ConnectionError("not a direct camera")
+        try:
+            name = await self._ensure(src, quality, entity_id)
+        except (aiohttp.ClientError, asyncio.TimeoutError, Go2rtcError) as exc:
+            self._stream_failed(src)
+            raise ConnectionError("the camera's stream is unavailable") from exc
+        self._reading[name] = self._reading.get(name, 0) + 1
+        return name, f"{self.go2rtc.base}/api/stream.ts?src={name}"
+
+    def let_go(self, name: str) -> None:
+        self._reading[name] = self._reading.get(name, 0) - 1
+        if self._reading[name] <= 0:
+            del self._reading[name]
+        if name in self.streams and not self._busy(name):
+            self._schedule_stop(name)
 
     def hold(self, stream: str) -> None:
         """A player fetching a camera's HLS stream under its key (media_proxy.keyed) holds it, and the stream it reads,
@@ -844,7 +864,7 @@ class DirectCameras:
     # -- streams' lifetime -------------------------------------------------------------------------------------
     def _busy(self, name: str) -> bool:
         return any(s.stream == name for s in self.sessions.values()) or bool(self._stills_busy.get(name)) \
-            or self._held(name) > 0
+            or name in self._reading or self._held(name) > 0
 
     def _cancel_stop(self, name: str) -> None:
         h = self._stop_timers.pop(name, None)

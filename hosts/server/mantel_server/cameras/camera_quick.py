@@ -18,13 +18,6 @@ KEY_EVERY_S = 0.5
 WIDTH = 1280
 
 
-def alert_source(name: str, picture: str) -> str:
-    """The quick stream with a notification's words on it (``picture``: alert_video.camera_filter), on the CPU: go2rtc's
-    GPU pipeline has a filter of its own. About two thirds of a core while it shows, from the camera's medium stream."""
-    return (f"ffmpeg:{name}#video=h264#raw=-vf#raw={picture}#raw=-force_key_frames#raw=expr:gte(t,n_forced*{KEY_EVERY_S})"
-            "#raw=-fps_mode#raw=passthrough#audio=aac")
-
-
 def quick_source(name: str, hardware: str = "") -> str:
     """go2rtc's source for the quick stream, read from the camera's own (``name``). ``-force_key_frames`` and not ``-g``:
     go2rtc's h264 has a ``-g 50`` of its own after ours. ``-fps_mode passthrough``: live_tv.hls_source says why."""
