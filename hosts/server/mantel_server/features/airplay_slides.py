@@ -7,6 +7,8 @@
   drawing. It is the house's own: its weather and calendars as Mantel's screens have them, its holidays, its Energy page.
 * **Everything else comes first.** One that plays anything, or whose speaker has music, is left alone; an alert takes the
   screen from a slide at once (AirplayAlerts.why_not), and a slide on its way to one gives up.
+* **One turn for the house** (walk_in.turn): a slide has its turn from the moment it is chosen (``turns``), so two rooms
+  walked into at once show two; one that never made it to a screen gives its turn back.
 * **Closed there** (its X, its remote's pause) means no: none on that screen for walk_in.CLOSED_S.
 * Nothing in Do Not Disturb, whoever asks; the hours, how often and a slide closed there don't hold for Show Now.
 * ``mantel:notifications`` is who it acts as, and each show is in the audit (``airplay.slide.play``).
@@ -45,6 +47,7 @@ class AirplaySlides:
         self.rooms: dict[str, tuple[str, W.Room]] = {}          # screen -> (its sensor, the room as that sees it)
         self.at: dict[str, float] = {}                          # screen -> when its last slide was
         self.last: dict[str, str] = {}                          # screen -> which one that was
+        self.turns: list[str] = []                              # what the house was shown, the latest last
         self.closed: dict[str, float] = {}                      # screen -> when somebody closed one there
         self.coming: set[str] = set()                           # screens a slide is on its way to
         self.shown: deque[dict[str, Any]] = deque(maxlen=30)
@@ -97,7 +100,7 @@ class AirplaySlides:
     async def walked_in(self, sid: str, one: dict[str, Any]) -> None:
         why = self.why_not(sid, one)
         if why is None:
-            await self.show(sid, W.turn(one["slides"], self.last.get(sid)), one["seconds"])
+            await self.show(sid, one["slides"], one["seconds"])
         else:
             self._note(sid, None, {"left": why})
 
@@ -117,7 +120,7 @@ class AirplaySlides:
         why = self.why_not(sid)
         if why is not None:
             return self._note(sid, slide, {"left": why})
-        return await self.show(sid, [slide] if slide else W.turn(one["slides"] or W.SLIDES, self.last.get(sid)), one["seconds"])
+        return await self.show(sid, [slide] if slide else one["slides"] or list(W.SLIDES), one["seconds"])
 
     async def show(self, sid: str, slides: list[str], seconds: int) -> dict[str, Any]:
         self.coming.add(sid)
@@ -127,11 +130,19 @@ class AirplaySlides:
             self.coming.discard(sid)
 
     async def _show(self, sid: str, slides: list[str], seconds: int) -> dict[str, Any]:
-        sender, alerts = self.app["airplay_sender"], self.alerts
-        card = await self.card(slides)
+        await self._ready()
+        card = self.card(W.turn(slides, self.last.get(sid), self.turns))
         if card is None:
             return self._note(sid, None, {"left": NOTHING})
         kind = card["slide"]
+        self.turns = [k for k in self.turns if k != kind] + [kind]
+        got = await self._play(sid, card, seconds)
+        if "took" not in got and kind in self.turns:
+            self.turns.remove(kind)
+        return got
+
+    async def _play(self, sid: str, card: dict[str, Any], seconds: int) -> dict[str, Any]:
+        sender, alerts, kind = self.app["airplay_sender"], self.alerts, card["slide"]
         try:
             files = await imaging.run(alert_video.film, *await alerts.svg(slide_card.svg, card), seconds + TAIL_S, None)
             url = alerts.address(files, seconds)
@@ -162,12 +173,15 @@ class AirplaySlides:
             log.info("walk-in slide: closed on %s; none there for an hour", sid)
 
     # -- what they say ------------------------------------------------------------------------------------------------
-    async def card(self, slides: list[str]) -> dict[str, Any] | None:
-        """The first of ``slides`` with something to say."""
+    async def _ready(self) -> None:
+        """What the slides say has been read, and is read again once it is old."""
         if self.host.monotonic() - self._read_at >= KEEP_S:
             first, task = not self.kept, self._read()
             if first:
                 await asyncio.wait({task}, timeout=READ_S)       # (older ones do while it is read again)
+
+    def card(self, slides: list[str]) -> dict[str, Any] | None:
+        """The first of ``slides`` with something to say."""
         for kind in slides:
             try:
                 card = getattr(self, "_" + kind)()

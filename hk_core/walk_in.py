@@ -8,7 +8,7 @@ This module says
     setting(v)                      ``live_tv.slides`` as saved: {screen id: which slides, whose sensor, how often, its hours}
     Room.seen(state, now)           whether this state of its sensor is somebody walking into an empty room
     open_now(one, when)             whether a screen's hours have it now
-    turn(slides, last)              the slides in the order to try them: the one after the last shown first
+    turn(slides, last, shown)       the slides in the order to try them: the one the house saw longest ago first
     sensors(house), suggested(..)   the sensors that see people, and the one for a screen by its room's name
     weather(..), days(..), energy(..)   what each slide says, or None: it has nothing to say (the next one's turn)
 
@@ -106,9 +106,12 @@ def open_now(one: Mapping[str, Any], when: datetime) -> bool:
     return a == b or (a <= now < b if a < b else now >= a or now < b)
 
 
-def turn(slides: Sequence[str], last: str | None) -> list[str]:
-    i = slides.index(last) + 1 if last in slides else 0
-    return [*slides[i:], *slides[:i]]
+def turn(slides: Sequence[str], last: str | None, shown: Sequence[str] = ()) -> list[str]:
+    """``shown``: what the house's screens showed, the latest last. The one shown longest ago anywhere comes first (one
+    never shown before all), and the one this screen showed ``last`` comes last. One turn for the house (2027-01-01, the
+    owner: "I've found myself seeing the same walk in slides on the homeviews"): with a turn for each screen they ran in
+    step, and somebody walking through the house met the same slide in every room."""
+    return sorted(slides, key=lambda s: (s == last, shown.index(s) if s in shown else -1))
 
 
 # -- whose sensor ----------------------------------------------------------------------------------------------------

@@ -90,7 +90,34 @@ async def test_a_slide_as_somebody_walks_in_and_then_none_for_a_while(rig, monke
         await _until(lambda: len(slides.shown) == 3)
         assert slides.shown[2]["slide"] == "days"
         # one with nothing to say is passed over
-        assert W.turn(W.SLIDES, "days")[0] == "energy" and (await slides.card(W.turn(W.SLIDES, "days")))["slide"] == "weather"
+        assert slides.card(["energy", "weather"])["slide"] == "weather" and slides.turns == ["weather", "days"]
+
+
+async def test_one_turn_for_the_house(rig, monkeypatch):  # noqa: F811
+    """2027-01-01: each screen had a turn of its own, so they ran in step and every room showed the same slide."""
+    async with _den(rig, monkeypatch) as (r, slides, den, sid, see, clock):
+        monkeypatch.setattr(slides, "_energy", lambda: ENERGY)
+        gate, sent = asyncio.Event(), []
+
+        async def play(sid, card, seconds):
+            sent.append((sid, card["slide"]))
+            await gate.wait()
+            slides.last[sid] = card["slide"]
+            return {"took": 0.1} if sid != "broken" else {"error": "ConnectionError"}
+        monkeypatch.setattr(slides, "_play", play)
+        every = list(W.SLIDES)
+        # two rooms walked into at once, the first still being drawn: two slides
+        both = asyncio.gather(slides.show("hall", every, 15), slides.show("den", every, 15))
+        await _until(lambda: len(sent) == 2)
+        gate.set()
+        await both
+        assert sorted(k for _, k in sent) == ["days", "weather"] and {s for s, _ in sent} == {"hall", "den"}
+        # the next room has the third; one that never reached its screen gives its turn to the next
+        assert "error" in await slides.show("broken", every, 15) and "took" in await slides.show("loft", every, 15)
+        assert sent[2:] == [("broken", "energy"), ("loft", "energy")] and slides.turns[-1] == "energy"
+        # round again: the house's oldest, but never the one this screen showed last
+        await slides.show("hall", every, 15)
+        assert sent[-1] == ("hall", dict(sent[:2])["den"])
 
 
 async def test_closed_there_none_shows_for_an_hour(rig, monkeypatch):  # noqa: F811
@@ -189,10 +216,11 @@ async def test_what_they_say_is_the_houses_own(rig, monkeypatch):  # noqa: F811
     monkeypatch.setattr("mantel_server.apps.app_today.calendar_ids", lambda app: ["calendar.family"])
     monkeypatch.setattr(host, "on", lambda piece: True)
     host.energy_cache = {"total": {}}
-    got = await slides.card(["weather"])
+    await slides._ready()
+    got = slides.card(["weather"])
     assert got["temp"] == "50°" and got["span"] == "High 58°, low 39°" and sorted(map(str, asked)) == ["7", "7", "daily", "hourly"]
-    assert (await slides.card(["energy"]))["line"] == "House battery 71%"
-    assert "Beach Trip" in str(slides.kept["events"]) and (await slides.card(["days"]))["slide"] == "days"
+    assert slides.card(["energy"])["line"] == "House battery 71%"
+    assert "Beach Trip" in str(slides.kept["events"]) and slides.card(["days"])["slide"] == "days"
     # read once for all of them; one that fails leaves the others, and what was read before
     assert len(asked) == 4
     async def refused(*a):

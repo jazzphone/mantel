@@ -55,7 +55,18 @@ def test_its_hours_and_whose_turn_it_is():
     assert [at(17, **late), at(23, **late), at(0, 59, **late), at(1, **late)] == [False, True, True, False]
     assert at(3, **{"from": "00:00", "to": "00:00"})
     assert W.turn(W.SLIDES, None) == ["weather", "days", "energy"] and W.turn(W.SLIDES, "weather") == ["days", "energy", "weather"]
-    assert W.turn(["weather", "energy"], "energy") == ["weather", "energy"] == W.turn(["weather", "energy"], "days")
+    # the house's turn: what any screen showed longest ago, never what this one showed last while there is another
+    assert W.turn(W.SLIDES, None, ["weather"]) == ["days", "energy", "weather"]
+    assert W.turn(W.SLIDES, "energy", ["energy", "weather", "days"]) == ["weather", "days", "energy"]
+    assert W.turn(["weather", "energy"], "energy", ["energy", "days", "weather"]) == ["weather", "energy"]
+    assert W.turn(["energy"], "energy", ["energy"]) == ["energy"]
+    # somebody walking through six rooms, round and round: never the same slide twice running, in the house or in a room
+    shown, last, seen = [], {}, []
+    for room in [0, 1, 2, 3, 4, 5, 0, 2, 1, 1, 3, 0, 5, 4, 4, 2] * 3:
+        got = W.turn(W.SLIDES, last.get(room), shown)[0]
+        assert got != last.get(room) and (not seen or got != seen[-1]), (room, got)
+        last[room], shown = got, [s for s in shown if s != got] + [got]
+        seen.append(got)
 
 
 class House:

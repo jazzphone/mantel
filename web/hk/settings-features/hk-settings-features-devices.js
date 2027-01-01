@@ -182,7 +182,7 @@
           'Disturb. Closing a slide on the screen stops them there for an hour.' }, [
         K.toggle({ label: 'Walk-In Slides', on: !!one.on, sk: 'f:hk_tv:slides', fk: 'tv:slides:on', onChange: function (on) { set({ on: on }); } }), pick]));
       if (!one.on) return;
-      c.appendChild(K.group({ header: 'Slides', footer: 'They take turns, one each time. One with nothing to show is passed over.' }, SLIDES.map(function (x) {
+      c.appendChild(K.group({ header: 'Slides', footer: 'They take turns across all your screens, one each time. One with nothing to show is passed over.' }, SLIDES.map(function (x) {
         var on = one.slides.indexOf(x[0]) >= 0;
         return K.check({ label: x[1], sub: x[2], multi: true, on: on, fk: 'tv:slides:' + x[0], onClick: function () {
           set({ slides: SLIDES.map(function (y) { return y[0]; }).filter(function (k) { return k === x[0] ? !on : one.slides.indexOf(k) >= 0; }) });
