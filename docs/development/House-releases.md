@@ -2184,3 +2184,9 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - `ba161d2f` by `mantel-hotfix.sh`, from `0.1.172-main.506f9b85f`. Before: `tools/ci.py quick` 7 of 7, and of `full` only `types-py`, `admin_page_check` and `settings_viewports`; the joined stream played in AVPlayer on a Mac from go2rtc 1.9.9 (photo 0.7 s, live about 2 s after the camera), and the photo made in the server's own image (0.8 s).
 - After: healthy, both links back at once, no "ERROR" or "Traceback".
 - On one HomeView, by `hk_notify/test` with `screens`: a camera's alert asked for at 14:24:29.9 UTC, its photo fetched at 14:24:32.9, the live parts from 14:24:36.9, every part answered 200 until its 30 s were up. Then an emergency's test, 10 s with the alarm, asked for at 14:25:57.3 and playing about 2 s later. The camera's stream was gone from go2rtc after.
+
+## Hotfix 0.1.172-main.c067f41e6 (2027-01-01): an assistant's notification tools
+
+- `c067f41e` by `mantel-hotfix.sh`, from `0.1.172-main.ba161d2fc`. Before: `tools/ci.py quick` 7 of 7, and of `full` only `types-py`.
+- After: healthy, both links back 16 s after the start, no "ERROR" or "Traceback".
+- Through `/mcp`: the six tools are listed, `airplay_screens` and `notifications_list` answer, and one notification was planned and added (Dishwasher, on two screens), nothing else in the document changed. `notification_test` was not run on a screen.
