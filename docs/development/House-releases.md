@@ -2205,3 +2205,9 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 - `667a79af` by `mantel-hotfix.sh`, from `0.1.172-main.76fb009fa`. Before: `tools/ci.py quick` 7 of 7, and of `full` only `hk-frontend-js`, where `test_calendar` fails in January with or without this change; the settings page used by hand in Chromium and WebKit, and the three slides drawn from the house's own data.
 - After: healthy, no "ERROR" or "Traceback".
 - Through `/mcp`: each of the six paired screens was suggested its own room's sensor, and `walk_in_slides_set` turned the slides on for all six with the defaults (all three slides, every 15 minutes, 15 s, 7:30 AM to 9:30 PM).
+
+## Hotfix 0.1.172-main.870d25dd7 (2027-01-01): Mantel's own AirPlay is no music
+
+- `870d25dd` by `mantel-hotfix.sh`, from `0.1.172-main.667a79af6`. Before: `tools/ci.py quick` 7 of 7; nothing of `full`.
+- The walk-in slides before it, over six hours: 43 shown on six screens. One lock's alert was left out on a screen showing a slide ("music is playing": the slide itself), which this fixes.
+- After: healthy, no "ERROR" or "Traceback", every screen's slides still on.
