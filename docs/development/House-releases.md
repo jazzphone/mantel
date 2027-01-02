@@ -2221,3 +2221,8 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 
 - `5d633e9d` by `mantel-hotfix.sh`, from `0.1.172-main.b94098b53`, with nothing playing on any screen. Before: `tools/ci.py quick` 7 of 7; of `full` only `hk-frontend-js` (`test_calendar` as above); the setting used on its page in Chromium and WebKit.
 - After: healthy, no "ERROR" or "Traceback", Camera Sound at Low, every screen's slides still on. Not yet heard on a real screen.
+
+## Hotfix 0.1.172-main.57bb60cde (2027-01-02): a washer-dryer is Done once a load
+
+- `57bb60cd` by `mantel-hotfix.sh`, from `0.1.172-main.5d633e9d2`, with nothing playing on any screen. Before: `tools/ci.py quick` 7 of 7; of `full` only `hk-frontend-js` (`test_calendar` as above). Nine days of the house's washer put through the old rules and the new: Done 44 times, then 18, 17 of them real finishes and one a start stopped after three seconds.
+- After: healthy, no "ERROR" or "Traceback", Camera Sound and every screen's slides as they were.
