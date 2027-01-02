@@ -37,6 +37,7 @@ class House:
 
     def finish(self):
         self.put(ST, "stop")
+        self.put(JOB, "finish")
         self.put(JOB, "none")
 
     @property
@@ -72,6 +73,21 @@ async def test_a_whole_load_is_done_once(gw):
         h.put(JOB, job)
         assert h.done == {}, job
     h.put(JOB, "finish")
+    assert "washer" in h.done
+
+
+async def test_a_load_that_was_stopped_is_not_done_and_the_next_one_is(gw):
+    h = House(gw)
+    h.run()
+    h.put(ST, "stop")
+    h.put(JOB, "none")                              # stopped by hand: it never said finish
+    assert h.done == {}
+    h.run()
+    h.put(ST, "unavailable")
+    h.put(JOB, "unavailable")                       # off the network in the middle of it
+    assert h.done == {}
+    h.put(ST, "stop")
+    h.put(JOB, "finish")                            # and back, finished
     assert "washer" in h.done
 
 

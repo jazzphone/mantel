@@ -2,7 +2,7 @@
 
 * WATCHED HERE: ``overlay`` runs ahead of the sessions on every batch of states, as the vacuum's water tank is (vacuum_water.py).
   Each machine -- Accessories -> Laundry's list (settings.features.laundry), else the ones found on the house's devices
-  (hk_core.laundry.found, the page's own finding) -- is read to one state; one that was running and now isn't is Done.
+  (hk_core.laundry.found, the page's own finding) -- is read to one state; one that was running and now isn't is Done (one with a word for it, once it says it).
 * SHARED as Mantel's own ``sensor.laundry_done`` (``hub.store.ours``), its attribute `machines` {machine id: {since, words}}, so
   every screen, the chip, the room's tile and the sheet agree. Nothing is created on the Home Assistant side.
 * KEPT in the `laundry_done` table across a restart (held_done.py, shared with the Dishwasher). A machine that finished while Mantel was down isn't guessed at.
@@ -108,8 +108,9 @@ class LaundryDone:
         mid, states = m["id"], self.hub.store.states
         state = R.state_of(m, states)
         runs = R.runs(state)
-        before = self.running.get(mid)
-        self.running[mid] = runs
+        before, says = self.running.get(mid), R.says_done(m, states)
+        # one that says when it is done is still in its load until it does: stopped, or off the network, is not the end of it
+        self.running[mid] = runs or bool(says and before and state not in R.OVER)
         door = R.is_on(states.get(m["door"])) if m.get("door") else False
         opened = door and not self.doors.get(mid, door)
         self.doors[mid] = door
@@ -119,7 +120,7 @@ class LaundryDone:
             return True
         if before is None:
             return False                            # (first look after a start: what was caught stays as it was)
-        if R.settled(before, state) and mid not in self.latches:
+        if R.settled(before, state, says) and mid not in self.latches:
             self.held.hold(mid, now, "Done")
             log.info("%s: Done (kept until cleared%s)", mid, f" or {self.hours} h" if self.hours else "")
             return True

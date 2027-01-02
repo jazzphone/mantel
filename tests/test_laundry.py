@@ -148,6 +148,10 @@ def test_done_is_running_then_not():
     assert LA.settled(True, "done") and LA.settled(True, "off") and LA.settled(True, "wrinkle")
     assert not LA.settled(False, "done")            # (finished while no one watched: not guessed at)
     assert not LA.settled(True, "drying") and not LA.settled(True, "paused")
+    # a machine with a word for it is done only when it says it
+    assert LA.settled(True, "done", True) and LA.settled(True, "wrinkle", True) and not LA.settled(True, "off", True)
+    job = {"sensor.w_job_state": st("wash", options=["wash", "finish", "none"])}
+    assert LA.says_done(SAMSUNG, job) and not LA.says_done(POWER, {"sensor.pw_power": st("2")}) and not LA.says_done(SAMSUNG, {})
     assert not LA.settled(True, "offline") and not LA.settled(True, "error")
     assert LA.expired(0, 4, 4 * 3600) and not LA.expired(0, 4, 4 * 3600 - 1) and not LA.expired(0, 0, 1e9)
 

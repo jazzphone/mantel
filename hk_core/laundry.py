@@ -15,7 +15,8 @@ THE MACHINES (settings.features.laundry): a list the Accessories page writes, ea
 Empty, the frontend finds them (web/hk/modules/hk-laundry.js `found`): a device whose status sensor reads like a washer's or a dryer's.
 
 DONE, HELD (Mantel Server, mantel_server/features/laundry.py): most machines say they finished for a moment and then go back to off, and a
-power plug never says it at all. The server watches each machine: running, then not, is Done, kept until someone presses Clear, the
+power plug never says it at all. The server watches each machine: running, then not, is Done (one with a word for it is Done only
+once it says it: `says_done`), kept until someone presses Clear, the
 door opens, the machine runs again, or Clear After hours pass (features.laundry_clear; 0 is until cleared). Shared as Mantel's own
 sensor.laundry_done ({machine: {since, words}}), the way the vacuum's water tank is (vacuum_water.py). HK Frontend inside Home
 Assistant has no server: a machine there is Done only while it says so itself.
@@ -35,6 +36,7 @@ KINDS = ("washer", "dryer", "combo")
 STATES = ("off", "delayed", "washing", "rinsing", "spinning", "drying", "cooling", "wrinkle", "paused", "running", "done",
           "error", "offline")
 RUNNING = ("delayed", "washing", "rinsing", "spinning", "drying", "cooling", "paused", "running")
+OVER = ("done", "wrinkle")               # the cycle is over
 CLEAR_AFTER = (0, 2, 4, 8, 12, 24)      # hours; 0 is until cleared
 DEFAULT_CLEAR = 4
 DEFAULT_WATTS = 10
@@ -60,6 +62,7 @@ WORDS: dict[str, str] = {
     "cycle_washing": "washing", "cycle_filling": "washing", "cycle_soaking": "washing", "fill": "washing", "soak": "washing",
     "soaking": "washing", "weight_sensing": "washing", "weighting": "washing", "detecting": "washing", "cycle_sensing": "washing",
     "load_size_detection": "washing", "dirtysensing": "washing", "laundrysensing": "washing",
+    "airwashing": "washing", "predrain": "washing", "sanitizing": "washing", "steaming": "washing",
     "steam": "washing", "steam_softening": "washing", "air_wash": "washing", "running_maincycle": "washing",
     # rinsing
     "rinse": "rinsing", "rinsing": "rinsing", "ai_rinse": "rinsing", "cycle_rinsing": "rinsing", "rinse_hold": "rinsing",
@@ -70,7 +73,7 @@ WORDS: dict[str, str] = {
     # drying
     "dry": "drying", "drying": "drying", "ai_drying": "drying", "tumble": "drying", "tumbling": "drying", "night_dry": "drying",
     "timed_drying": "drying", "hygiene_drying": "drying", "extra_dry": "drying", "warm_air": "drying", "heat_stroke": "drying",
-    "cleaningfilter": "drying",
+    "cleaningfilter": "drying", "aidrying": "drying", "dryingwithdooropen": "drying",
     # cooling
     "cooling": "cooling", "cool_down": "cooling", "cooling_down": "cooling", "cooldown": "cooling", "comfort_cooling": "cooling",
     "safety_cooling": "cooling",
@@ -80,7 +83,7 @@ WORDS: dict[str, str] = {
     # paused
     "pause": "paused", "paused": "paused", "delay_paused": "paused", "smart_grid_pause": "paused",
     # a delayed start
-    "delayedstart": "delayed", "delayed_start": "delayed", "delay_wash": "delayed", "reserved": "delayed", "reservation": "delayed",
+    "delayedstart": "delayed", "delayed_start": "delayed", "delay_wash": "delayed", "delaywash": "delayed", "reserved": "delayed", "reservation": "delayed",
     "waiting_to_start": "delayed", "programmed": "delayed", "smart_delay": "delayed", "delay_countdown": "delayed", "delay_run": "delayed",
     "scheduled": "delayed",
     # running, no step said
@@ -494,9 +497,17 @@ def panel(m: Mapping[str, Any], entries: Mapping[str, Mapping[str, Any]], states
 
 
 # ------------------------------------------------------------ Done, held
-def settled(was_running: bool, state: str) -> bool:
-    """Running before and not now: it finished (a machine that stopped while no one watched isn't guessed at)."""
-    return was_running and not runs(state) and state not in ("offline", "error")
+def says_done(m: Mapping[str, Any], states: Mapping[str, Any]) -> bool:
+    """Whether the machine has a word of its own for finished, among what its status or its cycle step may say."""
+    return any(word(o) == "done" for r in ("status", "phase")
+               for o in ((_s(states, m.get(r)) or {}).get("a") or {}).get("options") or ())
+
+
+def settled(was_running: bool, state: str, says: bool = False) -> bool:
+    """Running before and not now: it finished (a machine that stopped while no one watched isn't guessed at). One that
+    `says` when it is done is done only then: a load started and stopped again is not (2027-01-02, the owner: "I only want
+    to get the notification if the laundry is indeed done")."""
+    return was_running and (state in OVER if says else not runs(state) and state not in ("offline", "error"))
 
 
 def expired(since: float, hours: int, now: float) -> bool:

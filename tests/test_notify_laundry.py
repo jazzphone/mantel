@@ -41,6 +41,7 @@ class Washer:
 
     def finish(self):
         self.put(ST, "stop")
+        self.put(JOB, "finish")
         self.put(JOB, "none")
 
 
