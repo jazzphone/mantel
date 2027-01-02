@@ -59,7 +59,8 @@ WORDS: dict[str, str] = {
     "wash": "washing", "washing": "washing", "ai_wash": "washing", "pre_wash": "washing", "prewash": "washing", "main_wash": "washing",
     "cycle_washing": "washing", "cycle_filling": "washing", "cycle_soaking": "washing", "fill": "washing", "soak": "washing",
     "soaking": "washing", "weight_sensing": "washing", "weighting": "washing", "detecting": "washing", "cycle_sensing": "washing",
-    "load_size_detection": "washing", "steam": "washing", "steam_softening": "washing", "air_wash": "washing", "running_maincycle": "washing",
+    "load_size_detection": "washing", "dirtysensing": "washing", "laundrysensing": "washing",
+    "steam": "washing", "steam_softening": "washing", "air_wash": "washing", "running_maincycle": "washing",
     # rinsing
     "rinse": "rinsing", "rinsing": "rinsing", "ai_rinse": "rinsing", "cycle_rinsing": "rinsing", "rinse_hold": "rinsing",
     "extra_rinse": "rinsing", "rinses": "rinsing",
@@ -69,6 +70,7 @@ WORDS: dict[str, str] = {
     # drying
     "dry": "drying", "drying": "drying", "ai_drying": "drying", "tumble": "drying", "tumbling": "drying", "night_dry": "drying",
     "timed_drying": "drying", "hygiene_drying": "drying", "extra_dry": "drying", "warm_air": "drying", "heat_stroke": "drying",
+    "cleaningfilter": "drying",
     # cooling
     "cooling": "cooling", "cool_down": "cooling", "cooling_down": "cooling", "cooldown": "cooling", "comfort_cooling": "cooling",
     "safety_cooling": "cooling",
@@ -83,7 +85,8 @@ WORDS: dict[str, str] = {
     "scheduled": "delayed",
     # running, no step said
     "run": "running", "running": "running", "in_use": "running", "on": "running", "program_running": "running", "cycle": "running",
-    "working": "running", "in_progress": "running",
+    "working": "running", "in_progress": "running", "active": "running", "drumcleaning": "running",
+    "weightsensing": "running",              # (a washer-dryer weighs the load before it washes and again before it dries)
     # done
     "finish": "done", "finished": "done", "end": "done", "complete": "done", "completed": "done", "program_ended": "done",
     "end_of_cycle": "done", "ending": "done", "cycle_complete": "done", "cycle_finished": "done",
@@ -206,7 +209,7 @@ def state_of(m: Mapping[str, Any], states: Mapping[str, Any]) -> str:
     st, ph = _s(states, m.get("status")), _s(states, m.get("phase"))
     if st is not None:
         raw = tidy(st.get("s"))
-        if raw in ("unavailable", "unknown") and not ph:
+        if raw in ("unavailable", "unknown") and (not ph or tidy(ph.get("s")) in ("unavailable", "unknown")):
             return "offline" if raw == "unavailable" else "off"
         said = WORDS.get(raw)
         if (m.get("status") or "").startswith("binary_sensor."):

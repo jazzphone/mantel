@@ -61,6 +61,20 @@ async def test_found_with_nothing_saved_and_done_when_it_stops(gw):
     assert h.done == {"washer": {"since": gw.now[0], "words": "Done"}} and h.hub.store.states[R.SENSOR]["s"] == "1"
 
 
+async def test_a_whole_load_is_done_once(gw):
+    """2027-01-01: a washer-dryer that senses the load and the dirt between its steps was Done three times a load."""
+    h = House(gw)
+    h.put(ST, "idle")
+    h.put(JOB, "idle")
+    h.put(ST, "active")
+    for job in ("weightsensing", "laundrysensing", "wash", "dirtysensing", "wash", "rinse", "spin", "weightsensing",
+                "cleaningfilter", "drying", "a_new_step", "cooling"):
+        h.put(JOB, job)
+        assert h.done == {}, job
+    h.put(JOB, "finish")
+    assert "washer" in h.done
+
+
 async def test_stopping_without_having_been_seen_running_is_not_guessed_at(gw):
     h = House(gw)
     h.finish()

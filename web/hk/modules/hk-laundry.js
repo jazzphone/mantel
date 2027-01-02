@@ -40,13 +40,15 @@
     "wash": "washing", "washing": "washing", "ai_wash": "washing", "pre_wash": "washing", "prewash": "washing", "main_wash": "washing",
     "cycle_washing": "washing", "cycle_filling": "washing", "cycle_soaking": "washing", "fill": "washing", "soak": "washing",
     "soaking": "washing", "weight_sensing": "washing", "weighting": "washing", "detecting": "washing", "cycle_sensing": "washing",
-    "load_size_detection": "washing", "steam": "washing", "steam_softening": "washing", "air_wash": "washing", "running_maincycle": "washing",
+    "load_size_detection": "washing", "dirtysensing": "washing", "laundrysensing": "washing",
+    "steam": "washing", "steam_softening": "washing", "air_wash": "washing", "running_maincycle": "washing",
     "rinse": "rinsing", "rinsing": "rinsing", "ai_rinse": "rinsing", "cycle_rinsing": "rinsing", "rinse_hold": "rinsing",
     "extra_rinse": "rinsing", "rinses": "rinsing",
     "spin": "spinning", "spinning": "spinning", "ai_spin": "spinning", "cycle_spinning": "spinning", "extra_spin": "spinning",
     "drain": "spinning", "thermo_spin": "spinning",
     "dry": "drying", "drying": "drying", "ai_drying": "drying", "tumble": "drying", "tumbling": "drying", "night_dry": "drying",
     "timed_drying": "drying", "hygiene_drying": "drying", "extra_dry": "drying", "warm_air": "drying", "heat_stroke": "drying",
+    "cleaningfilter": "drying",
     "cooling": "cooling", "cool_down": "cooling", "cooling_down": "cooling", "cooldown": "cooling", "comfort_cooling": "cooling",
     "safety_cooling": "cooling",
     "wrinkle_prevent": "wrinkle", "wrinkle_care": "wrinkle", "anti_crease": "wrinkle", "extended_tumble": "wrinkle",
@@ -56,7 +58,8 @@
     "waiting_to_start": "delayed", "programmed": "delayed", "smart_delay": "delayed", "delay_countdown": "delayed", "delay_run": "delayed",
     "scheduled": "delayed",
     "run": "running", "running": "running", "in_use": "running", "on": "running", "program_running": "running", "cycle": "running",
-    "working": "running", "in_progress": "running",
+    "working": "running", "in_progress": "running", "active": "running", "drumcleaning": "running",
+    "weightsensing": "running",
     "finish": "done", "finished": "done", "end": "done", "complete": "done", "completed": "done", "program_ended": "done",
     "end_of_cycle": "done", "ending": "done", "cycle_complete": "done", "cycle_finished": "done",
     "error": "error", "failure": "error", "actionrequired": "error", "action_required": "error", "exception": "error",
@@ -241,7 +244,7 @@
     var st = stOf(client, m.status), ph = stOf(client, m.phase);
     if (st) {
       var raw = tidy(st.state);
-      if ((raw === 'unavailable' || raw === 'unknown') && !ph) return raw === 'unavailable' ? 'offline' : 'off';
+      if ((raw === 'unavailable' || raw === 'unknown') && (!ph || ['unavailable', 'unknown'].indexOf(tidy(ph.state)) >= 0)) return raw === 'unavailable' ? 'offline' : 'off';
       var said = word(raw);
       if (String(m.status).indexOf('binary_sensor.') === 0) said = isOn(st) ? 'running' : 'off';
       var step = ph ? word(ph.state) : null;
