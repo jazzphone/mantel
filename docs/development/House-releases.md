@@ -2226,3 +2226,8 @@ Records of releases made with `release_house.py mantel` (phase 15) are written b
 
 - `57bb60cd` by `mantel-hotfix.sh`, from `0.1.172-main.5d633e9d2`, with nothing playing on any screen. Before: `tools/ci.py quick` 7 of 7; of `full` only `hk-frontend-js` (`test_calendar` as above). Nine days of the house's washer put through the old rules and the new: Done 44 times, then 18, 17 of them real finishes and one a start stopped after three seconds.
 - After: healthy, no "ERROR" or "Traceback", Camera Sound and every screen's slides as they were.
+
+## Hotfix 0.1.172-main.e56b29015 (2027-01-02): a washer that says when it is finished is Done only then
+
+- `e56b2901` by `mantel-hotfix.sh`, from `0.1.172-main.57bb60cde`, with nothing playing on any screen. Before: `tools/ci.py quick` 7 of 7; of `full` only `hk-frontend-js` (`test_calendar` as above). The same nine days of the house's washer: Done 17 times, each one the washer's own "finish".
+- After: healthy, no "ERROR" or "Traceback", Camera Sound and every screen's slides as they were. No load run on it yet.
